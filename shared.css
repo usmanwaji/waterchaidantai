@@ -678,14 +678,14 @@ body{padding-bottom:calc(var(--tabbar-h) + var(--dock-gap) * 2 + env(safe-area-i
   #btnTgRain{bottom:calc(var(--s4) + var(--line-fab-h) + var(--s2));
     bottom:calc(var(--s4) + env(safe-area-inset-bottom) + var(--line-fab-h) + var(--s2))}
 }
-/* จอแคบมาก เหลือแค่ SOS ไม่ให้ชนปุ่มติดตั้งแอปที่มุมซ้าย (มี aria-label ให้โปรแกรมอ่านหน้าจอ) */
+/* จอแคบมาก เหลือแค่ SOS ไม่ให้ชนปุ่มติดตั้งแอปที่มุมซ้าย (มี aria-label ให้โปรแกรมอ่านหน้าจอ)
+   ยกเว้นปุ่ม Telegram: ป้าย "เตือนฝนหนักล่วงหน้า" แสดงในมือถือด้วย (ตัวเล็กลง ช่องไฟแคบลง) */
 @media(max-width:400px){
   #btnSos{padding:0 var(--s3)}
   #btnSos .sos-long{display:none}
   #btnLineOa{padding:0 var(--s3)}
   #btnLineOa .line-long{display:none}
-  #btnTgRain{padding:0 var(--s3)}
-  #btnTgRain .tg-long{display:none}
+  #btnTgRain{padding:0 var(--s3) 0 10px;gap:5px;font-size:12.5px}
 }
 @media print{#btnSos,#btnLineOa,#btnTgRain{display:none!important}}
 .sheet-help{
