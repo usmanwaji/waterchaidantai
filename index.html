@@ -1825,8 +1825,10 @@ function renderRadarBar(){
    1) ดึง GIF เป็น bytes ครั้งเดียว (semet.uk เปิด CORS) แล้วแสดงผ่าน blob URL ไม่โหลดซ้ำ
    2) ถอดเฟรมสุดท้าย (ImageDecoder ถ้ามี ไม่มีใช้ gifuct-js) ตัดเฉพาะแถบบรรทัดวันที่/เวลา ทำขาวดำ
    3) แถบเดิมเคยอ่านแล้ว (hash ตรง) ใช้ผลที่จำไว้ใน localStorage ไม่ต้องโหลด OCR · ไม่เคย → OCR (~4 MB ครั้งแรก แคชในเบราว์เซอร์)
-   4) ดึง GIF ไม่ได้ (ไม่ตอบใน RADAR_FETCH_MS) หรือเวลาบนภาพเก่ากว่า RADAR_STALE_MIN → แสดง GIF สำรอง RADAR_NRT
-      (semet.uk/nrt/NRTLoop.gif · อ่านเวลาบนภาพนี้ไม่ได้ เพราะคนละรูปแบบ จึงไม่ได้ตรวจความสด)
+   4) ดึง GIF ไม่ได้ (ไม่ตอบใน RADAR_FETCH_MS) หรือเวลาบนภาพเก่ากว่า RADAR_STALE_MIN → ดึง GIF สำรอง RADAR_NRT
+      (semet.uk/nrt/NRTLoop.gif) แล้วอ่านเวลาในกรอบสีเหลืองมุมขวาบน ("วันที่ 26 พฤศจิกายน 2569 | 00:30 น.") แบบเดียวกัน
+      บางครั้งค้างทั้งคู่ (29 พ.ย. 2026 ภาพสำรองค้างที่ 26 พ.ย. 00:30) → แสดงภาพที่เวลาใหม่กว่า พร้อมบอกว่าค้างทั้งสองภาพ
+      อ่านเวลาภาพสำรองไม่ได้ → ใช้ภาพสำรองแบบเดิม
    5) GIF สำรองก็ดึงไม่ได้: ภาพหลักเก่า → เปิดหน้าแรก naramet.semet.uk ผ่าน naramet-proxy ในกรอบซ่อน (?radar=1)
       สคริปต์ EMBED ในกรอบส่ง URL ภาพ "เรดาร์ล่าสุด" กลับมาแสดงแทน · ภาพหลักดึงไม่ได้ → ใส่ URL ภาพหลักให้ <img> โหลดเอง
    GIF หลักกลับมาสดเมื่อไรก็สลับกลับเอง · อ่านเวลาไม่ได้ (OCR ล้ม) → ถือว่าภาพหลักยังใช้ได้ */
@@ -1840,6 +1842,8 @@ const RADAR_FETCH_MS = 20000;
 const NARAMET_PROXY = 'https://naramet-proxy.newusmanwaji.workers.dev';   // naramet-proxy.worker.js (โดเมนเดียวกับ NARAMET_EMBED ด้านล่าง)
 // แถบบรรทัด "วันที่ … เวลา HH:MM น." เป็นสัดส่วนของภาพ (1740×1860) · กว้างกว่าตัวอักษรเล็กน้อย เดือนชื่อยาว/สั้นก็ยังอยู่ในกรอบ
 const RADAR_TIME_BAND = { x0:.18, x1:.85, y0:.062, y1:.125 };
+// GIF สำรอง (1920×1600): ข้อความในกรอบสีเหลืองมุมขวาบน · ตัดด้านในขอบกรอบสีส้ม
+const RADAR_NRT_TIME_BAND = { x0:.505, x1:.99, y0:.013, y1:.072 };
 const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js';
 const GIFUCT_URL = 'https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm';
 let radarLink = RADAR_GIF_LINK, radarAltFrame, radarAltTimer, radarBlobUrl, radarNrtBlobUrl, radarBusy = false;
@@ -1855,9 +1859,8 @@ function openRadarLink(){ window.open(radarLink, '_blank', 'noopener'); }
 const hhmm = d => d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
 
 /* แถบเวลาของเฟรมสุดท้าย → canvas ขาวดำ ขยาย 1.5 เท่า (ตัวหนังสือสีเข้มบนพื้นสว่าง) */
-async function radarLastFrameBand(buf){
+async function radarLastFrameBand(buf, B = RADAR_TIME_BAND){
   let W, H, out = document.createElement('canvas'), ctx = out.getContext('2d', {willReadFrequently:true});
-  const B = RADAR_TIME_BAND;
   if('ImageDecoder' in window){
     try{
       const dec = new ImageDecoder({data: buf, type: 'image/gif'});
@@ -1918,16 +1921,34 @@ async function radarLastFrameBand(buf){
 }
 /* ข้อความ OCR → เวลาของภาพ (ms) · "วันที่ 20 … 2569 เวลา 08:45 น." · อักษรไทยอ่านเป็นขยะได้ ใช้เฉพาะตัวเลข */
 function radarParseTime(text){
-  const tm = [...String(text).matchAll(/(\d{1,2})\s*[:.]\s*(\d{2})(?!\d)/g)].filter(m => +m[1] < 24 && +m[2] < 60).pop();
+  text = String(text);
+  const tm = [...text.matchAll(/(\d{1,2})\s*[:.]\s*(\d{2})(?!\d)/g)].filter(m => +m[1] < 24 && +m[2] < 60).pop();
   if(!tm) return null;
-  const dm = String(text).match(/(?:^|\D)(\d{1,2})\D+25\d\d/);
+  // วันที่ = ตัวเลข 1–2 หลักตัวแรกก่อนปี 25xx (อักษรไทยอ่านเป็นตัวอักษรปนเลขได้ เช่น "Jun 20 WFIN19U 2569" → 20)
+  const yi = text.search(/25\d\d/);
+  const dd = yi > 0 ? [...text.slice(0, yi).matchAll(/(?<!\d)(\d{1,2})(?!\d)/g)].map(m => +m[1]).find(v => v >= 1 && v <= 31) : null;
   const B7 = 7*3600e3, now = Date.now(), bkk = new Date(now + B7);
-  let y = bkk.getUTCFullYear(), mo = bkk.getUTCMonth(), day = bkk.getUTCDate();
-  const dd = dm ? +dm[1] : null;
-  if(dd && dd >= 1 && dd <= 31){ if(dd > day + 1) mo -= 1; day = dd; }
-  let t = Date.UTC(y, mo, day, +tm[1], +tm[2]) - B7;
-  if(t > now + 20*60e3) t -= dd ? 0 : 24*3600e3;   // ไม่รู้วันที่ และเวลาอยู่ในอนาคต = เมื่อวาน
+  const at = (mo, day) => Date.UTC(bkk.getUTCFullYear(), mo, day, +tm[1], +tm[2]) - B7;
+  let t = null;
+  if(dd){
+    t = at(bkk.getUTCMonth(), dd);
+    if(t > now + 20*60e3) t = at(bkk.getUTCMonth() - 1, dd);   // วันที่มากกว่าวันนี้ = เดือนก่อน
+    if(now - t > 20*86400e3) t = null;                         // ไกลเกินไป ถือว่าอ่านวันที่ผิด
+  }
+  if(t == null){
+    t = at(bkk.getUTCMonth(), bkk.getUTCDate());
+    if(t > now + 20*60e3) t -= 86400e3;   // ไม่รู้วันที่ และเวลาอยู่ในอนาคต = เมื่อวาน
+  }
   return t > now + 20*60e3 ? null : t;
+}
+/* เวลาภาพสำหรับแสดง: วันนี้ "08:45 น." · วันอื่น "26 พ.ย. 00:30 น." */
+function radarWhen(t){
+  const d = new Date(t), day = x => new Date(x).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'});
+  return (day(t) === day(Date.now()) ? '' : d.toLocaleDateString('th-TH',{day:'numeric',month:'short',timeZone:'Asia/Bangkok'}) + ' ') + hhmm(d) + ' น.';
+}
+function radarAge(t){
+  const m = Math.round((Date.now() - t)/60000);
+  return m < 120 ? m + ' นาทีที่แล้ว' : m < 2880 ? Math.round(m/60) + ' ชม.ที่แล้ว' : Math.round(m/1440) + ' วันที่แล้ว';
 }
 let tessWorker;
 async function radarOcr(canvas){
@@ -1940,8 +1961,8 @@ async function radarOcr(canvas){
   return r.data.text || '';
 }
 /* เวลาบนเฟรมสุดท้าย (ms) หรือ null · จำผลตาม hash ของแถบ (เก็บ 8 รายการล่าสุด) */
-async function radarFrameTime(buf){
-  const { canvas, hash } = await radarLastFrameBand(buf);
+async function radarFrameTime(buf, band = RADAR_TIME_BAND){
+  const { canvas, hash } = await radarLastFrameBand(buf, band);
   let memo = {};
   try{ memo = JSON.parse(localStorage.getItem('radarGifTime') || '{}') || {}; }catch(e){}
   if(memo[hash]) return memo[hash].t;
@@ -2059,16 +2080,28 @@ async function loadRadarImg(){
         return;
       }
     }
-    // ภาพหลักดึงไม่ได้ หรือเก่ากว่า RADAR_STALE_MIN → GIF สำรอง
+    // ภาพหลักดึงไม่ได้ หรือเก่ากว่า RADAR_STALE_MIN → GIF สำรอง · อ่านเวลาภาพสำรองด้วย แล้วเลือกภาพที่ใหม่กว่า
     const nb = await radarFetchGif(`${RADAR_NRT}?v=${now.getTime()}`);
     if(nb){
       radarAltCleanup();
+      let tn = null;
+      try{ tn = await radarFrameTime(nb.slice(0), RADAR_NRT_TIME_BAND); }catch(e){ console.warn('radar NRT OCR', e); }
+      const nrtStale = tn != null && (Date.now() - tn) / 60000 > RADAR_STALE_MIN;
+      // ภาพหลักใหม่กว่าภาพสำรอง (ทั้งคู่ค้าง) → คงภาพหลักไว้
+      if(buf && t != null && tn != null && t >= tn){
+        radarShow(radarLink === RADAR_GIF_LINK ? null : gifSrc, RADAR_GIF_LINK, 'ล่าช้า · ภาพเวลา ' + radarWhen(t),
+          `ภาพเรดาร์ทั้งสองแหล่งไม่อัปเดต · แสดงภาพเรดาร์ระดับตำบลซึ่งใหม่กว่า (เวลา ${radarWhen(t)}, ${radarAge(t)}) · ภาพสำรองค้างที่ ${radarWhen(tn)} · ดูภาพล่าสุดที่ naramet.semet.uk`);
+        return;
+      }
       if(radarNrtBlobUrl) URL.revokeObjectURL(radarNrtBlobUrl);
       radarNrtBlobUrl = URL.createObjectURL(new Blob([radarHoldLast(nb)], {type:'image/gif'}));
-      const when = t ? hhmm(new Date(t)) + ' น. (' + Math.round((Date.now() - t)/60000) + ' นาทีที่แล้ว)' : '';
-      radarShow(radarNrtBlobUrl, RADAR_NRT_LINK, 'ภาพสำรอง · โหลด ' + hhmm(now),
-        buf ? `ภาพเรดาร์ระดับตำบลค้างที่เวลา ${when} จึงแสดงภาพเรดาร์สำรองจาก semet.uk แทน · กลับไปใช้ภาพระดับตำบลเองเมื่ออัปเดตแล้ว`
-            : 'โหลดภาพเรดาร์ระดับตำบลไม่ได้ จึงแสดงภาพเรดาร์สำรองจาก semet.uk แทน · กลับไปใช้ภาพระดับตำบลเองเมื่อโหลดได้');
+      const mainWhen = t ? `${radarWhen(t)} (${radarAge(t)})` : '';
+      let note;
+      if(!buf) note = 'โหลดภาพเรดาร์ระดับตำบลไม่ได้ จึงแสดงภาพเรดาร์สำรองจาก semet.uk แทน' + (nrtStale ? ` · ภาพสำรองก็ไม่อัปเดต ค้างที่ ${radarWhen(tn)} (${radarAge(tn)})` : '') + ' · กลับไปใช้ภาพระดับตำบลเองเมื่อโหลดได้';
+      else if(nrtStale) note = `ภาพเรดาร์ทั้งสองแหล่งไม่อัปเดต · แสดงภาพสำรองซึ่งใหม่กว่า (เวลา ${radarWhen(tn)}, ${radarAge(tn)}) · ภาพระดับตำบลค้างที่ ${mainWhen} · ดูภาพล่าสุดที่ naramet.semet.uk`;
+      else note = `ภาพเรดาร์ระดับตำบลค้างที่เวลา ${mainWhen} จึงแสดงภาพเรดาร์สำรองจาก semet.uk แทน · กลับไปใช้ภาพระดับตำบลเองเมื่ออัปเดตแล้ว`;
+      radarShow(radarNrtBlobUrl, RADAR_NRT_LINK,
+        (nrtStale ? 'ล่าช้า · ' : '') + 'ภาพสำรอง' + (tn ? ' เวลา ' + radarWhen(tn) : '') + ' · โหลด ' + hhmm(now), note);
       return;
     }
     // GIF สำรองก็ดึงไม่ได้
