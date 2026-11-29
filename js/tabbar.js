@@ -93,6 +93,9 @@
 
   /* LINE OA ของ naraflood.com (ตอบเมื่อผู้ใช้ถาม · DEPLOY.md ข้อ 4) */
   var LINE_OA = '@192olpfc';
+  /* กลุ่ม Telegram แจ้งเตือนฝนหนัก จ.นราธิวาส (บอทส่งเตือนเข้ากลุ่มนี้) */
+  var TG_RAIN = 'https://t.me/+Cu6rkgpHzathMjM1';
+  var TG_PLANE = 'M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z';
   var LINE_BUBBLE = 'M12 3.2c-5.5 0-10 3.6-10 8 0 4 3.5 7.3 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 .9l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8.1-6 1.5-1.6 2.2-3.3 2.2-4.7 0-4.4-4.5-8-10.3-8z';
 
   function svg(name) {
@@ -183,8 +186,8 @@
      แผนที่สร้างตัวควบคุมช้ากว่าหน้า จึงวัดซ้ำหลังโหลดเสร็จและตอนเปลี่ยนขนาดจอ */
   function liftMapControls() {
     function check() {
-      /* ปุ่มลอยมุมขวาล่างมีสองปุ่มซ้อนกัน (SOS บน · LINE ล่าง) วัดเป็นกล่องเดียวที่ครอบทั้งคู่ */
-      var fabs = ['btnSos', 'btnLineOa'].map(function (id) { return document.getElementById(id); })
+      /* ปุ่มลอยมุมขวาล่างมีสามปุ่มซ้อนกัน (SOS บน · Telegram กลาง · LINE ล่าง) วัดเป็นกล่องเดียวที่ครอบทั้งหมด */
+      var fabs = ['btnSos', 'btnTgRain', 'btnLineOa'].map(function (id) { return document.getElementById(id); })
         .filter(Boolean).map(function (el) { return el.getBoundingClientRect(); });
       if (!fabs.length) return;
       var f = {
@@ -219,7 +222,12 @@
     document.body.insertAdjacentHTML('beforeend',
       HELP_LINK.replace('class="help-link"', 'class="help-link" id="btnSos" title="ขอความช่วยเหลือ: โทร 1784 แอปพ้นภัย หรือยามยาก" aria-label="ขอความช่วยเหลือ"') +
       '<b class="sos-mark" aria-hidden="true">SOS</b><span class="sos-long">ขอความช่วยเหลือ</span></a>' +
-      /* ปุ่มแชท LINE ลอยใต้ปุ่ม SOS: ถามระดับน้ำ ศูนย์พักพิงใกล้ตัว ผ่านบอทของ NaraFlood */
+      /* ปุ่มเข้ากลุ่ม Telegram แจ้งเตือนฝนหนัก ลอยใต้ปุ่ม SOS เหนือปุ่ม LINE */
+      '<a id="btnTgRain" href="' + TG_RAIN + '" target="_blank" rel="noopener"' +
+        ' title="เข้ากลุ่ม Telegram แจ้งเตือนฝนหนัก จ.นราธิวาส" aria-label="เข้ากลุ่ม Telegram แจ้งเตือนฝนหนัก จ.นราธิวาส">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + TG_PLANE + '"/></svg>' +
+        '<span class="tg-long">เตือนฝนหนัก</span></a>' +
+      /* ปุ่มแชท LINE ลอยล่างสุด: ถามระดับน้ำ ศูนย์พักพิงใกล้ตัว ผ่านบอทของ NaraFlood */
       '<a id="btnLineOa" href="https://line.me/R/ti/p/' + encodeURIComponent(LINE_OA) + '" target="_blank" rel="noopener"' +
         ' title="แชทกับ NaraFlood ทาง LINE ' + LINE_OA + '" aria-label="แชทกับ NaraFlood ทาง LINE ' + LINE_OA + '">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + LINE_BUBBLE + '"/></svg>' +
