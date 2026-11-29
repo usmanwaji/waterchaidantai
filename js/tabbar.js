@@ -222,11 +222,11 @@
     document.body.insertAdjacentHTML('beforeend',
       HELP_LINK.replace('class="help-link"', 'class="help-link" id="btnSos" title="ขอความช่วยเหลือ: โทร 1784 แอปพ้นภัย หรือยามยาก" aria-label="ขอความช่วยเหลือ"') +
       '<b class="sos-mark" aria-hidden="true">SOS</b><span class="sos-long">ขอความช่วยเหลือ</span></a>' +
-      /* ปุ่มเข้ากลุ่ม Telegram แจ้งเตือนฝนหนัก ลอยใต้ปุ่ม SOS เหนือปุ่ม LINE */
+      /* ปุ่มเข้ากลุ่ม Telegram เตือนฝนหนักล่วงหน้า ลอยใต้ปุ่ม SOS เหนือปุ่ม LINE · ป้ายแสดงทุกขนาดจอ */
       '<a id="btnTgRain" href="' + TG_RAIN + '" target="_blank" rel="noopener"' +
-        ' title="เข้ากลุ่ม Telegram แจ้งเตือนฝนหนัก จ.นราธิวาส" aria-label="เข้ากลุ่ม Telegram แจ้งเตือนฝนหนัก จ.นราธิวาส">' +
+        ' title="เข้ากลุ่ม Telegram เตือนฝนหนักล่วงหน้า จ.นราธิวาส" aria-label="เข้ากลุ่ม Telegram เตือนฝนหนักล่วงหน้า จ.นราธิวาส">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + TG_PLANE + '"/></svg>' +
-        '<span class="tg-long">เตือนฝนหนัก</span></a>' +
+        '<span class="tg-long">เตือนฝนหนักล่วงหน้า</span></a>' +
       /* ปุ่มแชท LINE ลอยล่างสุด: ถามระดับน้ำ ศูนย์พักพิงใกล้ตัว ผ่านบอทของ NaraFlood */
       '<a id="btnLineOa" href="https://line.me/R/ti/p/' + encodeURIComponent(LINE_OA) + '" target="_blank" rel="noopener"' +
         ' title="แชทกับ NaraFlood ทาง LINE ' + LINE_OA + '" aria-label="แชทกับ NaraFlood ทาง LINE ' + LINE_OA + '">' +
