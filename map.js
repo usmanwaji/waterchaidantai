@@ -1582,7 +1582,7 @@ function openDdpm(){
 
 /* ---------- 6.45) CCTV เทศบาลเมืองนราธิวาส (ภาพนิ่งจาก VI MonitorPlus) ----------
    กล้องอยู่ IP ภายในของเทศบาล เว็บดึงตรงไม่ได้ · vi-cam/run.bat บนคอมที่เปิด VI MonitorPlus ค้างไว้
-   จับภาพทุก 20 นาที ส่งขึ้นสาขา vicam (ดู vi-cam/README.md) · ภาพเกิน 1 ชม. = คอมปิด/VI หลุด แสดงพร้อมป้ายภาพเก่า */
+   จับภาพทุก 1 ชม. ส่งขึ้นสาขา vicam (ดู vi-cam/README.md) · ภาพเกิน 2 ชม. = คอมปิด/VI หลุด แสดงพร้อมป้ายภาพเก่า */
 const VICAM = 'https://raw.githubusercontent.com/usmanwaji/waterchaidantai/vicam';
 async function loadViCam(){
   let j;
@@ -1593,15 +1593,15 @@ async function loadViCam(){
     const lat = num(c.lat), lon = num(c.lon);
     if(!inBbox(lat, lon)) return;
     const at = new Date(c.capturedAt);
-    const old = !(Date.now() - at < 60*60e3);
+    const old = !(Date.now() - at < 2*60*60e3);
     L.marker([lat,lon], {icon: mkIcon('mk-cctv', old ? 'var(--ink-3)' : '#0f766e', 20, '📷', false), zIndexOffset:60})
       .bindPopup(()=>`
         <div class="pp-title">📷 ${esc(c.name)}</div>
-        <div class="pp-sub">CCTV เทศบาลเมืองนราธิวาส · ภาพนิ่งอัปเดตทุก 20 นาที</div>
+        <div class="pp-sub">CCTV เทศบาลเมืองนราธิวาส · ภาพนิ่งอัปเดตทุก 1 ชั่วโมง</div>
         <img src="${VICAM}/${encodeURIComponent(c.file)}?v=${encodeURIComponent(c.capturedAt)}" alt="${esc(c.name)}"
           style="width:100%;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:var(--card-2);margin:6px 0"
           onerror="this.remove()" onclick="window.open(this.src,'_blank')">
-        <div style="font-size:10.5px;color:${old ? 'var(--st-watch)' : 'var(--ink-3)'}">ภาพเมื่อ ${esc(at.toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'}))}${old ? ' · ภาพเก่า (เกิน 1 ชม.)' : ''}</div>`, {maxWidth:320})
+        <div style="font-size:10.5px;color:${old ? 'var(--st-watch)' : 'var(--ink-3)'}">ภาพเมื่อ ${esc(at.toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'}))}${old ? ' · ภาพเก่า (เกิน 2 ชม.)' : ''}</div>`, {maxWidth:320})
       .addTo(gMuni);
   });
 }
