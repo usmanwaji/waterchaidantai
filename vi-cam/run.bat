@@ -1,5 +1,5 @@
 @echo off
-rem run.bat — จับภาพกล้องเทศบาลจาก VI MonitorPlus แล้วส่งขึ้นสาขา vicam (Task Scheduler เรียกทุก 20 นาทีผ่าน run-hidden.vbs)
+rem run.bat — จับภาพกล้องเทศบาลจาก VI MonitorPlus แล้วส่งขึ้นสาขา vicam (Task Scheduler เรียกทุก 1 ชั่วโมงผ่าน run-hidden.vbs)
 rem log อยู่ที่ vi-cam.log · ไม่มีภาพ (exit 2) = ไม่ส่งอะไรขึ้นไป ภาพเดิมบนเว็บยังอยู่พร้อมเวลาที่ถ่าย
 chcp 65001 >nul
 cd /d "%~dp0"
