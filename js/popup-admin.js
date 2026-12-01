@@ -1,6 +1,6 @@
 /* js/popup-admin.js · แท็บ "ป๊อปอัพประกาศ" ในหน้า admin-upload.html
  * ใช้ตัวแปร/ฟังก์ชันจากสคริปต์หลักของหน้า: sb, TOKEN, expired(), esc(), $(), setMsg(), when()
- * ฐานข้อมูล: supabase/schema-v13.sql · ตัวแสดงผลในหน้าเว็บ: js/announce.js (ใช้ดูตัวอย่างด้วย)
+ * ฐานข้อมูล: supabase/schema-v14.sql · ตัวแสดงผลในหน้าเว็บ: js/announce.js (ใช้ดูตัวอย่างด้วย)
  *
  * ขั้นตอนเผยแพร่: ย่อรูปในเครื่อง → popup_upload_paths() ขอชื่อไฟล์ (ตรวจรหัส) → อัปโหลดเข้า Storage "popups"
  *                → popup_create() บันทึกช่วงเวลาและจำนวนครั้งต่อวัน
@@ -46,7 +46,7 @@
   }
   function errText(e) {
     var m = (e && e.message) || String(e || '');
-    if (noSchema(e)) return 'ฐานข้อมูลยังไม่ได้ติดตั้งระบบป๊อปอัพ (ผู้ดูแลต้องรัน supabase/schema-v13.sql)';
+    if (noSchema(e)) return 'ฐานข้อมูลยังไม่ได้ติดตั้งระบบป๊อปอัพ (ผู้ดูแลต้องรัน supabase/schema-v14.sql)';
     if (/popups_time_ck/.test(m)) return 'เวลาหยุดแสดงต้องหลังเวลาเริ่มแสดง';
     if (/popups_per_day_ck/.test(m)) return 'จำนวนครั้งต่อวันต้องอยู่ระหว่าง 1–10';
     if (/row-level security|unauthorized|403/i.test(m)) return 'อัปโหลดรูปไม่ได้ (สิทธิ์อัปโหลดหมดอายุ ลองกดเผยแพร่ใหม่)';
