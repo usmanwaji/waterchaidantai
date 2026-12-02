@@ -447,7 +447,7 @@ async function loadDdpm() {
     if (r.ok) S.ddpm = await r.json();
   } catch (e) {}
 }
-/* สื่อที่ ปภ.นราธิวาส อัปโหลดผ่าน admin-upload (supabase/schema-v14.sql) · ถ้ายังไม่ได้ตั้งฐานข้อมูล หน้าใช้ได้ตามปกติ */
+/* สื่อที่ ปภ.นราธิวาส อัปโหลดผ่าน admin-upload (supabase/schema-v15.sql) · ถ้ายังไม่ได้ตั้งฐานข้อมูล หน้าใช้ได้ตามปกติ */
 async function loadUploads() {
   try {
     if (typeof sb === 'undefined') return;
@@ -463,6 +463,7 @@ applyAud(S.aud);
 route();
 Promise.all([loadDdpm(), loadUploads()]).then(route);
 </script>
+<script src="js/announce.js?v=4" defer></script>
 <script src="js/views.js?v=4" defer></script>
 <script src="js/tabbar.js?v=13" defer></script>
 </body>

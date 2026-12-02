@@ -1,56 +1,29 @@
-/* js/announce.js · ป๊อปอัพประกาศเตือนภัยชั่วคราว (รูปภาพเต็มจอ ปัดซ้าย-ขวาดูได้หลายรูป)
- * ใส่ในทุกหน้า: <script src="js/announce.js?v=3" defer></script>
+/* js/announce.js · ป๊อปอัพประกาศ (รูปภาพเต็มจอ ปัดซ้าย-ขวาดูได้หลายรูป)
+ * ใส่ในทุกหน้า: <script src="js/announce.js?v=4" defer></script>
  *
- * กฎการโผล่
- *   • วันละไม่เกิน PER_DAY ครั้งต่อเครื่อง/เบราว์เซอร์ (นับวันตามเวลาไทย ขึ้นวันใหม่ตอนเที่ยงคืน)
+ * ป๊อปอัพมาจากฐานข้อมูล: เจ้าหน้าที่อัปโหลดรูปและตั้งเวลาที่ admin-upload.html#popup (supabase/schema-v14.sql)
+ * หน้านี้เรียก popup_current() ได้เฉพาะป๊อปอัพที่อยู่ในช่วงวันเวลาที่ตั้งไว้
+ *
+ * กฎการโผล่ (แยกนับต่อป๊อปอัพ)
+ *   • วันละไม่เกิน per_day ครั้งต่อเครื่อง/เบราว์เซอร์ (นับวันตามเวลาไทย ขึ้นวันใหม่ตอนเที่ยงคืน)
  *     จำ {วันที่, จำนวนครั้ง} ไว้ใน localStorage ตั้งแต่ตอนที่แสดง มือถือกับคอมเก็บแยกกัน
  *   • เปิดเว็บรอบเดียวกัน (แท็บเดิม) เห็นแล้วกดไปหน้าอื่นจะไม่ขึ้นซ้ำ (sessionStorage)
- *     ครั้งที่สองของวันจึงเป็นการกลับมาเปิดเว็บใหม่จริง ๆ ไม่ใช่แค่เปลี่ยนหน้า
- *   • หมดเวลา UNTIL แล้วไม่แสดง และไม่โหลดรูปเลย
- *   • ปัดซ้ายดูรูปถัดไป หรือกดลูกศร/ปุ่ม "ถัดไป" (จอคอมใช้ปุ่ม ← → ได้)
+ *   • มีหลายป๊อปอัพพร้อมกัน รวมรูปไว้ในกล่องเดียว ปัดดูต่อกัน
+ *   • ฐานข้อมูลล่ม/ออฟไลน์/ยังไม่ได้รัน schema-v14 → ไม่แสดงอะไร ไม่มี error
  *   • ปิดได้ด้วยปุ่ม ×, ปุ่ม "รับทราบ" (รูปสุดท้าย), แตะพื้นหลัง หรือกด Esc
  *
- * ประกาศใหม่: เปลี่ยน ID (ให้ทุกคนเห็นทันทีแม้วันนี้เห็นครบแล้ว), SLIDES, UNTIL แล้วเพิ่ม ?v= ในหน้าเว็บ
+ * หน้า admin ใส่ <script ... data-manual> แล้วเรียก window.naraPopup.show(slides) เพื่อดูตัวอย่างได้
  */
 (function () {
   'use strict';
 
-  var ID = 'nwt-rain-2569-11-27';
-  var SLIDES = [
-    { src: 'announce/rain-warning-2569-11-27.webp', w: 1122, h: 1402,
-      alt: 'นราธิวาสแจ้งเตือน 13 อำเภอ ฝนตกหนักถึงหนักมาก ช่วงวันที่ 27–30 พฤศจิกายน 2569 ' +
-           'เฝ้าระวังน้ำท่วมฉับพลัน น้ำป่าไหลหลาก ดินโคลนถล่ม น้ำท่วมขัง ' +
-           'ชาวเรือควรเดินเรือด้วยความระมัดระวัง หากเกิดเหตุฉุกเฉินโทรสายด่วนนิรภัย 1784' },
-    { src: 'announce/letter-2569-11-26-p1.webp', w: 1242, h: 1755,
-      alt: 'หนังสือกองอำนวยการป้องกันและบรรเทาสาธารณภัยจังหวัดนราธิวาส ด่วนที่สุด ลงวันที่ 26 พฤศจิกายน 2569 หน้า 1: ' +
-           'กรมอุตุนิยมวิทยาแจ้งว่าช่วงวันที่ 27–30 พฤศจิกายน 2569 ภาคใต้จะมีฝนตกหนักถึงหนักมากบางแห่ง ' +
-           'จังหวัดนราธิวาสอาจเกิดน้ำท่วมฉับพลัน น้ำป่าไหลหลาก ดินโคลนถล่ม และน้ำท่วมขัง ' +
-           'ให้ทุกอำเภอเตรียมพร้อมรับมือ เฝ้าระวังพื้นที่เสี่ยงตลอด 24 ชั่วโมง และจัดเตรียมศูนย์พักพิงชั่วคราว' },
-    { src: 'announce/letter-2569-11-26-p2.webp', w: 1242, h: 1755,
-      alt: 'หนังสือหน้า 2: ให้ประชาสัมพันธ์ผ่านสื่อออนไลน์ หอกระจายข่าว วิทยุท้องถิ่น และวิทยุชุมชน ' +
-           'ลงนามโดยนายบุญช่วย หอมยามเย็น ผู้ว่าราชการจังหวัดนราธิวาส ' +
-           'สำนักงาน ปภ.จังหวัด ฝ่ายป้องกันและปฏิบัติการ โทร 0 7353 2134' }
-  ];
-  var PER_DAY = 2;
-  /* 30 พ.ย. 2569 (ค.ศ. 2026) เวลา 23:00 น. เวลาประเทศไทย */
-  var UNTIL = Date.parse('2026-11-30T23:00:00+07:00');
-  var KEY = 'naraflood.announce.' + ID;
+  /* ค่าสาธารณะชุดเดียวกับ js/supabase-client.js (anon key ใส่ในหน้าเว็บได้ สิทธิ์จริงคุมด้วย RLS) */
+  var SB_URL = 'https://tnvzeahfugmmrydtnsdv.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRudnplYWhmdWdtbXJ5ZHRuc2R2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1NDUyNjksImV4cCI6MjA5OTEyMTI2OX0.r10_gbLUpB6XgIbZa7IO94vJ4LON3BGQF5J473EizLQ';
+  var IMG_BASE = SB_URL + '/storage/v1/object/public/popups/';
+  var KEY_PREFIX = 'naraflood.popup.';
 
-  if (!(Date.now() < UNTIL)) return;
-  try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}
-
-  /* วันที่วันนี้ตามเวลาไทย (UTC+7) เช่น "2026-11-27" ไม่ขึ้นกับโซนเวลาที่ตั้งในเครื่อง */
-  var today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
-  try {
-    var raw = localStorage.getItem(KEY), rec = null;
-    try { rec = JSON.parse(raw); } catch (e) {}
-    /* รุ่นก่อนเก็บเป็นวันที่เปล่า ๆ ("2026-11-26") = เห็นไปแล้ว 1 ครั้งในวันนั้น */
-    if (!rec || typeof rec !== 'object') rec = raw ? { d: String(raw), n: 1 } : { d: '', n: 0 };
-    var n = rec.d === today ? (+rec.n || 0) : 0;
-    if (n >= PER_DAY) return;
-    localStorage.setItem(KEY, JSON.stringify({ d: today, n: n + 1 }));
-  } catch (e) { /* โหมดส่วนตัวบางเบราว์เซอร์เขียนไม่ได้ → แสดงตามปกติ */ }
-  try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+  var manual = document.currentScript && document.currentScript.hasAttribute('data-manual');
 
   var FONT = '"Anuphan","Noto Sans Thai",Tahoma,sans-serif';
   var css =
@@ -74,7 +47,7 @@
     '.ann-nav{width:44px;height:44px;flex:0 0 44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;' +
       'font:700 26px/1 system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
     '.ann-nav:disabled{opacity:.3;cursor:default}' +
-    '.ann-dots{display:flex;gap:7px}' +
+    '.ann-dots{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:40%}' +
     '.ann-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.4);transition:background .15s,transform .15s}' +
     '.ann-dots i.on{background:#fff;transform:scale(1.25)}' +
     '.ann-ok{min-width:132px;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#fff;color:#111;' +
@@ -83,17 +56,19 @@
     '@keyframes annIn{from{opacity:0}to{opacity:1}}' +
     '@media (prefers-reduced-motion:reduce){.ann-back{animation:none}.ann-track{scroll-behavior:auto}}';
 
-  function show() {
+  /* slides: [{src, alt, w, h}] */
+  function show(slides) {
+    if (!slides || !slides.length || document.querySelector('.ann-back')) return;
     var st = document.createElement('style');
     st.textContent = css;
     document.head.appendChild(st);
 
-    var N = SLIDES.length;
+    var N = slides.length;
     var back = document.createElement('div');
     back.className = 'ann-back';
     back.setAttribute('role', 'dialog');
     back.setAttribute('aria-modal', 'true');
-    back.setAttribute('aria-label', 'ประกาศเตือนภัย');
+    back.setAttribute('aria-label', 'ประกาศ');
     back.innerHTML =
       '<div class="ann-box">' +
         '<div class="ann-track" aria-roledescription="carousel"></div>' +
@@ -113,14 +88,14 @@
     var next = back.querySelector('.ann-next');
     var ok = back.querySelector('.ann-ok');
 
-    SLIDES.forEach(function (s, i) {
+    slides.forEach(function (s, i) {
       var sl = document.createElement('div');
       sl.className = 'ann-slide';
       sl.setAttribute('role', 'group');
       sl.setAttribute('aria-label', 'รูปที่ ' + (i + 1) + ' จาก ' + N);
       var img = document.createElement('img');
-      img.alt = s.alt;
-      img.width = s.w; img.height = s.h;
+      img.alt = s.alt || '';
+      if (s.w && s.h) { img.width = s.w; img.height = s.h; }
       img.decoding = 'async';
       img.draggable = false;
       if (i > 0) img.loading = 'lazy';
@@ -140,9 +115,11 @@
       next.disabled = i === N - 1;
       var last = i === N - 1;
       ok.textContent = last ? 'รับทราบ' : 'ถัดไป ›';
-      hint.innerHTML = (N > 1 ? (i + 1) + '/' + N + ' · ' : '') +
-        (last ? '' : 'ปัดซ้ายเพื่อดูต่อ · ') +
-        '<a href="' + SLIDES[i].src + '" target="_blank" rel="noopener">ดูภาพขนาดเต็ม</a>';
+      hint.textContent = (N > 1 ? (i + 1) + '/' + N + ' · ' : '') + (last ? '' : 'ปัดซ้ายเพื่อดูต่อ · ');
+      var a = document.createElement('a');
+      a.href = slides[i].src; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'ดูภาพขนาดเต็ม';
+      hint.appendChild(a);
     }
     function go(i) {
       i = Math.max(0, Math.min(N - 1, i));
@@ -195,6 +172,61 @@
     ok.focus({ preventScroll: true });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
-  else show();
+  /* แปลงแถวจาก popup_current() เป็นรายการรูป */
+  function slidesOf(p) {
+    var imgs = Array.isArray(p.images) ? p.images : [];
+    return imgs.map(function (im, i) {
+      return { src: IMG_BASE + im.path, w: im.w, h: im.h,
+               alt: (p.title || 'ประกาศ') + (imgs.length > 1 ? ' (รูปที่ ' + (i + 1) + ' จาก ' + imgs.length + ')' : '') };
+    });
+  }
+
+  window.naraPopup = { show: show, slidesOf: slidesOf, IMG_BASE: IMG_BASE };
+  if (manual) return;
+
+  /* วันที่วันนี้ตามเวลาไทย (UTC+7) เช่น "2026-11-27" ไม่ขึ้นกับโซนเวลาที่ตั้งในเครื่อง */
+  function today() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }
+
+  /* ป๊อปอัพนี้แสดงได้อีกไหม · ถ้าได้ คืนจำนวนครั้งที่เห็นแล้ววันนี้ */
+  function seenToday(p) {
+    var key = KEY_PREFIX + p.id;
+    try { if (sessionStorage.getItem(key)) return -1; } catch (e) {}
+    var n = 0;
+    try {
+      var rec = JSON.parse(localStorage.getItem(key) || 'null');
+      if (rec && rec.d === today()) n = +rec.n || 0;
+    } catch (e) {}
+    return n < (+p.per_day || 1) ? n : -1;
+  }
+  function markSeen(p, n) {
+    var key = KEY_PREFIX + p.id;
+    try { localStorage.setItem(key, JSON.stringify({ d: today(), n: n + 1 })); } catch (e) {}
+    try { sessionStorage.setItem(key, '1'); } catch (e) {}
+  }
+
+  function run(list) {
+    if (!Array.isArray(list)) return;
+    var slides = [];
+    list.forEach(function (p) {
+      if (!p || !(Date.parse(p.end_at) > Date.now())) return;
+      var n = seenToday(p);
+      if (n < 0) return;
+      var s = slidesOf(p);
+      if (!s.length) return;
+      markSeen(p, n);
+      slides = slides.concat(s);
+    });
+    if (!slides.length) return;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { show(slides); });
+    else show(slides);
+  }
+
+  var ctl = window.AbortController ? new AbortController() : null;
+  if (ctl) setTimeout(function () { ctl.abort(); }, 8000);
+  fetch(SB_URL + '/rest/v1/rpc/popup_current', {
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY },
+    signal: ctl ? ctl.signal : undefined
+  }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(run)
+    .catch(function () {});
 })();

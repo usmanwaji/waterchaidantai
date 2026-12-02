@@ -1,6 +1,6 @@
 /* js/learn-admin.js · แท็บ "สื่อเรียนรู้" ของ admin-upload.html
  * ใช้ตัวแปรของหน้า admin-upload: sb, TOKEN, expired(), $, esc, when, setMsg
- * ต้องมี supabase/schema-v14.sql และ Edge Function learn-upload (DEPLOY.md ข้อ 2.3)
+ * ต้องมี supabase/schema-v15.sql และ Edge Function learn-upload (DEPLOY.md ข้อ 2.4)
  *
  * ไฟล์: ขอ signed upload URL จาก learn-upload → อัปโหลดเข้า bucket learn-media → บันทึกรายการด้วย learn_media_add
  * ลิงก์: บันทึกรายการอย่างเดียว
@@ -15,13 +15,9 @@
   let file = null;
   let loaded = false;
 
-  /* ---------- แท็บ ---------- */
-  document.querySelectorAll('.tabs [data-tab]').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.tabs [data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-    $('tabFfr').classList.toggle('hide', b.dataset.tab !== 'ffr');
-    $('tabLearn').classList.toggle('hide', b.dataset.tab !== 'learn');
-    if (b.dataset.tab === 'learn' && !loaded) { loaded = true; list(); }
-  }));
+  /* แท็บสลับโดย selectTab() ใน js/popup-admin.js · โหลดรายการครั้งแรกที่เปิดแท็บนี้ (หรือเปิดหน้าด้วย #learn) */
+  const learnTab = document.querySelector('.tabs [data-tab="learn"]');
+  learnTab.addEventListener('click', () => { if (!loaded) { loaded = true; list(); } });
 
   /* ---------- ฟอร์ม ---------- */
   const mode = () => document.querySelector('input[name=lmMode]:checked').value;
@@ -83,7 +79,7 @@
     const err = new Error(msg); err.code = code; throw err;
   }
   const notReady = e => /learn_media|learn-upload|not found|Failed to send|does not exist|could not find the function/i.test(e?.message || '');
-  const READY_MSG = 'ฐานข้อมูลยังไม่ได้ติดตั้งระบบสื่อเรียนรู้ (ผู้ดูแลต้องรัน supabase/schema-v14.sql และ deploy ฟังก์ชัน learn-upload · DEPLOY.md ข้อ 2.3)';
+  const READY_MSG = 'ฐานข้อมูลยังไม่ได้ติดตั้งระบบสื่อเรียนรู้ (ผู้ดูแลต้องรัน supabase/schema-v15.sql และ deploy ฟังก์ชัน learn-upload · DEPLOY.md ข้อ 2.4)';
 
   $('lmForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -142,6 +138,8 @@
         `<td><button class="btn ghost sm" type="button" data-del="${m.id}">ลบ</button></td></tr>`;
     }).join('') || '<tr><td colspan="5" class="sub">ยังไม่มีสื่อที่อัปโหลด · หน้าสื่อเรียนรู้แสดงบทเรียนและสื่อจากห้องสมุด ปภ. ตามปกติ</td></tr>';
   }
+  if (location.hash === '#learn') { loaded = true; list(); }
+
   $('lmBody').addEventListener('click', async e => {
     const b = e.target.closest('[data-del]'); if (!b) return;
     if (!confirm('ลบสื่อนี้ออกจากหน้าสื่อเรียนรู้? ไฟล์ที่อัปโหลดจะถูกลบด้วย กู้คืนไม่ได้')) return;

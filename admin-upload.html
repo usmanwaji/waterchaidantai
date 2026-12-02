@@ -51,9 +51,23 @@ label.fld{display:block;font-weight:700;font-size:13px;margin:4px 0}
 .lv.low{background:#fde68a;color:#713f12}
 .hide{display:none!important}
 #login{max-width:440px}
-.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
-.tabs button{font:inherit;font-size:13.5px;font-weight:700;padding:8px 16px;border-radius:99px;border:1px solid var(--line-mid);background:#fff;color:var(--ink-2);cursor:pointer}
-.tabs button[aria-selected="true"]{background:var(--signal);border-color:var(--signal);color:#fff}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:13.5px;font-weight:600;padding:9px 14px;border:1px solid transparent;border-bottom:none;border-radius:10px 10px 0 0;background:none;color:var(--ink-3);cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected=true]{background:#fff;border-color:var(--line);color:var(--ink)}
+.pp-thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.pp-thumb{position:relative;width:104px;border:1px solid var(--line);border-radius:9px;padding:4px;background:var(--paper-2);text-align:center;font-size:11px}
+.pp-thumb img{display:block;width:100%;height:120px;object-fit:contain;background:#fff;border-radius:6px}
+.pp-thumb .ord{display:flex;justify-content:space-between;align-items:center;margin-top:3px}
+.pp-thumb button{font:inherit;border:1px solid var(--line-mid);background:#fff;border-radius:6px;padding:0 6px;cursor:pointer;line-height:20px}
+.pp-thumb button:disabled{opacity:.35;cursor:default}
+.pp-thumb .rm{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#c62828;color:#fff;border:2px solid #fff;padding:0;font-weight:700}
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+.pp-grid input{font:inherit;padding:7px 10px;border:1px solid var(--line-mid);border-radius:8px;width:100%}
+.pp-mini{display:flex;gap:3px}
+.pp-mini img{width:38px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);background:#fff}
+.st{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.st.on{background:#dcfce7;color:#166534}.st.wait{background:#e0f2fe;color:#075985}.st.end{background:#f1f1f1;color:#666}.st.off{background:#fde8e8;color:#8a1c1c}
+td .acts{display:flex;gap:4px;flex-wrap:wrap}
 textarea{font:inherit;padding:7px 10px;border:1px solid var(--line-mid);border-radius:8px;width:100%;min-height:64px;resize:vertical}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid2>div{display:flex;flex-direction:column}
@@ -70,9 +84,8 @@ progress{width:100%;height:8px;accent-color:var(--signal)}
 </head>
 <body>
 <main>
-  <h1>⛰️ Admin Upload</h1>
-  <div class="sub">สำหรับเจ้าหน้าที่ · อัปเดตข้อมูลความเสี่ยงน้ำป่าไหลหลากและดินโคลนถล่ม และสื่อบนหน้า <a href="learn.html" target="_blank" rel="noopener">สื่อเรียนรู้</a></div>
-
+  <h1>Admin Upload · naraflood</h1>
+  <div class="sub">สำหรับเจ้าหน้าที่</div>
   <div id="gate" class="msg info">กำลังตรวจสอบ…</div>
 
   <form id="login" class="card hide" autocomplete="on">
@@ -85,11 +98,13 @@ progress{width:100%;height:8px;accent-color:var(--signal)}
   </form>
 
   <div id="app" class="hide">
-    <div class="tabs" role="tablist">
-      <button type="button" role="tab" data-tab="ffr" aria-selected="true">ความเสี่ยงน้ำป่าและดินโคลนถล่ม</button>
-      <button type="button" role="tab" data-tab="learn" aria-selected="false">สื่อเรียนรู้</button>
-    </div>
-    <div id="tabFfr">
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="ffr">⛰️ ความเสี่ยงน้ำป่าไหลหลากและดินโคลนถล่ม</button>
+      <button type="button" role="tab" data-tab="popup">📢 ป๊อปอัพประกาศ</button>
+      <button type="button" role="tab" data-tab="learn">📘 สื่อเรียนรู้</button>
+    </nav>
+
+    <section id="tab-ffr" role="tabpanel">
     <div class="sub" style="margin-top:10px">อัปเดต <b>ตารางคาดการณ์หมู่บ้านเสี่ยงภัยน้ำหลากดินถล่ม 36 ชม.</b> (กรมทรัพยากรน้ำ) บนหน้า <a href="forecast.html#ffr" target="_blank" rel="noopener">คาดการณ์พื้นที่เสี่ยง → ความเสี่ยงน้ำป่าไหลหลากและดินโคลนถล่ม</a></div>
     <div class="card">
       <h2>สถานะข้อมูลบนเว็บตอนนี้</h2>
@@ -133,9 +148,51 @@ progress{width:100%;height:8px;accent-color:var(--signal)}
       </div>
       <div class="tblwrap"><table><thead><tr><th>เวลา</th><th>ช่วงเวลาคาดการณ์</th><th>ไฟล์ / หมายเหตุ</th><th>หมู่บ้าน</th><th></th></tr></thead><tbody id="histBody"></tbody></table></div>
     </div>
+    </section>
+
+    <section id="tab-popup" role="tabpanel" class="hide">
+    <div class="sub" style="margin-top:10px">รูปประกาศที่เด้งขึ้นเมื่อประชาชนเปิดเว็บ (ทุกหน้า) · ใส่ได้หลายรูป ผู้ชมปัดซ้ายดูต่อ · แสดงเฉพาะช่วงวันเวลาที่ตั้ง และไม่เกินจำนวนครั้งต่อวันต่อคน</div>
+
+    <div class="card" id="ppForm">
+      <h2 id="ppFormTitle">สร้างป๊อปอัพใหม่</h2>
+      <label class="fld" for="ppTitle">หัวข้อ <span class="sub">(ผู้ชมไม่เห็น ใช้เป็นคำบรรยายรูปให้โปรแกรมอ่านหน้าจอ และชื่อในรายการด้านล่าง)</span></label>
+      <div class="row"><input type="text" id="ppTitle" maxlength="300" placeholder="เช่น แจ้งเตือนฝนตกหนัก 27–30 พ.ย. 2569"></div>
+
+      <label class="fld" style="margin-top:12px">รูปภาพ <span class="sub">(เรียงตามลำดับที่ผู้ชมเห็น · ไม่เกิน 10 รูป · JPG PNG WebP)</span></label>
+      <label class="drop" id="ppDrop">
+        <input type="file" id="ppFile" accept="image/jpeg,image/png,image/webp,image/*" multiple hidden>
+        <b>แตะเพื่อเลือกรูป หรือลากรูปมาวาง</b>
+        <div class="sub">เลือกได้หลายรูปพร้อมกัน · ระบบย่อรูปให้อัตโนมัติก่อนอัปโหลด</div>
+      </label>
+      <div id="ppThumbs" class="pp-thumbs"></div>
+      <div class="sub hide" id="ppImgLocked">แก้ไขรูปไม่ได้ ถ้าจะเปลี่ยนรูปให้ลบป๊อปอัพนี้แล้วสร้างใหม่</div>
+
+      <div class="pp-grid">
+        <div><label class="fld" for="ppStart">เริ่มแสดง (เวลาไทย)</label><input type="datetime-local" id="ppStart"></div>
+        <div><label class="fld" for="ppEnd">หยุดแสดง (เวลาไทย)</label><input type="datetime-local" id="ppEnd"></div>
+        <div><label class="fld" for="ppPerDay">แสดงวันละกี่ครั้งต่อคน</label><input type="number" id="ppPerDay" min="1" max="10" value="1" inputmode="numeric"></div>
+      </div>
+      <div class="sub" id="ppWhen" style="margin-top:4px"></div>
+      <label class="fld hide" id="ppActiveRow" style="margin-top:10px;font-weight:500"><input type="checkbox" id="ppActive" checked> เปิดใช้งาน</label>
+
+      <div class="row" style="margin-top:12px">
+        <input type="text" id="ppNote" maxlength="300" placeholder="หมายเหตุ (ไม่บังคับ) เช่น ชื่อผู้อัปโหลด หรือที่มาของประกาศ">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="ppPreview" type="button">ดูตัวอย่าง</button>
+        <button class="btn" id="ppSave" type="button">เผยแพร่</button>
+        <button class="btn ghost hide" id="ppCancel" type="button">ยกเลิกการแก้ไข</button>
+      </div>
+      <div id="ppMsg"></div>
     </div>
 
-    <div id="tabLearn" class="hide">
+    <div class="card">
+      <h2>ป๊อปอัพทั้งหมด</h2>
+      <div class="tblwrap"><table><thead><tr><th>รูป</th><th>หัวข้อ</th><th>ช่วงเวลาแสดง</th><th style="text-align:right">ครั้ง/วัน</th><th>สถานะ</th><th></th></tr></thead><tbody id="ppBody"></tbody></table></div>
+    </div>
+    </section>
+
+    <section id="tab-learn" role="tabpanel" class="hide">
       <div class="sub" style="margin-top:10px">เพิ่มภาพ อินโฟกราฟิก เอกสาร วิดีโอ หรือลิงก์ ขึ้นหน้า <a href="learn.html" target="_blank" rel="noopener">สื่อเรียนรู้</a> · ผูกกับบทเรียนเพื่อให้แสดงในบทนั้น หรือไม่ผูกเพื่อให้อยู่ในคลังสื่อ</div>
       <form class="card" id="lmForm">
         <h2>เพิ่มสื่อ</h2>
@@ -165,7 +222,7 @@ progress{width:100%;height:8px;accent-color:var(--signal)}
         <h2>สื่อที่เผยแพร่แล้ว</h2>
         <div class="tblwrap"><table><thead><tr><th></th><th>ชื่อ / ที่มา</th><th>ผู้ชม · บทเรียน</th><th>เวลา</th><th></th></tr></thead><tbody id="lmBody"></tbody></table></div>
       </div>
-    </div>
+    </section>
 
     <div class="sub" style="margin-top:14px">ห้ามบอกรหัสผ่านต่อ · <a href="#" id="logout">ออกจากระบบ</a></div>
   </div>
@@ -177,6 +234,7 @@ progress{width:100%;height:8px;accent-color:var(--signal)}
 <script src="js/ffr_risk_data.js?v=2"></script>
 <script src="js/survey-import.js"></script>
 <script src="js/ffr-import.js"></script>
+<script src="js/announce.js?v=4" data-manual></script>
 <script src="js/learn-lessons.js?v=1"></script>
 <script>
 'use strict';
@@ -234,6 +292,7 @@ function enter(){
   $('gate').classList.add('hide'); $('login').classList.add('hide'); $('app').classList.remove('hide');
   loadStatus(); loadHistory();
   if(RESULT) $('pubMsg').innerHTML = '';
+  if(window.popupAdmin) popupAdmin.enter();   // js/popup-admin.js (ถ้าโหลดช้ากว่านี้ ตัวมันเรียกเองตอนโหลดเสร็จ)
 }
 // token หมดอายุระหว่างใช้งาน: ให้ใส่รหัสใหม่ ไฟล์ที่อ่านไว้ยังอยู่ กดเผยแพร่ต่อได้
 function expired(error){
@@ -411,10 +470,12 @@ $('logout').addEventListener('click', async e=>{
   e.preventDefault();
   if(TOKEN) await sb.rpc('ffr_logout', {p_token:TOKEN});
   setToken(null); RESULT = null; $('preview').classList.add('hide'); $('parseMsg').innerHTML = '';
+  if(window.popupAdmin) popupAdmin.reset();
   showLogin();
 });
 gate();
 </script>
+<script src="js/popup-admin.js?v=1"></script>
 <script src="js/learn-admin.js?v=1"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // supabase/functions/learn-upload/index.ts
 //
-// อัปโหลดและลบไฟล์สื่อเรียนรู้ (admin-upload → แท็บ "สื่อเรียนรู้") · ต้องรัน supabase/schema-v14.sql ก่อน
+// อัปโหลดและลบไฟล์สื่อเรียนรู้ (admin-upload → แท็บ "สื่อเรียนรู้") · ต้องรัน supabase/schema-v15.sql ก่อน
 // หน้าเว็บส่ง token ที่ได้จาก ffr_login มาด้วยทุกครั้ง ฟังก์ชันตรวจ token ก่อนทำอะไรเสมอ
 //
 //   POST { action: "sign",   token, type, size } → { path, token, url }   แล้วหน้าเว็บอัปโหลดตรงด้วย uploadToSignedUrl
