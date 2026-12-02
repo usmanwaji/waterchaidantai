@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f1f1ec">
+<title>สื่อเรียนรู้ภัยพิบัติ · naraflood</title>
+<meta name="description" content="สื่อเรียนรู้รับมือน้ำท่วม น้ำป่า และดินโคลนถล่ม จังหวัดนราธิวาส สำหรับประชาชนและเจ้าหน้าที่ผู้ปฏิบัติงาน พร้อมแบบทดสอบท้ายบท และคลังวิดีโอความรู้จากห้องสมุดกรมป้องกันและบรรเทาสาธารณภัย">
+<meta property="og:title" content="สื่อเรียนรู้ภัยพิบัติ จังหวัดนราธิวาส · naraflood.com">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📘</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:'Noto Sans Thai',Tahoma,sans-serif;background:var(--paper);color:var(--ink);display:flex;flex-direction:column}
+header{padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:100}
+header h1{font-size:17px;font-weight:700}
+header h1 small{display:block;font-size:11px;font-weight:400}
+.navtab{display:flex;gap:4px;border-radius:9px;padding:3px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.navtab::-webkit-scrollbar{display:none}
+.navtab a{text-decoration:none;font-size:12px;font-weight:600;padding:4px 10px;border-radius:7px;white-space:nowrap}
+#content{flex:1;max-width:980px;width:100%;margin:0 auto;padding:var(--s4) 14px var(--s7)}
+h2.sec{scroll-margin-top:96px;font-size:17px;margin:var(--s5) 0 var(--s2);display:flex;align-items:baseline;gap:var(--s2);flex-wrap:wrap}
+h2.sec small{font-size:12px;font-weight:400;color:var(--ink-3)}
+.muted{color:var(--ink-3);font-size:12.5px;line-height:1.6}
+.hide{display:none!important}
+
+/* ผู้ชม: ปุ่มใหญ่สองอัน เลือกครั้งเดียว เว็บจำไว้ */
+.aud{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);background:var(--card);border:1px solid var(--line);border-radius:var(--r-sheet);padding:6px}
+.aud button{font:inherit;border:none;background:transparent;border-radius:18px;padding:12px 10px;cursor:pointer;color:var(--ink-2);text-align:left;display:flex;gap:10px;align-items:center}
+.aud button svg{flex:none;width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.aud button b{display:block;font-size:15px}
+.aud button span{font-size:11.5px;color:var(--ink-3)}
+.aud button[aria-pressed="true"]{background:var(--signal);color:var(--signal-ink)}
+.aud button[aria-pressed="true"] span{color:rgba(255,255,255,.75)}
+.progress{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s3);font-size:12.5px;color:var(--ink-2)}
+.progress .bar{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.progress .bar i{display:block;height:100%;background:var(--st-normal);border-radius:99px;transition:width .3s}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:var(--s2) 0}
+.chip{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:var(--r-commit);border:1px solid var(--line-mid);background:var(--card);color:var(--ink-2);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
+.chip .n{font-weight:400;opacity:.7;margin-left:3px}
+
+/* การ์ดบทเรียน */
+.phase-h{font-size:13px;font-weight:700;color:var(--ink-3);margin:var(--s4) 0 var(--s2);display:flex;align-items:center;gap:6px}
+.phase-h i{width:8px;height:8px;border-radius:50%}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s3)}
+.lcard{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;cursor:pointer;text-decoration:none;transition:border-color .15s,transform .06s}
+.lcard:hover{border-color:var(--line-strong)}
+.lcard:active{transform:scale(.99)}
+.lcard b{font-size:15px;line-height:1.35}
+.lcard p{font-size:12.5px;color:var(--ink-3);line-height:1.55}
+.lcard .meta{margin-top:auto;padding-top:6px;display:flex;gap:6px;flex-wrap:wrap;font-size:11px}
+.tag{padding:2px 9px;border-radius:99px;background:var(--card-2);border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.tag.ok{background:var(--st-normal-wash);border-color:transparent;color:var(--st-normal);font-weight:700}
+.tag.try{background:var(--st-watch-wash);border-color:transparent;color:var(--st-watch);font-weight:700}
+
+/* หน้าบทเรียน */
+.back{font:inherit;font-size:13px;font-weight:600;background:none;border:none;color:var(--ink-2);cursor:pointer;padding:6px 0;display:inline-flex;gap:4px;align-items:center}
+.lesson{background:var(--card);border:1px solid var(--line);border-radius:var(--r-sheet);padding:var(--s5) clamp(16px,4vw,32px)}
+.lesson>.kicker{font-size:12px;color:var(--ink-3);display:flex;gap:6px;flex-wrap:wrap}
+.lesson>h2{font-size:clamp(20px,3.4vw,26px);line-height:1.3;margin:6px 0}
+.lesson>.lead{font-size:14.5px;color:var(--ink-2);line-height:1.6}
+.body{font-size:14.5px;line-height:1.75;margin-top:var(--s3)}
+.body h3{font-size:15.5px;margin:var(--s5) 0 var(--s2)}
+.body ul,.body ol{padding-left:1.3em}
+.body li{margin:3px 0}
+.body p{margin:var(--s2) 0}
+.body a{color:var(--data-deep)}
+.body .tip{background:var(--st-watch-wash);border-radius:12px;padding:10px 14px;font-weight:600;color:#5c3d03}
+.body ul.check{list-style:none;padding-left:0}
+.body ul.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:4px 0}
+.body ul.check input{width:19px;height:19px;margin-top:4px;accent-color:var(--st-normal);flex:none}
+.body table.lt{border-collapse:collapse;width:100%;font-size:13.5px;margin:var(--s2) 0}
+.body table.lt td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+.body table.lt td:first-child{white-space:nowrap}
+.body .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.body .tels{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.body .tels a{display:block;text-decoration:none;color:var(--ink);background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px}
+.body .tels b{font-size:18px;margin-right:6px;color:var(--st-danger)}
+figure{margin:var(--s4) 0}
+figure img{display:block;width:100%;max-width:640px;height:auto;border-radius:16px;border:1px solid var(--line);cursor:zoom-in;margin:0 auto}
+figcaption{font-size:12px;color:var(--ink-3);margin-top:6px;text-align:center}
+.box{margin-top:var(--s5);border-top:1px solid var(--line);padding-top:var(--s4)}
+.box h3{font-size:15px;margin-bottom:var(--s2)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools a{text-decoration:none;font-size:13px;font-weight:600;color:var(--ink);background:var(--brand-yellow);border-radius:var(--r-commit);padding:7px 14px}
+.refs{font-size:12.5px;color:var(--ink-3);padding-left:1.2em;line-height:1.7}
+
+/* แบบทดสอบ */
+.quiz{background:var(--card-2);border:1px solid var(--line);border-radius:18px;padding:var(--s4)}
+.q{margin-bottom:var(--s4)}
+.q>b{display:block;font-size:14.5px;margin-bottom:6px}
+.q label{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:5px 0;cursor:pointer;font-size:14px}
+.q input{margin-top:5px;accent-color:var(--signal)}
+.q label.right{border-color:var(--st-normal);background:var(--st-normal-wash)}
+.q label.wrong{border-color:var(--st-danger);background:var(--st-danger-wash)}
+.q .why{font-size:13px;color:var(--ink-2);margin-top:4px;padding-left:4px}
+.qbar{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.btn{font:inherit;font-size:14px;font-weight:700;border:none;border-radius:var(--r-commit);padding:10px 20px;cursor:pointer;background:var(--signal);color:var(--signal-ink)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line-mid)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.score{font-weight:700;font-size:15px}
+.pager{display:flex;justify-content:space-between;gap:var(--s2);margin-top:var(--s4)}
+.pager a{text-decoration:none;color:var(--ink-2);font-size:13px;max-width:48%}
+.pager a b{display:block;color:var(--ink);font-size:14px}
+
+/* คลังสื่อ */
+.search{font:inherit;font-size:14px;padding:9px 14px;border:1px solid var(--line-mid);border-radius:var(--r-commit);background:var(--card);width:100%;max-width:360px}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s3);margin-top:var(--s2)}
+.mcard{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;cursor:pointer;text-align:left;font:inherit;padding:0}
+.mcard:hover{border-color:var(--line-strong)}
+.mthumb{position:relative;aspect-ratio:16/9;background:var(--paper-2) center/cover no-repeat;display:flex;align-items:center;justify-content:center}
+.mthumb .play{width:44px;height:44px;border-radius:50%;background:rgba(23,26,31,.78);display:flex;align-items:center;justify-content:center}
+.mthumb .play svg{width:18px;height:18px;fill:#fff;margin-left:3px}
+.mthumb .kind{position:absolute;left:8px;top:8px;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.92);color:var(--ink)}
+.mbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.mbody b{font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mbody small{font-size:11.5px;color:var(--ink-3);line-height:1.4}
+.mbody .ex{font-size:12px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.more{display:block;margin:var(--s3) auto 0}
+.src{font-size:11.5px;color:var(--ink-3);margin-top:var(--s3);line-height:1.6}
+.src a{color:var(--ink-2)}
+
+dialog{border:none;border-radius:var(--r-sheet);padding:0;width:min(920px,94vw);background:#000;overflow:hidden}
+dialog::backdrop{background:rgba(10,12,15,.78)}
+dialog .frame{aspect-ratio:16/9;width:100%}
+dialog iframe,dialog img{display:block;width:100%;height:100%;border:0;object-fit:contain;background:#000}
+dialog.pic .frame{aspect-ratio:auto;max-height:86vh}
+dialog .cap{display:flex;justify-content:space-between;gap:var(--s3);align-items:center;background:var(--card);padding:10px 14px;font-size:13px}
+dialog .cap a{color:var(--ink-2)}
+dialog .x{font:inherit;font-weight:700;border:none;background:var(--signal);color:#fff;border-radius:var(--r-commit);padding:6px 14px;cursor:pointer;flex:none}
+@media(max-width:560px){
+  .aud button{flex-direction:column;align-items:flex-start;gap:4px}
+  .aud button svg{width:24px;height:24px}
+  .media{grid-template-columns:1fr 1fr;gap:var(--s2)}
+  .mbody b{font-size:12.5px}
+}
+</style>
+<link rel="stylesheet" href="shared.css?v=20">
+</head>
+<body>
+<header>
+  <h1>สื่อเรียนรู้ภัยพิบัติ<small>รู้ก่อน รับมือได้ · สำหรับประชาชนและเจ้าหน้าที่ จังหวัดนราธิวาส</small></h1>
+  <nav class="navtab" aria-label="เมนูหลัก">
+    <a href="index.html">หน้าแรก</a>
+    <a href="map.html">ระดับน้ำ</a>
+    <a href="forecast.html">คาดการณ์พื้นที่เสี่ยง</a>
+    <a href="history.html">ย้อนหลัง</a>
+    <a href="repeat.html">พื้นที่ท่วมซ้ำซาก</a>
+    <a href="shelter.html">ศูนย์พักพิง/ที่จอดรถ</a>
+    <a href="route.html">เส้นทาง</a>
+    <a href="check.html">เช็คพื้นที่</a>
+    <a href="learn.html" class="on">สื่อเรียนรู้</a>
+  </nav>
+</header>
+
+<div id="content">
+  <div class="aud" role="group" aria-label="เลือกผู้เข้าชม">
+    <button type="button" data-aud="public" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.6 12 4l8 6.6"/><path d="M6 9.9V20h12V9.9"/><circle cx="12" cy="13" r="2"/><path d="M9 20v-1.6a3 3 0 0 1 6 0V20"/></svg>
+      <div><b>ประชาชน</b><span>เตรียมตัว เอาตัวรอด และฟื้นฟูหลังน้ำลด</span></div>
+    </button>
+    <button type="button" data-aud="staff" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 13a7.5 7.5 0 0 1 15 0"/><path d="M3 13h18v2H3z"/><path d="M12 5.5V3.5"/><path d="M9 20h6"/><path d="M12 15v5"/></svg>
+      <div><b>เจ้าหน้าที่ผู้ปฏิบัติงาน</b><span>สั่งการ เตือนภัย ศูนย์พักพิง และกู้ภัย</span></div>
+    </button>
+  </div>
+
+  <section id="home">
+    <div class="progress"><span id="progTxt"></span><span class="bar"><i id="progBar" style="width:0"></i></span></div>
+    <h2 class="sec">บทเรียน <small>อ่านจบแล้วทำแบบทดสอบท้ายบท</small></h2>
+    <div class="chips" id="phaseChips" role="group" aria-label="ช่วงเวลา"></div>
+    <div id="lessonList"></div>
+
+    <h2 class="sec" id="library">คลังสื่อ <small>วิดีโอ เอกสาร และอินโฟกราฟิก</small></h2>
+    <input type="search" class="search" id="q" placeholder="ค้นหา เช่น น้ำป่า ศูนย์พักพิง ICS" aria-label="ค้นหาสื่อ">
+    <div class="chips" id="libChips" role="group" aria-label="หมวดสื่อ"></div>
+    <div class="media" id="libGrid"></div>
+    <button class="btn ghost more hide" id="libMore" type="button">ดูเพิ่ม</button>
+    <p class="src" id="libSrc"></p>
+  </section>
+
+  <section id="view" class="hide"></section>
+</div>
+
+<dialog id="player" aria-label="เล่นสื่อ">
+  <div class="frame" id="playerFrame"></div>
+  <div class="cap"><span id="playerCap"></span><button class="x" type="button" id="playerClose">ปิด</button></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/supabase-client.js?v=3"></script>
+<script src="js/learn-lessons.js?v=1"></script>
+<script>
+'use strict';
+const LESSONS = window.LEARN_LESSONS;
+const PHASE = {
+  before: { name: 'ก่อนเกิดภัย', color: 'var(--st-normal)' },
+  during: { name: 'ขณะเกิดภัย', color: 'var(--st-warn)' },
+  after:  { name: 'หลังเกิดภัย', color: 'var(--data)' }
+};
+const AUD_NAME = { public: 'ประชาชน', staff: 'เจ้าหน้าที่' };
+const KIND = { video: 'วิดีโอ', pdf: 'PDF', article: 'บทความ', image: 'ภาพ', file: 'ไฟล์', link: 'ลิงก์' };
+const PAGE = 24;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const safeUrl = u => /^(https?:\/\/|\/|learn\/)/i.test(String(u || '')) ? String(u) : '';
+
+/* ---------- สถานะที่จำไว้ในเครื่อง (ไม่มีข้อมูลส่วนตัว) ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('naraflood.learn.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('naraflood.learn.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const S = {
+  aud: new URLSearchParams(location.search).get('for') === 'staff' ? 'staff' : store.get('aud', 'public'),
+  phase: 'all',
+  lib: 'all',
+  q: '',
+  shown: PAGE,
+  scores: store.get('scores', {}),
+  ddpm: { items: [], menus: [] },
+  uploads: []
+};
+
+const lessonsFor = aud => LESSONS.filter(l => l.aud === aud);
+const audOk = aud => aud === 'both' || aud === S.aud;
+
+/* ---------- ผู้ชม ---------- */
+/* ?for=staff ในลิงก์ ให้ส่งลิงก์มุมมองเจ้าหน้าที่ต่อกันได้ */
+function applyAud(aud) {
+  S.aud = aud;
+  store.set('aud', aud);
+  document.querySelectorAll('.aud button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.aud === aud)));
+  const u = new URL(location.href);
+  aud === 'staff' ? u.searchParams.set('for', 'staff') : u.searchParams.delete('for');
+  history.replaceState(null, '', u);
+}
+function setAud(aud) {
+  applyAud(aud);
+  S.phase = 'all'; S.lib = 'all'; S.shown = PAGE;
+  renderHome();
+}
+document.querySelectorAll('.aud button').forEach(b => b.addEventListener('click', () => {
+  setAud(b.dataset.aud);
+  if (location.hash.startsWith('#lesson=')) location.hash = '';
+}));
+
+/* ---------- หน้ารวม ---------- */
+function renderProgress() {
+  const ls = lessonsFor(S.aud);
+  const passed = ls.filter(l => passedLesson(l)).length;
+  $('progTxt').textContent = `ผ่านแบบทดสอบ ${passed} จาก ${ls.length} บท`;
+  $('progBar').style.width = (ls.length ? passed / ls.length * 100 : 0) + '%';
+}
+const passedLesson = l => { const s = S.scores[l.id]; return s && s.best === l.quiz.length; };
+
+function quizTag(l) {
+  const s = S.scores[l.id];
+  if (!s) return `<span class="tag">แบบทดสอบ ${l.quiz.length} ข้อ</span>`;
+  return s.best === l.quiz.length
+    ? `<span class="tag ok">ผ่านแล้ว ${s.best}/${l.quiz.length}</span>`
+    : `<span class="tag try">ได้ ${s.best}/${l.quiz.length} ลองอีกครั้ง</span>`;
+}
+
+function renderHome() {
+  renderProgress();
+  const ls = lessonsFor(S.aud);
+  $('phaseChips').innerHTML = [['all', 'ทั้งหมด', ls.length], ...Object.entries(PHASE).map(([k, p]) => [k, p.name, ls.filter(l => l.phase === k).length])]
+    .filter(([, , n]) => n)
+    .map(([k, name, n]) => `<button class="chip" type="button" data-phase="${k}" aria-pressed="${S.phase === k}">${name}<span class="n">${n}</span></button>`).join('');
+  $('lessonList').innerHTML = Object.entries(PHASE).map(([k, p]) => {
+    const group = ls.filter(l => l.phase === k && (S.phase === 'all' || S.phase === k));
+    if (!group.length) return '';
+    return `<div class="phase-h"><i style="background:${p.color}"></i>${p.name}</div><div class="lessons">` +
+      group.map(l => `<a class="lcard" href="#lesson=${l.id}"><b>${esc(l.title)}</b><p>${esc(l.lead)}</p><div class="meta">${quizTag(l)}</div></a>`).join('') + '</div>';
+  }).join('');
+  renderLibrary();
+}
+$('phaseChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-phase]'); if (!b) return;
+  S.phase = b.dataset.phase; renderHome();
+});
+
+/* ---------- คลังสื่อ: สื่อที่จังหวัดอัปโหลด + ห้องสมุด ปภ. ---------- */
+function libItems() {
+  const up = S.uploads.filter(m => audOk(m.aud)).map(m => ({ ...m, menu: 'up' }));
+  const dd = S.ddpm.items.filter(m => audOk(m.aud));
+  /* สื่อที่ตรงกับภัยของนราธิวาสขึ้นก่อน แล้วเรียงใหม่ไปเก่า */
+  dd.sort((a, b) => (b.flood - a.flood) || String(b.date).localeCompare(String(a.date)));
+  return [...up, ...dd];
+}
+function libFilter(items) {
+  const q = S.q.trim().toLowerCase();
+  return items.filter(m =>
+    (S.lib === 'all' || (S.lib === 'flood' ? (m.flood || m.menu === 'up') : String(m.menu) === S.lib)) &&
+    (!q || (m.title + ' ' + (m.by || '') + ' ' + (m.excerpt || m.description || '')).toLowerCase().includes(q)));
+}
+function renderLibrary() {
+  const all = libItems();
+  const chips = [['all', 'ทั้งหมด', all.length], ['flood', 'น้ำท่วม น้ำป่า เตือนภัย', all.filter(m => m.flood || m.menu === 'up').length]];
+  if (S.uploads.some(m => audOk(m.aud))) chips.push(['up', 'จาก ปภ.นราธิวาส', all.filter(m => m.menu === 'up').length]);
+  for (const mn of S.ddpm.menus) {
+    const n = all.filter(m => m.menu === mn.id).length;
+    if (n) chips.push([String(mn.id), mn.name, n]);
+  }
+  $('libChips').innerHTML = chips.map(([k, name, n]) => `<button class="chip" type="button" data-lib="${k}" aria-pressed="${S.lib === k}">${esc(name)}<span class="n">${n}</span></button>`).join('');
+  const items = libFilter(all);
+  $('libGrid').innerHTML = items.slice(0, S.shown).map(mediaCard).join('') ||
+    `<p class="muted">${S.ddpm.items.length ? 'ไม่พบสื่อที่ตรงกับคำค้น' : 'กำลังโหลดคลังสื่อ…'}</p>`;
+  $('libMore').classList.toggle('hide', items.length <= S.shown);
+  $('libMore').textContent = `ดูเพิ่ม (เหลืออีก ${Math.max(0, items.length - S.shown)})`;
+  if (S.ddpm.synced_at) {
+    const d = new Date(S.ddpm.synced_at).toLocaleDateString('th-TH', { dateStyle: 'long' });
+    $('libSrc').innerHTML = `สื่อส่วนใหญ่มาจาก <a href="${esc(S.ddpm.source)}" target="_blank" rel="noopener">ห้องสมุดอิเล็กทรอนิกส์ กรมป้องกันและบรรเทาสาธารณภัย</a> เมนูความรู้ภัยพิบัติ (ปรับปรุงรายการเมื่อ ${d}) · วิดีโอเล่นจาก YouTube ของเจ้าของผลงาน · เอกสารที่เล็กกว่า 5 MB เก็บไว้บน naraflood.com`;
+  }
+}
+$('libChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-lib]'); if (!b) return;
+  S.lib = b.dataset.lib; S.shown = PAGE; renderLibrary();
+});
+$('q').addEventListener('input', e => { S.q = e.target.value; S.shown = PAGE; renderLibrary(); });
+$('libMore').addEventListener('click', () => { S.shown += PAGE; renderLibrary(); });
+
+function mediaCard(m) {
+  const kind = m.kind || 'link';
+  const thumb = safeUrl(m.thumb || (kind === 'image' ? m.url : ''));
+  const playable = m.yt || m.fb || kind === 'image' || (kind === 'video' && m.url);
+  const by = m.menu === 'up' ? (m.credit || 'ปภ.นราธิวาส') : m.by;
+  const inner = `<span class="mthumb" style="${thumb ? `background-image:url('${esc(thumb)}')` : ''}"><span class="kind">${KIND[kind] || 'สื่อ'}</span>${(m.yt || m.fb || (kind === 'video' && m.url)) ? '<span class="play"><svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg></span>' : ''}</span>` +
+    `<span class="mbody"><b>${esc(m.title)}</b>${by ? `<small>${esc(by)}</small>` : ''}${(m.excerpt || m.description) ? `<span class="ex">${esc(m.excerpt || m.description)}</span>` : ''}</span>`;
+  if (playable) return `<button class="mcard" type="button" data-play="${esc(m.id)}">${inner}</button>`;
+  const href = safeUrl(m.files?.[0]?.url || m.url || m.src);
+  return `<a class="mcard" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`;
+}
+
+/* ---------- เล่นวิดีโอ / ดูภาพ ---------- */
+function findMedia(id) { return S.uploads.find(m => String(m.id) === id) || S.ddpm.items.find(m => m.id === id); }
+function play(m) {
+  const d = $('player'); const f = $('playerFrame');
+  d.classList.toggle('pic', m.kind === 'image');
+  if (m.yt) f.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.yt)}?autoplay=1&rel=0" title="${esc(m.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  else if (m.fb) f.innerHTML = `<iframe src="${esc(m.fb)}" title="${esc(m.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  else if (m.kind === 'image') f.innerHTML = `<img src="${esc(safeUrl(m.url || m.src))}" alt="${esc(m.alt || m.title)}">`;
+  else f.innerHTML = `<video src="${esc(safeUrl(m.url))}" controls autoplay playsinline style="width:100%;height:100%;background:#000"></video>`;
+  const link = safeUrl(m.src || m.url);
+  $('playerCap').innerHTML = esc(m.title) + (link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener">${m.src ? 'ต้นฉบับ' : 'เปิดไฟล์'}</a>` : '');
+  d.showModal();
+}
+$('playerClose').addEventListener('click', () => $('player').close());
+$('player').addEventListener('close', () => { $('playerFrame').innerHTML = ''; });
+$('player').addEventListener('click', e => { if (e.target === $('player')) $('player').close(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-play]'); if (!b) return;
+  const m = findMedia(b.dataset.play); if (m) play(m);
+});
+
+/* ---------- หน้าบทเรียน ---------- */
+function renderLesson(l) {
+  const ls = lessonsFor(l.aud);
+  const i = ls.indexOf(l);
+  const prev = ls[i - 1], next = ls[i + 1];
+  const extra = S.uploads.filter(m => m.lesson_id === l.id);
+  const figs = [...(l.media || []), ...extra.filter(m => m.kind === 'image').map(m => ({ src: m.url, alt: m.title, caption: m.title + (m.credit ? ' · ' + m.credit : '') }))];
+  const related = [...extra.filter(m => m.kind !== 'image').map(m => ({ ...m, menu: 'up' })), ...(l.ddpm || []).map(id => S.ddpm.items.find(m => m.id === id)).filter(Boolean)];
+  $('view').innerHTML = `
+    <button class="back" type="button" id="backBtn">‹ กลับไปหน้ารวมบทเรียน</button>
+    <article class="lesson">
+      <div class="kicker"><span class="tag">${AUD_NAME[l.aud]}</span><span class="tag">${PHASE[l.phase].name}</span>${quizTag(l)}</div>
+      <h2>${esc(l.title)}</h2>
+      <p class="lead">${esc(l.lead)}</p>
+      ${figs.map(f => `<figure><img src="${esc(safeUrl(f.src))}" alt="${esc(f.alt)}" loading="lazy" data-zoom><figcaption>${esc(f.caption || '')}</figcaption></figure>`).join('')}
+      <div class="body">${l.body}</div>
+      ${l.tools?.length ? `<div class="box"><h3>ใช้เครื่องมือบน naraflood.com</h3><div class="tools">${l.tools.map(t => `<a href="${esc(t.href)}">${esc(t.label)}</a>`).join('')}</div></div>` : ''}
+      ${related.length ? `<div class="box"><h3>ดูต่อ</h3><div class="media">${related.map(mediaCard).join('')}</div></div>` : ''}
+      ${l.refs?.length ? `<div class="box"><h3>เอกสารอ้างอิง (ตรวจฉบับล่าสุดก่อนนำไปใช้)</h3><ul class="refs">${l.refs.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}
+      <div class="box"><h3>แบบทดสอบท้ายบท</h3><form class="quiz" id="quiz">${l.quiz.map((q, qi) => `
+        <fieldset class="q" style="border:0"><b>${qi + 1}. ${esc(q.q)}</b>${q.c.map((c, ci) => `
+          <label><input type="radio" name="q${qi}" value="${ci}" required> <span>${esc(c)}</span></label>`).join('')}
+          <div class="why hide"></div></fieldset>`).join('')}
+        <div class="qbar"><button class="btn" type="submit">ส่งคำตอบ</button><button class="btn ghost hide" type="button" id="retry">ทำใหม่</button><span class="score" id="score" aria-live="polite"></span></div>
+      </form></div>
+      <nav class="pager">${prev ? `<a href="#lesson=${prev.id}">‹ บทก่อนหน้า<b>${esc(prev.title)}</b></a>` : '<span></span>'}${next ? `<a href="#lesson=${next.id}" style="text-align:right">บทถัดไป ›<b>${esc(next.title)}</b></a>` : ''}</nav>
+    </article>`;
+  $('backBtn').addEventListener('click', () => { location.hash = ''; });
+  bindChecklist(l);
+  bindQuiz(l);
+  $('view').querySelectorAll('[data-zoom]').forEach(img => img.addEventListener('click', () => play({ kind: 'image', url: img.getAttribute('src'), title: img.alt })));
+}
+
+function bindChecklist(l) {
+  const boxes = [...$('view').querySelectorAll('.check input[type=checkbox]')];
+  const saved = store.get('check.' + l.id, []);
+  boxes.forEach((b, i) => { b.checked = !!saved[i]; b.addEventListener('change', () => store.set('check.' + l.id, boxes.map(x => x.checked))); });
+}
+
+function bindQuiz(l) {
+  const form = $('quiz');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    let right = 0;
+    l.quiz.forEach((q, qi) => {
+      const fs = form.querySelectorAll('.q')[qi];
+      const pick = Number(form.elements['q' + qi].value);
+      if (pick === q.a) right++;
+      fs.querySelectorAll('label').forEach((lab, ci) => {
+        lab.classList.toggle('right', ci === q.a);
+        lab.classList.toggle('wrong', ci === pick && pick !== q.a);
+        lab.querySelector('input').disabled = true;
+      });
+      const why = fs.querySelector('.why');
+      why.textContent = (pick === q.a ? 'ถูกต้อง · ' : 'ยังไม่ถูก · ') + q.why;
+      why.classList.remove('hide');
+    });
+    const prev = S.scores[l.id];
+    S.scores[l.id] = { best: Math.max(right, prev?.best || 0), total: l.quiz.length, at: new Date().toISOString().slice(0, 10) };
+    store.set('scores', S.scores);
+    $('score').textContent = right === l.quiz.length ? `ได้ ${right}/${l.quiz.length} ผ่านบทนี้แล้ว` : `ได้ ${right}/${l.quiz.length} อ่านเฉลยแล้วลองใหม่ได้`;
+    form.querySelector('[type=submit]').disabled = true;
+    $('retry').classList.remove('hide');
+  });
+  $('retry').addEventListener('click', () => renderLesson(l));
+}
+
+/* ---------- เส้นทาง: #lesson=<id> เปิดบทเรียน · ว่างคือหน้ารวม ---------- */
+function route() {
+  const id = (location.hash.match(/^#lesson=([\w-]+)/) || [])[1];
+  const l = id && LESSONS.find(x => x.id === id);
+  if (l) {
+    if (l.aud !== S.aud) applyAud(l.aud);
+    renderLesson(l);
+    $('home').classList.add('hide'); $('view').classList.remove('hide');
+    window.scrollTo(0, 0);
+  } else {
+    $('view').classList.add('hide'); $('home').classList.remove('hide');
+    renderHome();
+  }
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- โหลดข้อมูล ---------- */
+async function loadDdpm() {
+  try {
+    const r = await fetch('data/learn-ddpm.json', { cache: 'no-cache' });
+    if (r.ok) S.ddpm = await r.json();
+  } catch (e) {}
+}
+/* สื่อที่ ปภ.นราธิวาส อัปโหลดผ่าน admin-upload (supabase/schema-v14.sql) · ถ้ายังไม่ได้ตั้งฐานข้อมูล หน้าใช้ได้ตามปกติ */
+async function loadUploads() {
+  try {
+    if (typeof sb === 'undefined') return;
+    const { data, error } = await sb.from('learn_media').select('id,title,description,aud,lesson_id,kind,url,thumb,credit,created_at').order('created_at', { ascending: false }).limit(300);
+    if (!error && Array.isArray(data)) S.uploads = data.map(m => {
+      const yt = (String(m.url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/) || [])[1];
+      return { ...m, id: 'up-' + m.id, flood: true, ...(yt ? { yt, kind: 'video', thumb: m.thumb || `https://i.ytimg.com/vi/${yt}/mqdefault.jpg` } : {}) };
+    });
+  } catch (e) {}
+}
+
+applyAud(S.aud);
+route();
+Promise.all([loadDdpm(), loadUploads()]).then(route);
+</script>
+<script src="js/views.js?v=4" defer></script>
+<script src="js/tabbar.js?v=13" defer></script>
+</body>
+</html>

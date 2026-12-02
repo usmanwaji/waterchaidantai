@@ -205,6 +205,32 @@ select path, sum(views) as views from public.page_views group by path order by v
 - ยังไม่ได้รัน v12 / ยังไม่เคยอัปโหลด / ฐานข้อมูลล่ม: forecast.html ใช้ `js/ffr_risk_data.js` ตามเดิม
 - รอบที่ไฟล์ไม่มีหมู่บ้านของนราธิวาสเลย (มีแต่จังหวัดอื่น): เผยแพร่ชุดว่างได้ หน้า forecast จะแสดงว่า "ไม่มีหมู่บ้านเสี่ยง" ในช่วงเวลานั้น — ต้องรัน `supabase/schema-v13.sql` ใน SQL Editor ก่อน (ครั้งเดียว)
 
+### 2.3) หน้าสื่อเรียนรู้ (`learn.html`) และแท็บ "สื่อเรียนรู้" ใน `admin-upload.html` (schema v14 + Edge Function `learn-upload`)
+
+`learn.html` เปิดใช้ได้ทันทีหลัง deploy ไม่ต้องตั้งอะไร: บทเรียนและแบบทดสอบอยู่ใน `js/learn-lessons.js` สื่อจากห้องสมุด ปภ. อยู่ใน `data/learn-ddpm.json`
+ส่วนที่ต้องตั้งครั้งเดียวคือการให้เจ้าหน้าที่อัปโหลดสื่อเพิ่มเอง (ใช้รหัสผ่านเดียวกับข้อ 2.2):
+
+1. รัน `supabase/schema-v14.sql` ใน SQL Editor (ต้องรัน v12 มาก่อน) — สร้างตาราง `learn_media` และ Storage bucket `learn-media` (สาธารณะ ไฟล์ละไม่เกิน 50 MB)
+2. deploy ฟังก์ชันที่ตรวจรหัสแล้วออกลิงก์อัปโหลด/ลบไฟล์:
+   ```bash
+   supabase functions deploy learn-upload --remote=tnvzeahfugmmrydtnsdv   # รันจากโฟลเดอร์ราก repo
+   ```
+   Supabase CLI v3 ต้องมี `supabase/config.toml` (มีใน repo แล้ว ตั้ง `verify_jwt = false` ให้ learn-upload ไว้) และใช้ `--remote=<ref>` แทนการ link
+3. เจ้าหน้าที่เปิด `https://naraflood.com/admin-upload` → ใส่รหัสผ่าน → แท็บ **สื่อเรียนรู้** → เลือกไฟล์หรือวางลิงก์ YouTube → เลือกผู้ชมและบทเรียน → **เผยแพร่**
+
+- ผูกบทเรียน: ภาพแสดงในเนื้อหาบทนั้น ไฟล์/วิดีโอ/ลิงก์ขึ้นในกล่อง "ดูต่อ" ท้ายบท · ไม่ผูก: ขึ้นในคลังสื่อหมวด "จาก ปภ.นราธิวาส"
+- ภาพจากมือถือที่ใหญ่กว่า 1.5 MB ถูกย่อเป็น WebP ด้านยาว 2400 px ในเครื่องก่อนอัปโหลด
+- ยังไม่ได้รัน v14 หรือยังไม่ได้ deploy ฟังก์ชัน: learn.html ใช้งานได้ตามปกติ (แค่ไม่มีสื่อที่อัปโหลด) และแท็บสื่อเรียนรู้บอกว่ายังไม่ได้ติดตั้ง
+
+**ดึงสื่อจากห้องสมุด ปภ. ใหม่** (เมนู ความรู้ภัยพิบัติ ทั้ง 5 เมนูย่อย ของ elibrary.disaster.go.th) — รันในเครื่องแล้ว commit:
+```bash
+cd learn-sync && npm install && cd ..   # ครั้งแรกครั้งเดียว (ติดตั้ง sharp ไว้ย่อภาพปก)
+node learn-sync/sync.mjs
+git add data/learn-ddpm.json learn/ddpm && git commit -m "learn: ดึงสื่อห้องสมุด ปภ. รอบใหม่"
+```
+ไฟล์แนบที่เล็กกว่า 5 MB เก็บไว้ใน `learn/ddpm/files/` บน naraflood.com · ใหญ่กว่านั้นลิงก์ไปเซิร์ฟเวอร์ของ ปภ. ตรง · วิดีโอเล่นจาก YouTube ของเจ้าของผลงาน
+ปรับผู้ชมรายชิ้นหรือตัดสื่อที่ไม่เกี่ยวข้องได้ที่ตาราง `AUD` และ `SKIP` ใน `learn-sync/sync.mjs`
+
 ---
 
 ## 3) แจ้งเตือนน้ำผ่าน Telegram (Edge Functions `telegram-webhook` + `notify-water`)

@@ -1,0 +1,6 @@
+# Supabase CLI v3 ต้องมีไฟล์นี้ก่อนรัน `supabase functions deploy` (โปรเจกต์จริงผูกไว้แล้วใน supabase/.temp/linked-project.json)
+project_id = "naraflood"
+
+# learn-upload ตรวจรหัสด้วย token ใน body เอง ไม่ใช้ JWT ของ Supabase (DEPLOY.md ข้อ 2.3)
+[functions.learn-upload]
+verify_jwt = false

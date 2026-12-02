@@ -6,7 +6,7 @@
 <!-- หน้าสำหรับเจ้าหน้าที่: ไม่มีลิงก์จากหน้าไหนในเว็บ และไม่ให้เครื่องมือค้นหาเก็บ · เข้าใช้ด้วยรหัสผ่าน (ตรวจที่ Supabase · schema-v12) -->
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<title>Admin Upload · ความเสี่ยงน้ำป่าไหลหลากและดินโคลนถล่ม</title>
+<title>Admin Upload · naraflood</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛰️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -51,13 +51,27 @@ label.fld{display:block;font-weight:700;font-size:13px;margin:4px 0}
 .lv.low{background:#fde68a;color:#713f12}
 .hide{display:none!important}
 #login{max-width:440px}
+.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:13.5px;font-weight:700;padding:8px 16px;border-radius:99px;border:1px solid var(--line-mid);background:#fff;color:var(--ink-2);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--signal);border-color:var(--signal);color:#fff}
+textarea{font:inherit;padding:7px 10px;border:1px solid var(--line-mid);border-radius:8px;width:100%;min-height:64px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>div{display:flex;flex-direction:column}
+.grid2 select,.grid2 input{min-width:0;width:100%}
+.seg{display:inline-flex;border:1px solid var(--line-mid);border-radius:99px;overflow:hidden}
+.seg label{padding:6px 14px;cursor:pointer;font-size:13px;font-weight:600}
+.seg input{display:none}
+.seg label:has(input:checked){background:var(--signal);color:#fff}
+.thumbs{width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--paper-2)}
+progress{width:100%;height:8px;accent-color:var(--signal)}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
 @media(max-width:600px){input[type=text],input[type=password]{min-width:0}}
 </style>
 </head>
 <body>
 <main>
-  <h1>⛰️ Admin Upload · ความเสี่ยงน้ำป่าไหลหลากและดินโคลนถล่ม</h1>
-  <div class="sub">สำหรับเจ้าหน้าที่ · อัปเดต <b>ตารางคาดการณ์หมู่บ้านเสี่ยงภัยน้ำหลากดินถล่ม 36 ชม.</b> (กรมทรัพยากรน้ำ) บนหน้า <a href="forecast.html#ffr" target="_blank" rel="noopener">คาดการณ์พื้นที่เสี่ยง → ความเสี่ยงน้ำป่าไหลหลากและดินโคลนถล่ม</a></div>
+  <h1>⛰️ Admin Upload</h1>
+  <div class="sub">สำหรับเจ้าหน้าที่ · อัปเดตข้อมูลความเสี่ยงน้ำป่าไหลหลากและดินโคลนถล่ม และสื่อบนหน้า <a href="learn.html" target="_blank" rel="noopener">สื่อเรียนรู้</a></div>
 
   <div id="gate" class="msg info">กำลังตรวจสอบ…</div>
 
@@ -71,6 +85,12 @@ label.fld{display:block;font-weight:700;font-size:13px;margin:4px 0}
   </form>
 
   <div id="app" class="hide">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="ffr" aria-selected="true">ความเสี่ยงน้ำป่าและดินโคลนถล่ม</button>
+      <button type="button" role="tab" data-tab="learn" aria-selected="false">สื่อเรียนรู้</button>
+    </div>
+    <div id="tabFfr">
+    <div class="sub" style="margin-top:10px">อัปเดต <b>ตารางคาดการณ์หมู่บ้านเสี่ยงภัยน้ำหลากดินถล่ม 36 ชม.</b> (กรมทรัพยากรน้ำ) บนหน้า <a href="forecast.html#ffr" target="_blank" rel="noopener">คาดการณ์พื้นที่เสี่ยง → ความเสี่ยงน้ำป่าไหลหลากและดินโคลนถล่ม</a></div>
     <div class="card">
       <h2>สถานะข้อมูลบนเว็บตอนนี้</h2>
       <div id="status" class="sub">…</div>
@@ -113,6 +133,39 @@ label.fld{display:block;font-weight:700;font-size:13px;margin:4px 0}
       </div>
       <div class="tblwrap"><table><thead><tr><th>เวลา</th><th>ช่วงเวลาคาดการณ์</th><th>ไฟล์ / หมายเหตุ</th><th>หมู่บ้าน</th><th></th></tr></thead><tbody id="histBody"></tbody></table></div>
     </div>
+    </div>
+
+    <div id="tabLearn" class="hide">
+      <div class="sub" style="margin-top:10px">เพิ่มภาพ อินโฟกราฟิก เอกสาร วิดีโอ หรือลิงก์ ขึ้นหน้า <a href="learn.html" target="_blank" rel="noopener">สื่อเรียนรู้</a> · ผูกกับบทเรียนเพื่อให้แสดงในบทนั้น หรือไม่ผูกเพื่อให้อยู่ในคลังสื่อ</div>
+      <form class="card" id="lmForm">
+        <h2>เพิ่มสื่อ</h2>
+        <div class="seg" role="radiogroup" aria-label="ชนิดสื่อ">
+          <label><input type="radio" name="lmMode" value="file" checked> อัปโหลดไฟล์</label>
+          <label><input type="radio" name="lmMode" value="link"> ลิงก์ (YouTube / เว็บ)</label>
+        </div>
+        <label class="drop" id="lmDrop" style="margin-top:10px">
+          <input type="file" id="lmFile" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,video/webm,.docx,.pptx,.xlsx" hidden>
+          <b id="lmFileName">แตะเพื่อเลือกไฟล์ หรือลากไฟล์มาวาง</b>
+          <div class="sub">ภาพ (JPG PNG WebP) · PDF · วิดีโอ MP4 · Word PowerPoint Excel · ไม่เกิน 50 MB ต่อไฟล์ (ใหญ่กว่านี้ให้ขึ้น YouTube แล้วใช้ลิงก์)</div>
+        </label>
+        <div class="row hide" id="lmLinkRow" style="margin-top:10px"><input type="text" id="lmUrl" inputmode="url" placeholder="https://www.youtube.com/watch?v=… หรือลิงก์เอกสาร" aria-label="ลิงก์"></div>
+        <div class="grid2" style="margin-top:10px">
+          <div><label class="fld" for="lmTitle">ชื่อสื่อ *</label><input type="text" id="lmTitle" maxlength="200" required></div>
+          <div><label class="fld" for="lmCredit">ที่มา / เครดิต</label><input type="text" id="lmCredit" maxlength="200" placeholder="เช่น กองอำนวยการป้องกันและบรรเทาสาธารณภัยจังหวัดนราธิวาส"></div>
+          <div><label class="fld" for="lmAud">ผู้ชม</label><select id="lmAud"><option value="both">ทุกคน</option><option value="public">ประชาชน</option><option value="staff">เจ้าหน้าที่</option></select></div>
+          <div><label class="fld" for="lmLesson">แสดงในบทเรียน</label><select id="lmLesson"></select></div>
+        </div>
+        <label class="fld" for="lmDesc" style="margin-top:10px">คำอธิบาย (ไม่บังคับ)</label>
+        <textarea id="lmDesc" maxlength="1000"></textarea>
+        <div class="row" style="margin-top:12px"><button class="btn" id="lmSave" type="submit">เผยแพร่ขึ้นหน้าสื่อเรียนรู้</button></div>
+        <progress id="lmProg" class="hide" max="100"></progress>
+        <div id="lmMsg"></div>
+      </form>
+      <div class="card">
+        <h2>สื่อที่เผยแพร่แล้ว</h2>
+        <div class="tblwrap"><table><thead><tr><th></th><th>ชื่อ / ที่มา</th><th>ผู้ชม · บทเรียน</th><th>เวลา</th><th></th></tr></thead><tbody id="lmBody"></tbody></table></div>
+      </div>
+    </div>
 
     <div class="sub" style="margin-top:14px">ห้ามบอกรหัสผ่านต่อ · <a href="#" id="logout">ออกจากระบบ</a></div>
   </div>
@@ -124,6 +177,7 @@ label.fld{display:block;font-weight:700;font-size:13px;margin:4px 0}
 <script src="js/ffr_risk_data.js?v=2"></script>
 <script src="js/survey-import.js"></script>
 <script src="js/ffr-import.js"></script>
+<script src="js/learn-lessons.js?v=1"></script>
 <script>
 'use strict';
 const XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
@@ -361,5 +415,6 @@ $('logout').addEventListener('click', async e=>{
 });
 gate();
 </script>
+<script src="js/learn-admin.js?v=1"></script>
 </body>
 </html>
