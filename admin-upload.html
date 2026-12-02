@@ -68,6 +68,17 @@ label.fld{display:block;font-weight:700;font-size:13px;margin:4px 0}
 .st{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
 .st.on{background:#dcfce7;color:#166534}.st.wait{background:#e0f2fe;color:#075985}.st.end{background:#f1f1f1;color:#666}.st.off{background:#fde8e8;color:#8a1c1c}
 td .acts{display:flex;gap:4px;flex-wrap:wrap}
+textarea{font:inherit;padding:7px 10px;border:1px solid var(--line-mid);border-radius:8px;width:100%;min-height:64px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>div{display:flex;flex-direction:column}
+.grid2 select,.grid2 input{min-width:0;width:100%}
+.seg{display:inline-flex;border:1px solid var(--line-mid);border-radius:99px;overflow:hidden}
+.seg label{padding:6px 14px;cursor:pointer;font-size:13px;font-weight:600}
+.seg input{display:none}
+.seg label:has(input:checked){background:var(--signal);color:#fff}
+.thumbs{width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--paper-2)}
+progress{width:100%;height:8px;accent-color:var(--signal)}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
 @media(max-width:600px){input[type=text],input[type=password]{min-width:0}}
 </style>
 </head>
@@ -90,6 +101,7 @@ td .acts{display:flex;gap:4px;flex-wrap:wrap}
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="ffr">⛰️ ความเสี่ยงน้ำป่าไหลหลากและดินโคลนถล่ม</button>
       <button type="button" role="tab" data-tab="popup">📢 ป๊อปอัพประกาศ</button>
+      <button type="button" role="tab" data-tab="learn">📘 สื่อเรียนรู้</button>
     </nav>
 
     <section id="tab-ffr" role="tabpanel">
@@ -180,6 +192,38 @@ td .acts{display:flex;gap:4px;flex-wrap:wrap}
     </div>
     </section>
 
+    <section id="tab-learn" role="tabpanel" class="hide">
+      <div class="sub" style="margin-top:10px">เพิ่มภาพ อินโฟกราฟิก เอกสาร วิดีโอ หรือลิงก์ ขึ้นหน้า <a href="learn.html" target="_blank" rel="noopener">สื่อเรียนรู้</a> · ผูกกับบทเรียนเพื่อให้แสดงในบทนั้น หรือไม่ผูกเพื่อให้อยู่ในคลังสื่อ</div>
+      <form class="card" id="lmForm">
+        <h2>เพิ่มสื่อ</h2>
+        <div class="seg" role="radiogroup" aria-label="ชนิดสื่อ">
+          <label><input type="radio" name="lmMode" value="file" checked> อัปโหลดไฟล์</label>
+          <label><input type="radio" name="lmMode" value="link"> ลิงก์ (YouTube / เว็บ)</label>
+        </div>
+        <label class="drop" id="lmDrop" style="margin-top:10px">
+          <input type="file" id="lmFile" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,video/webm,.docx,.pptx,.xlsx" hidden>
+          <b id="lmFileName">แตะเพื่อเลือกไฟล์ หรือลากไฟล์มาวาง</b>
+          <div class="sub">ภาพ (JPG PNG WebP) · PDF · วิดีโอ MP4 · Word PowerPoint Excel · ไม่เกิน 50 MB ต่อไฟล์ (ใหญ่กว่านี้ให้ขึ้น YouTube แล้วใช้ลิงก์)</div>
+        </label>
+        <div class="row hide" id="lmLinkRow" style="margin-top:10px"><input type="text" id="lmUrl" inputmode="url" placeholder="https://www.youtube.com/watch?v=… หรือลิงก์เอกสาร" aria-label="ลิงก์"></div>
+        <div class="grid2" style="margin-top:10px">
+          <div><label class="fld" for="lmTitle">ชื่อสื่อ *</label><input type="text" id="lmTitle" maxlength="200" required></div>
+          <div><label class="fld" for="lmCredit">ที่มา / เครดิต</label><input type="text" id="lmCredit" maxlength="200" placeholder="เช่น กองอำนวยการป้องกันและบรรเทาสาธารณภัยจังหวัดนราธิวาส"></div>
+          <div><label class="fld" for="lmAud">ผู้ชม</label><select id="lmAud"><option value="both">ทุกคน</option><option value="public">ประชาชน</option><option value="staff">เจ้าหน้าที่</option></select></div>
+          <div><label class="fld" for="lmLesson">แสดงในบทเรียน</label><select id="lmLesson"></select></div>
+        </div>
+        <label class="fld" for="lmDesc" style="margin-top:10px">คำอธิบาย (ไม่บังคับ)</label>
+        <textarea id="lmDesc" maxlength="1000"></textarea>
+        <div class="row" style="margin-top:12px"><button class="btn" id="lmSave" type="submit">เผยแพร่ขึ้นหน้าสื่อเรียนรู้</button></div>
+        <progress id="lmProg" class="hide" max="100"></progress>
+        <div id="lmMsg"></div>
+      </form>
+      <div class="card">
+        <h2>สื่อที่เผยแพร่แล้ว</h2>
+        <div class="tblwrap"><table><thead><tr><th></th><th>ชื่อ / ที่มา</th><th>ผู้ชม · บทเรียน</th><th>เวลา</th><th></th></tr></thead><tbody id="lmBody"></tbody></table></div>
+      </div>
+    </section>
+
     <div class="sub" style="margin-top:14px">ห้ามบอกรหัสผ่านต่อ · <a href="#" id="logout">ออกจากระบบ</a></div>
   </div>
 </main>
@@ -191,6 +235,7 @@ td .acts{display:flex;gap:4px;flex-wrap:wrap}
 <script src="js/survey-import.js"></script>
 <script src="js/ffr-import.js"></script>
 <script src="js/announce.js?v=4" data-manual></script>
+<script src="js/learn-lessons.js?v=1"></script>
 <script>
 'use strict';
 const XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
@@ -431,5 +476,6 @@ $('logout').addEventListener('click', async e=>{
 gate();
 </script>
 <script src="js/popup-admin.js?v=1"></script>
+<script src="js/learn-admin.js?v=1"></script>
 </body>
 </html>

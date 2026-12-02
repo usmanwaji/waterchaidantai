@@ -1,0 +1,8 @@
+{
+  "name": "naraflood-learn-sync",
+  "private": true,
+  "type": "module",
+  "description": "ดึงสื่อความรู้ภัยพิบัติจากห้องสมุด ปภ. มาไว้บน learn.html (ไม่ขึ้นเว็บ)",
+  "scripts": { "sync": "node sync.mjs" },
+  "dependencies": { "sharp": "^0.34.0" }
+}

@@ -31,12 +31,12 @@
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       $('tab-' + b.dataset.tab).classList.toggle('hide', !on);
     });
-    try { history.replaceState(null, '', name === 'popup' ? '#popup' : location.pathname + location.search); } catch (e) {}
+    try { history.replaceState(null, '', name === 'ffr' ? location.pathname + location.search : '#' + name); } catch (e) {}
   }
   document.querySelectorAll('.tabs [data-tab]').forEach(function (b) {
     b.addEventListener('click', function () { selectTab(b.dataset.tab); });
   });
-  selectTab(location.hash === '#popup' ? 'popup' : 'ffr');
+  selectTab({ '#popup': 'popup', '#learn': 'learn' }[location.hash] || 'ffr');
 
   function clearMsg() { var m = $('ppMsg'); m.className = ''; m.textContent = ''; }
 
