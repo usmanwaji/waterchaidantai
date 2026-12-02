@@ -76,6 +76,17 @@ textarea{font:inherit;padding:7px 10px;border:1px solid var(--line-mid);border-r
 .seg label{padding:6px 14px;cursor:pointer;font-size:13px;font-weight:600}
 .seg input{display:none}
 .seg label:has(input:checked){background:var(--signal);color:#fff}
+.star-on{color:var(--brand-yellow-dim)}
+.starbtn{font-size:20px;line-height:1;padding:6px 10px;color:var(--ink-3);background:none;border:1px solid var(--line-mid,var(--line));border-radius:8px;cursor:pointer}
+.starbtn[aria-pressed="true"]{color:var(--brand-yellow-dim);border-color:var(--brand-yellow-dim);background:#fffbeb}
+#lmForm.editing{box-shadow:0 0 0 2px var(--signal)}
+#lmBody tr.editing td{background:var(--paper-2)}
+#lmBody td.acts{white-space:nowrap}
+#lmBody td.acts .btn+.btn{margin-left:6px}
+.lmhead{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:6px}
+.lmhead h2{margin:0}
+.lmhead input{max-width:260px}
+.starbtn:disabled{opacity:.5;cursor:wait}
 .thumbs{width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--paper-2)}
 progress{width:100%;height:8px;accent-color:var(--signal)}
 @media(max-width:600px){.grid2{grid-template-columns:1fr}}
@@ -195,7 +206,7 @@ progress{width:100%;height:8px;accent-color:var(--signal)}
     <section id="tab-learn" role="tabpanel" class="hide">
       <div class="sub" style="margin-top:10px">เพิ่มภาพ อินโฟกราฟิก เอกสาร วิดีโอ หรือลิงก์ ขึ้นหน้า <a href="learn.html" target="_blank" rel="noopener">สื่อเรียนรู้</a> · ผูกกับบทเรียนเพื่อให้แสดงในบทนั้น หรือไม่ผูกเพื่อให้อยู่ในคลังสื่อ</div>
       <form class="card" id="lmForm">
-        <h2>เพิ่มสื่อ</h2>
+        <h2 id="lmHead">เพิ่มสื่อ</h2>
         <div class="seg" role="radiogroup" aria-label="ชนิดสื่อ">
           <label><input type="radio" name="lmMode" value="file" checked> อัปโหลดไฟล์</label>
           <label><input type="radio" name="lmMode" value="link"> ลิงก์ (YouTube / เว็บ)</label>
@@ -214,13 +225,15 @@ progress{width:100%;height:8px;accent-color:var(--signal)}
         </div>
         <label class="fld" for="lmDesc" style="margin-top:10px">คำอธิบาย (ไม่บังคับ)</label>
         <textarea id="lmDesc" maxlength="1000"></textarea>
-        <div class="row" style="margin-top:12px"><button class="btn" id="lmSave" type="submit">เผยแพร่ขึ้นหน้าสื่อเรียนรู้</button></div>
+        <label class="fld" style="margin-top:10px;font-weight:500"><input type="checkbox" id="lmStar"> <span class="star-on" aria-hidden="true">★</span> ติดดาว · เนื้อหาสำคัญ <span class="sub">(ขึ้นก่อนสื่ออื่นและมีดาวกำกับบนหน้าสื่อเรียนรู้)</span></label>
+        <div class="row" style="margin-top:12px"><button class="btn" id="lmSave" type="submit">เผยแพร่ขึ้นหน้าสื่อเรียนรู้</button><button class="btn ghost hide" id="lmCancel" type="button">ยกเลิกการแก้ไข</button></div>
         <progress id="lmProg" class="hide" max="100"></progress>
         <div id="lmMsg"></div>
       </form>
       <div class="card">
-        <h2>สื่อที่เผยแพร่แล้ว</h2>
-        <div class="tblwrap"><table><thead><tr><th></th><th>ชื่อ / ที่มา</th><th>ผู้ชม · บทเรียน</th><th>เวลา</th><th></th></tr></thead><tbody id="lmBody"></tbody></table></div>
+        <div class="lmhead"><h2>สื่อที่เผยแพร่แล้ว <span class="sub" id="lmCount"></span></h2><input type="search" id="lmQ" placeholder="ค้นหาชื่อ ที่มา หรือบทเรียน" aria-label="ค้นหาสื่อที่เผยแพร่แล้ว"></div>
+        <div class="sub" style="margin-bottom:8px">กด <b>แก้ไข</b> เพื่อเปลี่ยนชื่อ คำอธิบาย ผู้ชม บทเรียน ดาว หรือเปลี่ยนไฟล์/ลิงก์ · กด ★ เพื่อติดดาวหรือเอาดาวออกทันที</div>
+        <div class="tblwrap"><table><thead><tr><th></th><th>ชื่อ / ที่มา</th><th>ผู้ชม · บทเรียน</th><th>เวลา</th><th>ดาว</th><th></th></tr></thead><tbody id="lmBody"></tbody></table></div>
       </div>
     </section>
 
@@ -476,6 +489,6 @@ $('logout').addEventListener('click', async e=>{
 gate();
 </script>
 <script src="js/popup-admin.js?v=1"></script>
-<script src="js/learn-admin.js?v=1"></script>
+<script src="js/learn-admin.js?v=3"></script>
 </body>
 </html>
