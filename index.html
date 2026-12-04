@@ -427,8 +427,9 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     <h2><span class="t-desk">เรดาร์ฝนนราธิวาส (กรมอุตุฯ)</span><span class="t-mob">ตอนนี้ฝนตกที่ไหน ? (เรดาร์ กรมอุตุฯ)</span> <span class="where" id="radarUpdated"></span></h2>
     <div class="fold-body">
     <div class="ncTabs" id="radarTabs" role="tablist" aria-label="เลือกภาพเรดาร์">
-      <button type="button" role="tab" class="chip on" data-rtab="ntw" aria-selected="true" aria-controls="radarImgBox">เฉพาะนราธิวาส<span class="ncTabWarn" id="radarWarn_ntw" hidden>ล่าช้า</span></button>
+      <button type="button" role="tab" class="chip on" data-rtab="ntw" aria-selected="true" aria-controls="radarImgBox">นราธิวาส<span class="ncTabWarn" id="radarWarn_ntw" hidden>ล่าช้า</span></button>
       <button type="button" role="tab" class="chip" data-rtab="nrt" aria-selected="false" aria-controls="radarImgBox">มุมกว้าง<span class="ncTabWarn" id="radarWarn_nrt" hidden>ล่าช้า</span></button>
+      <button type="button" role="tab" class="chip" data-rtab="mys" aria-selected="false" aria-controls="radarImgBox">เรดาร์มาเล<span class="ncTabWarn" id="radarWarn_mys" hidden>ล่าช้า</span></button>
     </div>
     <div class="radarWrap">
       <div class="radarImgBox" id="radarImgBox">
@@ -2024,8 +2025,14 @@ function radarHoldLast(buf, cs = RADAR_HOLD_CS){
    เปิดหน้ามาเลือกแท็บให้เอง: ภาพเฉพาะนราธิวาสสด → แท็บนั้น · ค้าง/โหลดไม่ได้ → แท็บที่ภาพใหม่กว่า
    ผู้ใช้กดแท็บเองแล้ว ใช้แท็บนั้นจนกว่าจะโหลดหน้าใหม่ (ไม่จำข้ามการโหลดหน้า กันค้างอยู่กับภาพที่ไม่อัปเดต)
    ภาพมุมกว้างดึงเฉพาะเมื่อจำเป็น: ภาพนราธิวาสค้าง/โหลดไม่ได้ หรือผู้ใช้เปิดแท็บมุมกว้าง (ประหยัดเน็ตมือถือ) */
-const RADAR_TAB_NAME = { ntw:'เฉพาะนราธิวาส', nrt:'มุมกว้าง' };
-const radarSt = { ntw:{ link:RADAR_GIF_LINK }, nrt:{ link:RADAR_NRT_LINK } };   // {src, blob, t, at, failed, alt, link}
+const RADAR_TAB_NAME = { ntw:'นราธิวาส', nrt:'มุมกว้าง', mys:'เรดาร์มาเล' };
+/* แท็บ "เรดาร์มาเล": ภาพรวมเรดาร์มาเลเซีย (MET Malaysia composite) ที่ sites.google.com/view/radar-malaysia เก็บไว้
+   ไฟล์ทุก 10 นาที ชื่อเป็นเวลา UTC: semet.uk/mys/his/MYS_YYYYMMDD-HHMM.png · ไม่มีไฟล์ "ล่าสุด" ชื่อคงที่
+   → ลองช่วงเวลาล่าสุดย้อนหลังทีละ 10 นาที (ไม่เกิน RADAR_MYS_BACK ช่อง) ไฟล์แรกที่โหลดได้คือภาพล่าสุด · เวลาภาพได้จากชื่อไฟล์ ไม่ต้อง OCR
+   ดึงเฉพาะเมื่อเปิดแท็บนี้ · ไม่ใช้ในการเลือกแท็บอัตโนมัติ */
+const RADAR_MYS_LINK = 'https://sites.google.com/view/radar-malaysia';
+const RADAR_MYS_BACK = 18;   // 3 ชม.
+const radarSt = { ntw:{ link:RADAR_GIF_LINK }, nrt:{ link:RADAR_NRT_LINK }, mys:{ link:RADAR_MYS_LINK } };   // {src, blob, t, at, failed, alt, link}
 let radarTab = 'ntw', radarTabPicked = false, radarNrtP = null, radarAltResolve = null;
 const radarStale = s => !!s.src && s.t != null && (Date.now() - s.t) / 60000 > RADAR_STALE_MIN;
 function radarAutoTab(){
@@ -2062,6 +2069,7 @@ function radarRender(){
   }else if(!radarTabPicked && (radarStale(o) || o.failed || o.direct)){
     note = `ภาพ${onm}${o.failed || o.direct ? 'โหลดไม่ได้' : 'ไม่อัปเดต ค้างที่ ' + radarWhen(o.t)} จึงเปิดแท็บ "${nm}" ให้ · กดแท็บด้านบนเพื่อสลับภาพ`;
   }
+  if(tab === 'mys' && !s.failed) note = (note ? note + ' · ' : '') + 'ภาพรวมเรดาร์ของกรมอุตุนิยมวิทยามาเลเซีย (MET Malaysia) ครอบคลุมภาคใต้ตอนล่าง · ชี้เมาส์หรือแตะค้างที่ภาพเพื่อขยาย';
   if(s.alt) note = (note ? note + ' · ' : '') + 'ภาพเรดาร์ล่าสุดจากสถานีอุตุนิยมวิทยานราธิวาส (naramet.semet.uk) · เวลาที่มุมขวาล่างของภาพเป็นเวลาสากล (UTC) บวก 7 ชม. เป็นเวลาไทย';
   if(n){ n.hidden = !note; n.textContent = note; }
 }
@@ -2117,11 +2125,28 @@ function radarLoadNrt(){
   })().finally(() => { radarNrtP = null; });
   return radarNrtP;
 }
+let radarMysP = null;
+function radarLoadMys(){
+  if(radarMysP) return radarMysP;
+  const s = radarSt.mys, p2 = n => String(n).padStart(2, '0');
+  const tryImg = url => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth > 100); im.onerror = () => res(false); im.src = url; });
+  radarMysP = (async () => {
+    const slot = Math.floor(Date.now() / 600e3) * 600e3;
+    for(let i = 0; i <= RADAR_MYS_BACK; i++){
+      const t = slot - i * 600e3, d = new Date(t);
+      const url = `https://semet.uk/mys/his/MYS_${d.getUTCFullYear()}${p2(d.getUTCMonth()+1)}${p2(d.getUTCDate())}-${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}.png`;
+      if(await tryImg(url)){ Object.assign(s, { src:url, t, at:new Date(), failed:false, why:'' }); return; }
+    }
+    Object.assign(s, { failed:true, why:`ไม่พบภาพใน ${RADAR_MYS_BACK * 10 / 60} ชม.ล่าสุด` });
+  })().finally(() => { radarMysP = null; });
+  return radarMysP;
+}
 (function initRadarTabs(){
   document.querySelectorAll('#radarTabs [data-rtab]').forEach(b => b.onclick = async () => {
     radarTab = b.dataset.rtab; radarTabPicked = true;
     radarRender();
     if(radarTab === 'nrt' && (!radarSt.nrt.src || radarSt.nrt.failed)){ await radarLoadNrt(); radarRender(); }
+    if(radarTab === 'mys' && (!radarSt.mys.src || radarSt.mys.failed)){ await radarLoadMys(); radarRender(); }
   });
 })();
 
@@ -2145,6 +2170,7 @@ async function loadRadarImg(){
       else Object.assign(a, { src:direct, direct:true, at:now, t:null, failed:false });
     }
     if(!buf || radarStale(a) || radarTab === 'nrt') await radarLoadNrt();
+    if(radarTab === 'mys') await radarLoadMys();
     if(!radarTabPicked) radarTab = radarAutoTab();
     radarRender();
   }finally{ radarBusy = false; }
@@ -2294,7 +2320,7 @@ async function loadNowcast(pre){
     if(withPop) showPop();
   }
   function showPop(){
-    if(freeze.style.display === 'block' && typeof radarTab !== 'undefined' && radarTab === 'nrt'){
+    if(freeze.style.display === 'block' && typeof radarTab !== 'undefined' && (radarTab === 'nrt' || radarTab === 'mys')){
       popCv.width = freeze.width; popCv.height = freeze.height;
       popCv.getContext('2d').drawImage(freeze, 0, 0);
       pop.classList.add('on');
