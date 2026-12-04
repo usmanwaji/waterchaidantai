@@ -183,7 +183,19 @@ header{background:var(--shell);backdrop-filter:blur(12px) saturate(1.2);-webkit-
 .rlg span:nth-child(n+5){color:#fff}
 .rlg-g{margin:0 0 2px}
 .rlg-g span,.rlg-g span:nth-child(n+5){color:var(--ink-3);font-size:9px;border-top:1px solid var(--line);padding-top:1px}
-.legend .lg-tog{display:none}   /* ปุ่มพับ/กาง ใช้เฉพาะมือถือ (ดูกฎใน @media ด้านล่าง) */
+.legend .lg-tog{display:none}
+/* คำอธิบายสัญลักษณ์เริ่มแบบพับเหลือปุ่ม "สัญลักษณ์" ทุกขนาดจอ (เดิมพับเฉพาะมือถือ) แตะ/คลิกเพื่อกาง (map.js buildLegend)
+   ใช้ #map .legend เพราะ shared.css โหลดทีหลังและมีกฎ .legend · ขนาดตัวอักษรบนมือถือปรับใน @media ด้านล่าง */
+#map .legend{max-height:none;overflow:visible;padding:0;background:none;box-shadow:none}
+#map .legend .lg-body{display:none}
+#map .legend.open .lg-body{display:block;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;margin-bottom:6px;
+  padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.96);box-shadow:0 1px 6px rgba(0,0,0,.25)}
+#map .legend .lg-tog{display:flex;align-items:center;gap:5px;margin-left:auto;min-height:36px;padding:0 12px;
+  border:none;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.28);
+  font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+#map .legend .lg-tog::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c-overflow);box-shadow:5px 0 0 #ea580c,10px 0 0 var(--c-high);margin-right:10px}
+#map .legend .lg-tog::after{content:"▴";margin-left:7px;font-size:11px;color:var(--ink-3)}
+#map .legend.open .lg-tog::after{content:"▾"}
 
 /* ===== Popup ===== */
 .leaflet-popup-content{font-family:'Noto Sans Thai',Tahoma,sans-serif;font-size:12.5px;margin:10px 12px;line-height:1.55}
@@ -229,6 +241,7 @@ footer a:hover{text-decoration:underline}
   #btnRefresh{padding:5px 10px;font-size:12px}
   #sidebar{position:absolute;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .25s;width:85%;max-width:330px;box-shadow:2px 0 12px rgba(0,0,0,.3);z-index:1100}
   #sidebar.open{transform:translateX(0)}
+  #sidebar.hidden{display:flex}   /* .hidden ใช้กับจอคอมเท่านั้น มือถือเปิด/ปิดด้วย .open (ปุ่ม ☰) */
   /* แผงต้องอยู่เหนือปุ่ม/คำอธิบายสัญลักษณ์ของ Leaflet (.leaflet-top/.leaflet-bottom z-index 1000)
      ไม่งั้นตอนเปิดแผง legend และปุ่ม 📍⚠📷 จะลอยทับรายการ · ปุ่ม ☰ ย้ายไปขอบขวาของแผงไม่ให้บังการ์ดสรุป */
   #sidebar.open ~ #btnSidebar{left:calc(min(85%,330px) + 8px)}
@@ -239,18 +252,10 @@ footer a:hover{text-decoration:underline}
      ตอนนี้พับเหลือปุ่ม "สัญลักษณ์" แตะเพื่อกาง (map.js buildLegend) กางแล้วพื้นทึบให้อ่านได้
      ใช้ #map .legend (ไม่ใช่ .legend เฉย ๆ) เพราะ shared.css โหลดทีหลังและมีกฎ .legend
      ในเบรกพอยท์เดียวกัน (font-size:12.5px) ความจำเพาะเท่ากันจึงชนะเพราะมาทีหลัง ต้องเพิ่ม #map นำหน้า */
-  #map .legend{max-height:none;overflow:visible;padding:0;background:none;box-shadow:none;font-size:10.5px;line-height:1.45}
-  #map .legend .lg-body{display:none}
-  #map .legend.open .lg-body{display:block;max-height:42vh;overflow-y:auto;overscroll-behavior:contain;margin-bottom:6px;
-    padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.96);box-shadow:0 1px 6px rgba(0,0,0,.25)}
+  #map .legend{font-size:10.5px;line-height:1.45}
+  #map .legend.open .lg-body{max-height:42vh;padding:6px 9px}
   #map .legend h4{font-size:10.5px;margin:2px 0 1px}
   #map .legend .sw{width:10px;height:10px;flex:0 0 10px}
-  #map .legend .lg-tog{display:flex;align-items:center;gap:5px;margin-left:auto;min-height:36px;padding:0 12px;
-    border:none;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.28);
-    font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
-  #map .legend .lg-tog::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c-overflow);box-shadow:5px 0 0 #ea580c,10px 0 0 var(--c-high);margin-right:10px}
-  #map .legend .lg-tog::after{content:"▴";margin-left:7px;font-size:11px;color:var(--ink-3)}
-  #map .legend.open .lg-tog::after{content:"▾"}
   /* shared.css ยก .leaflet-bottom ขึ้นพ้นแถบแท็บ แต่หน้านี้ body เว้น padding-bottom ให้แถบแท็บอยู่แล้ว
      แผนที่จึงจบเหนือแถบแท็บพอดี การยกซ้ำทำให้คำอธิบายสัญลักษณ์/แถบเครดิตลอยขึ้นมากลางจอ ~70px
      ส่วนปุ่มติดตั้งแอป (ลอยคร่อมขอบล่างแผนที่ ~46px) ยกมุมซ้ายให้พ้นแค่ความสูงปุ่ม */
@@ -307,7 +312,7 @@ footer a:hover{text-decoration:underline}
 <div id="banner"></div>
 
 <div id="wrap">
-  <aside id="sidebar">
+  <aside id="sidebar" class="hidden"><!-- จอคอม: ซ่อนเป็นค่าเริ่มต้น กดปุ่ม ▶ เพื่อแสดง -->
     <div id="summary"></div>
     <div id="nodataTally"></div>
     <div id="controls">
@@ -359,7 +364,7 @@ footer a:hover{text-decoration:underline}
     <div id="list"></div>
   </aside>
 
-  <button id="btnCollapse" onclick="toggleSidebar()" title="ซ่อน/แสดงรายการ">◀</button>
+  <button id="btnCollapse" class="closed" onclick="toggleSidebar()" title="ซ่อน/แสดงรายการ">▶</button>
   <button id="btnSidebar" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
   <div id="map"></div>
 </div>
