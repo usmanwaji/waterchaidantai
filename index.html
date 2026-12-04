@@ -68,10 +68,10 @@ header h1 small{display:block;font-size:11px;font-weight:400;opacity:.9}
   #content{grid-template-columns:1fr;padding:18px 14px 24px;gap:18px}
   #dirCard{order:-6}
   /* มือถือ: ยกการ์ดเรดาร์ขึ้นบนสุดของหน้า (จอใหญ่คงลำดับเดิมใน HTML) */
-  /* มือถือ: เรียงการ์ดฝนบนสุด — เรดาร์ (ตอนนี้) → ฝนสะสมจริง (วันนี้/เมื่อวาน) → ฝนระยะสั้น → คาดการณ์ (ล่วงหน้า) → ข้อมูลทางการ (เมื่อวาน) */
+  /* มือถือ: เรียงการ์ดฝนบนสุด — เรดาร์ (ตอนนี้) → คาดการณ์ฝน (Windy/กรมอุตุฯ) → ฝนสะสมจริง (วันนี้/เมื่อวาน) → คาดการณ์ (ล่วงหน้า) → ข้อมูลทางการ (เมื่อวาน) */
   #radarCard{order:-5}
-  #rainObsCard{order:-4}
-  #ncCard{order:-3}
+  #ncCard{order:-4}
+  #rainObsCard{order:-3}
   #drCard{order:-2}
   #tmdCard{order:-1}
   /* มือถือ: ภาพเรดาร์กว้างเต็มจอ · ดึงออกนอกขอบการ์ด (13px + ขอบ 1px) และขอบหน้า (8px) */
@@ -419,6 +419,59 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
   </div>
 
   <!-- ฝนสะสมวันนี้ · เมื่อวาน: หน้า naramet.semet.uk/rainfall ฝังผ่าน naramet-proxy.worker.js (loadNaraRain · ไม่ได้ประมวลผลข้อมูลเอง) -->
+  <div class="card" id="radarCard">
+    <h2><span class="t-desk">เรดาร์ฝนนราธิวาส (กรมอุตุฯ)</span><span class="t-mob">ตอนนี้ฝนตกที่ไหน ? (เรดาร์ กรมอุตุฯ)</span> <span class="where" id="radarUpdated"></span></h2>
+    <div class="fold-body">
+    <div class="ncTabs" id="radarTabs" role="tablist" aria-label="เลือกภาพเรดาร์">
+      <button type="button" role="tab" class="chip on" data-rtab="ntw" aria-selected="true" aria-controls="radarImgBox">เฉพาะนราธิวาส<span class="ncTabWarn" id="radarWarn_ntw" hidden>ล่าช้า</span></button>
+      <button type="button" role="tab" class="chip" data-rtab="nrt" aria-selected="false" aria-controls="radarImgBox">มุมกว้าง<span class="ncTabWarn" id="radarWarn_nrt" hidden>ล่าช้า</span></button>
+    </div>
+    <div class="radarWrap">
+      <div class="radarImgBox" id="radarImgBox">
+        <img id="radarImg" alt="เรดาร์ฝนนราธิวาส ล่าสุด" style="max-width:100%;max-height:936px;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:var(--card-2);display:block" onclick="openRadarLink()">
+        <canvas id="radarFreeze" onclick="openRadarLink()"></canvas>
+      </div>
+      <div class="note" id="radarNote" hidden></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="card" id="ncCard">
+    <h2>คาดการณ์ฝน <span class="where" id="ncUpdated"></span></h2>
+    <div class="ncTabs" id="ncTabs" role="tablist" aria-label="แหล่งข้อมูลคาดการณ์ฝน">
+      <button type="button" role="tab" class="chip on" data-tab="windy" aria-selected="true" aria-controls="ncAlt">Windy · ล่วงหน้าหลายวัน</button>
+      <button type="button" role="tab" class="chip" data-tab="tmd" aria-selected="false" aria-controls="ncTmd">กรมอุตุฯ · 1 ชม.<span class="ncTabWarn" id="ncTabLate" hidden>ล่าช้า</span></button>
+    </div>
+    <div id="ncAlt" role="tabpanel">
+      <div class="ncAltTip">ปุ่ม ▶ ของ Windy เล่นเร็วและปรับความเร็วไม่ได้ · <b>ลากแถบเวลาใต้แผนที่ช้า ๆ</b> แทน จะเห็นกลุ่มฝนเคลื่อนตามจังหวะที่ต้องการ</div>
+      <iframe id="ncWindy" src="https://embed.windy.com/embed2.html?lat=6.10&amp;lon=101.73&amp;detailLat=6.43&amp;detailLon=101.82&amp;width=650&amp;height=450&amp;zoom=8&amp;level=surface&amp;overlay=rain&amp;product=ecmwf&amp;menu=&amp;message=true&amp;marker=&amp;calendar=now&amp;pressure=&amp;type=map&amp;location=coordinates&amp;detail=&amp;metricWind=default&amp;metricTemp=default&amp;radarRange=-1" title="พยากรณ์ฝนรายชั่วโมงจากแบบจำลอง ECMWF (Windy)" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <div class="ncAltNote">พยากรณ์ฝนจากแบบจำลอง ECMWF ผ่าน <a href="https://www.windy.com/?rain,6.10,101.73,8" target="_blank" rel="noopener">Windy ↗</a> · ไม่ใช่ภาพเรดาร์ · ดูได้ล่วงหน้าหลายวัน</div>
+    </div>
+    <div id="ncTmd" role="tabpanel" hidden>
+    <div id="ncStale" class="ncStale" role="status" hidden></div>
+    <div class="ncBar">
+      <button type="button" id="ncPlay" aria-label="หยุด/เล่น">❚❚</button>
+      <input type="range" id="ncSlider" min="0" max="0" value="0" aria-label="เลือกเวลา">
+      <div id="ncTime"></div>
+    </div>
+    <div id="ncMap"><div style="padding:14px;font-size:12.5px;color:var(--muted)"><span class="spin"></span> กำลังโหลดภาพฝน…</div></div>
+    <div class="ncLegend">
+      <span><i style="background:#00BD00"></i>ฝนเล็กน้อย</span>
+      <span><i style="background:#FFC800"></i>ปานกลาง</span>
+      <span><i style="background:#F10000"></i>หนัก</span>
+      <span><i style="background:#FF00FF"></i>หนักมาก</span>
+    </div>
+    </div>
+    <details class="fold fold-note">
+    <summary>คำอธิบาย</summary>
+    <div class="note"><b>แท็บ Windy</b> (แสดงก่อนเสมอ): พยากรณ์ฝนรายชั่วโมงจากแบบจำลอง ECMWF ล่วงหน้าหลายวัน ไม่ใช่ภาพเรดาร์ · <b>แท็บกรมอุตุฯ</b>: ภาพฝนจากเรดาร์กรมอุตุนิยมวิทยา ช่วงละ 15 นาที ภาพก่อน "ตอนนี้" คือฝนที่ตรวจวัดได้จริง ภาพหลังจากนั้นคือฝนคาดการณ์ (ประมาณ 1 ชั่วโมงข้างหน้า) กดปุ่มเพื่อหยุด หรือเลื่อนแถบเพื่อเลือกเวลา ออกใหม่ทุก 15 นาที · ถ้าภาพล่าสุดของกรมอุตุฯ เก่ากว่า 1 ชั่วโมง (ระบบต้นทางค้าง) แท็บจะขึ้นป้าย "ล่าช้า" และบอกเวลาของภาพ · ที่มา: <a href="https://satda.tmd.go.th/wp-content/uploads/data/dashboard/radar_map/south_nowcast.php" target="_blank" rel="noopener">Southern Nowcasting กรมอุตุฯ ↗</a></div>
+    </details>
+  </div>
+
+  <!-- ขอความช่วยเหลือ: 3 ช่องทางเดียวกับแผ่น SOS ใน js/tabbar.js (ยามยาก · พ้นภัย · 1784) เป็นแท็บ
+       ยามยาก: ฝังตัวแอปจริงใน iframe กรอกได้ในหน้านี้เลย · loading="lazy" เพราะอยู่ท้ายหน้า
+       allow: ตำแหน่ง (ส่งพิกัดให้เจ้าหน้าที่) · กล้อง (แนบรูป) · สแกนหน้า/ลายนิ้วมือ (เข้าใช้งาน)
+       พ้นภัย: ไม่มีลิงก์เปิดแอปตรง ๆ จึงส่งไปหน้าแอปในสโตร์ (มีปุ่ม "เปิด" ถ้าติดตั้งแล้ว) -->
   <div class="card full" id="rainObsCard">
     <h2><span class="t-desk">ปริมาณฝนสะสม วันนี้ · เมื่อวาน (สถานีอุตุนิยมวิทยานราธิวาส)</span><span class="t-mob">ฝนตกไปแล้วเท่าไหร่ ? (วันนี้ · เมื่อวาน)</span> <a class="where" href="https://naramet.semet.uk/rainfall" target="_blank" rel="noopener">เปิดหน้าเต็ม ↗</a></h2>
     <iframe id="roFrame" sandbox="allow-scripts allow-same-origin" title="ปริมาณฝนสะสม สามจังหวัดชายแดนใต้ วันนี้ · เมื่อวาน (naramet)" referrerpolicy="no-referrer"></iframe>
@@ -514,59 +567,6 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
   <!-- แถวนี้จับคู่ "เรดาร์ฝน" (ฝนที่กำลังตกตอนนี้) กับ "คาดการณ์ฝนระยะสั้น" ไว้ข้างกันครึ่งหน้าจอละใบ
        (เดิมเรดาร์คู่กับการ์ด "อำเภอที่ต้องเฝ้าระวังเป็นพิเศษ (7 วันนี้)" ซึ่งถอดออกแล้ว)
        จอแคบกว่า 768px #content เหลือคอลัมน์เดียวอยู่แล้ว จึงวางซ้อนกันเองอัตโนมัติ -->
-  <div class="card" id="radarCard">
-    <h2><span class="t-desk">เรดาร์ฝนนราธิวาส (กรมอุตุฯ)</span><span class="t-mob">ตอนนี้ฝนตกที่ไหน ? (เรดาร์ กรมอุตุฯ)</span> <span class="where" id="radarUpdated"></span></h2>
-    <div class="fold-body">
-    <div class="ncTabs" id="radarTabs" role="tablist" aria-label="เลือกภาพเรดาร์">
-      <button type="button" role="tab" class="chip on" data-rtab="ntw" aria-selected="true" aria-controls="radarImgBox">เฉพาะนราธิวาส<span class="ncTabWarn" id="radarWarn_ntw" hidden>ล่าช้า</span></button>
-      <button type="button" role="tab" class="chip" data-rtab="nrt" aria-selected="false" aria-controls="radarImgBox">มุมกว้าง<span class="ncTabWarn" id="radarWarn_nrt" hidden>ล่าช้า</span></button>
-    </div>
-    <div class="radarWrap">
-      <div class="radarImgBox" id="radarImgBox">
-        <img id="radarImg" alt="เรดาร์ฝนนราธิวาส ล่าสุด" style="max-width:100%;max-height:936px;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:var(--card-2);display:block" onclick="openRadarLink()">
-        <canvas id="radarFreeze" onclick="openRadarLink()"></canvas>
-      </div>
-      <div class="note" id="radarNote" hidden></div>
-    </div>
-    </div>
-  </div>
-
-  <div class="card" id="ncCard">
-    <h2>คาดการณ์ฝน <span class="where" id="ncUpdated"></span></h2>
-    <div class="ncTabs" id="ncTabs" role="tablist" aria-label="แหล่งข้อมูลคาดการณ์ฝน">
-      <button type="button" role="tab" class="chip on" data-tab="windy" aria-selected="true" aria-controls="ncAlt">Windy · ล่วงหน้าหลายวัน</button>
-      <button type="button" role="tab" class="chip" data-tab="tmd" aria-selected="false" aria-controls="ncTmd">กรมอุตุฯ · 1 ชม.<span class="ncTabWarn" id="ncTabLate" hidden>ล่าช้า</span></button>
-    </div>
-    <div id="ncAlt" role="tabpanel">
-      <div class="ncAltTip">ปุ่ม ▶ ของ Windy เล่นเร็วและปรับความเร็วไม่ได้ · <b>ลากแถบเวลาใต้แผนที่ช้า ๆ</b> แทน จะเห็นกลุ่มฝนเคลื่อนตามจังหวะที่ต้องการ</div>
-      <iframe id="ncWindy" src="https://embed.windy.com/embed2.html?lat=6.10&amp;lon=101.73&amp;detailLat=6.43&amp;detailLon=101.82&amp;width=650&amp;height=450&amp;zoom=8&amp;level=surface&amp;overlay=rain&amp;product=ecmwf&amp;menu=&amp;message=true&amp;marker=&amp;calendar=now&amp;pressure=&amp;type=map&amp;location=coordinates&amp;detail=&amp;metricWind=default&amp;metricTemp=default&amp;radarRange=-1" title="พยากรณ์ฝนรายชั่วโมงจากแบบจำลอง ECMWF (Windy)" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      <div class="ncAltNote">พยากรณ์ฝนจากแบบจำลอง ECMWF ผ่าน <a href="https://www.windy.com/?rain,6.10,101.73,8" target="_blank" rel="noopener">Windy ↗</a> · ไม่ใช่ภาพเรดาร์ · ดูได้ล่วงหน้าหลายวัน</div>
-    </div>
-    <div id="ncTmd" role="tabpanel" hidden>
-    <div id="ncStale" class="ncStale" role="status" hidden></div>
-    <div class="ncBar">
-      <button type="button" id="ncPlay" aria-label="หยุด/เล่น">❚❚</button>
-      <input type="range" id="ncSlider" min="0" max="0" value="0" aria-label="เลือกเวลา">
-      <div id="ncTime"></div>
-    </div>
-    <div id="ncMap"><div style="padding:14px;font-size:12.5px;color:var(--muted)"><span class="spin"></span> กำลังโหลดภาพฝน…</div></div>
-    <div class="ncLegend">
-      <span><i style="background:#00BD00"></i>ฝนเล็กน้อย</span>
-      <span><i style="background:#FFC800"></i>ปานกลาง</span>
-      <span><i style="background:#F10000"></i>หนัก</span>
-      <span><i style="background:#FF00FF"></i>หนักมาก</span>
-    </div>
-    </div>
-    <details class="fold fold-note">
-    <summary>คำอธิบาย</summary>
-    <div class="note"><b>แท็บ Windy</b> (แสดงก่อนเสมอ): พยากรณ์ฝนรายชั่วโมงจากแบบจำลอง ECMWF ล่วงหน้าหลายวัน ไม่ใช่ภาพเรดาร์ · <b>แท็บกรมอุตุฯ</b>: ภาพฝนจากเรดาร์กรมอุตุนิยมวิทยา ช่วงละ 15 นาที ภาพก่อน "ตอนนี้" คือฝนที่ตรวจวัดได้จริง ภาพหลังจากนั้นคือฝนคาดการณ์ (ประมาณ 1 ชั่วโมงข้างหน้า) กดปุ่มเพื่อหยุด หรือเลื่อนแถบเพื่อเลือกเวลา ออกใหม่ทุก 15 นาที · ถ้าภาพล่าสุดของกรมอุตุฯ เก่ากว่า 1 ชั่วโมง (ระบบต้นทางค้าง) แท็บจะขึ้นป้าย "ล่าช้า" และบอกเวลาของภาพ · ที่มา: <a href="https://satda.tmd.go.th/wp-content/uploads/data/dashboard/radar_map/south_nowcast.php" target="_blank" rel="noopener">Southern Nowcasting กรมอุตุฯ ↗</a></div>
-    </details>
-  </div>
-
-  <!-- ขอความช่วยเหลือ: 3 ช่องทางเดียวกับแผ่น SOS ใน js/tabbar.js (ยามยาก · พ้นภัย · 1784) เป็นแท็บ
-       ยามยาก: ฝังตัวแอปจริงใน iframe กรอกได้ในหน้านี้เลย · loading="lazy" เพราะอยู่ท้ายหน้า
-       allow: ตำแหน่ง (ส่งพิกัดให้เจ้าหน้าที่) · กล้อง (แนบรูป) · สแกนหน้า/ลายนิ้วมือ (เข้าใช้งาน)
-       พ้นภัย: ไม่มีลิงก์เปิดแอปตรง ๆ จึงส่งไปหน้าแอปในสโตร์ (มีปุ่ม "เปิด" ถ้าติดตั้งแล้ว) -->
   <div class="card full" id="yamyakCard">
     <h2>ขอความช่วยเหลือ <span class="where">เลือกช่องทางที่สะดวก</span></h2>
     <div class="hlpTabs" role="tablist" aria-label="ช่องทางขอความช่วยเหลือ">
