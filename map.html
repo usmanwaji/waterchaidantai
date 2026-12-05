@@ -280,6 +280,9 @@ footer a:hover{text-decoration:underline}
 }
 
 @supports(height:100dvh){html,body{height:100dvh}}
+/* หน้าแผนที่ไม่แสดงปุ่มลอยมุมขวาล่าง (SOS · Telegram เตือนฝน · แชท LINE จาก js/tabbar.js) เพื่อไม่ให้บังแผนที่
+   ขอความช่วยเหลือยังเปิดได้จากเมนู "เพิ่มเติม" ในแถบล่าง · ใช้ !important เพราะ shared.css โหลดทีหลัง */
+#btnSos,#btnTgRain,#btnLineOa{display:none!important}
 </style>
 <link rel="stylesheet" href="shared.css?v=20">
 </head>
