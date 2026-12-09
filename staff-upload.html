@@ -114,7 +114,7 @@ select{font:inherit;padding:6px 8px;border:1px solid var(--line-mid);border-radi
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/supabase-client.js?v=3"></script>
-<script src="js/survey-import.js"></script>
+<script src="js/survey-import.js?v=2"></script>
 <script>
 'use strict';
 const XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
@@ -206,7 +206,7 @@ async function handleFile(f){
 }
 function parseSheet(i, g){
   const ws = WB.Sheets[WB.SheetNames[i]];
-  return SurveyImport.toRecords(SurveyImport.tableFromSheet(XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''})), g, kindChoice());
+  return SurveyImport.toRecords(SurveyImport.tableFromWorksheet(ws, XLSX), g, kindChoice());
 }
 const kindChoice = () => document.querySelector('input[name=kind]:checked').value || null;
 

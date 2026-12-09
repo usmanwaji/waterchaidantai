@@ -245,8 +245,8 @@ progress{width:100%;height:8px;accent-color:var(--signal)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/supabase-client.js?v=3"></script>
 <script src="js/ffr_risk_data.js?v=2"></script>
-<script src="js/survey-import.js"></script>
-<script src="js/ffr-import.js"></script>
+<script src="js/survey-import.js?v=2"></script>
+<script src="js/ffr-import.js?v=2"></script>
 <script src="js/announce.js?v=4" data-manual></script>
 <script src="js/learn-lessons.js?v=1"></script>
 <script>
@@ -373,7 +373,7 @@ async function handleFile(f){
 }
 function parseSheet(i, g){
   const name = WB.SheetNames[i];
-  const res = FfrImport.toRows(SurveyImport.tableFromSheet(XLSX.utils.sheet_to_json(WB.Sheets[name], {header:1, raw:true, defval:''})), g);
+  const res = FfrImport.toRows(SurveyImport.tableFromWorksheet(WB.Sheets[name], XLSX), g);
   if(!res.period) res.period = FfrImport.guessPeriod([name, FILE.name.replace(/\.\w+$/, '')]);
   return res;
 }
