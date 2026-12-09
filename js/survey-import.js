@@ -96,7 +96,7 @@ function splitHeader(table) {
   let best = -1, bestScore = 2;
   table.slice(0, 25).forEach((r, i) => { const s = headerScore(r); if (s > bestScore) { bestScore = s; best = i; } });
   if (best < 0) throw new Error('ไม่พบแถวหัวตาราง (ต้องมีหัวคอลัมน์ เช่น ลำดับ อำเภอ ตำบล หมู่ที่ ...)');
-  const width = Math.max(...table.map(r => r.length));
+  const width = maxWidth(table);
   const hdr = Array.from({length: width}, (_, i) => fixThai(table[best][i]));
   let j = best + 1;
   // แถวถัดไปที่ช่องแรกไม่ใช่ตัวเลขลำดับ และมีคำหัวตาราง = หัวตารางต่อ
@@ -110,7 +110,40 @@ function splitHeader(table) {
 
 /* ---------- Excel / CSV (SheetJS: sheet_to_json(ws, {header:1, raw:true})) ---------- */
 function tableFromSheet(aoa) {
-  return aoa.map(r => (r || []).map(c => c == null ? '' : c));
+  const t = aoa.map(r => (r || []).map(c => c == null ? '' : c));
+  while (t.length && t[t.length - 1].every(blank)) t.pop();   // แถวว่างท้ายตาราง
+  return t;
+}
+// ความกว้างตาราง (ไม่ใช้ Math.max(...arr): ตารางหลายแสนแถวทำให้ call stack ล้น)
+function maxWidth(table) {
+  let w = 0;
+  for (const r of table) if (r.length > w) w = r.length;
+  return w;
+}
+// ไฟล์ Excel บางไฟล์บันทึกช่วงแผ่นงาน (!ref) ไว้ถึงแถว 1,048,576 / คอลัมน์ XFD (เคยจัดรูปแบบทั้งคอลัมน์/ทั้งแผ่น)
+// sheet_to_json จะได้ตารางล้านแถวจนเบราว์เซอร์ค้างหรือ "Maximum call stack size exceeded"
+// จึงตัดช่วงให้เหลือเฉพาะเซลล์ที่มีค่าจริงก่อนอ่าน
+function fitSheetRef(ws) {
+  let r1 = -1, c1 = -1;
+  for (const k in ws) {
+    if (k[0] === '!') continue;
+    const m = /^([A-Z]+)(\d+)$/.exec(k);
+    const cell = ws[k];
+    if (!m || !cell || cell.v == null || cell.v === '') continue;
+    let c = 0;
+    for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64;
+    if (c > c1) c1 = c;
+    if (+m[2] > r1) r1 = +m[2];
+  }
+  if (r1 < 0) return ws;
+  let col = '';
+  for (let c = c1; c > 0; c = Math.floor((c - 1) / 26)) col = String.fromCharCode(65 + (c - 1) % 26) + col;
+  ws['!ref'] = 'A1:' + col + r1;
+  return ws;
+}
+// แผ่นงาน SheetJS → ตาราง 2 มิติ (ส่ง XLSX เข้ามา เพราะโหลดแบบ lazy)
+function tableFromWorksheet(ws, X) {
+  return tableFromSheet(X.utils.sheet_to_json(fitSheetRef(ws), { header: 1, raw: true, defval: '' }));
 }
 
 /* ---------- PDF (pdf.js getTextContent ทุกหน้า) ----------
@@ -181,7 +214,7 @@ function tableFromPdfPages(pages, score = headerScore, minScore = 4) {
       if (!rows.length) return;
       const near = rows.reduce((a, b) => Math.abs(b.y - e.y) < Math.abs(a.y - e.y) ? b : a);
       if (Math.abs(near.y - e.y) > 30) return;     // ไกลเกินไป = ท้ายกระดาษ/หมายเหตุ
-      e.cells.forEach((c, i) => near.cells[i].push(...c));
+      e.cells.forEach((c, i) => { for (const z of c) near.cells[i].push(z); });
     });
     rows.forEach(r => out.push(r.cells.map(c => c.sort((a, b) => b.y - a.y).map(z => z.str).join(' '))));
   });
@@ -350,6 +383,6 @@ function toRecords(table, geo, kind) {
   return { kind, rows: out, warn, columns: Object.fromEntries(Object.entries(cm).map(([f, ix]) => [f, ix.map(i => hdr[i])])) };
 }
 
-const API = { fixThai, pdfTone, key, house, tel, parseCoord, utmToLatLon, tableFromSheet, pdfLines, tableFromPdfPages, splitHeader, mapColumns, detectKind, buildGeo, toRecords };
+const API = { fixThai, pdfTone, key, house, tel, parseCoord, utmToLatLon, tableFromSheet, tableFromWorksheet, fitSheetRef, maxWidth, pdfLines, tableFromPdfPages, splitHeader, mapColumns, detectKind, buildGeo, toRecords };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.SurveyImport = API;
 })(typeof window !== 'undefined' ? window : globalThis);

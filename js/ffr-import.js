@@ -56,7 +56,8 @@ function splitHeader(table) {
     if (s > bestScore && m.ban && (m.ffr || m.lv)) { bestScore = s; best = i; }
   });
   if (best < 0) throw new Error('ไม่พบแถวหัวตาราง (ต้องมีหัวคอลัมน์ เช่น อำเภอ ตำบล หมู่บ้าน ค่า FFR ระดับความเสี่ยง)');
-  const width = Math.max(...table.map(r => r.length));
+  let width = 0;
+  for (const r of table) if (r.length > width) width = r.length;   // ไม่ใช้ Math.max(...): ตารางยาวทำให้ call stack ล้น
   const top = Array.from({length: width}, (_, i) => fixThai(table[best][i]));
   const hdr = top.slice();
   let j = best + 1;
