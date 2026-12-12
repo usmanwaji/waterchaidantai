@@ -834,6 +834,49 @@ function mkIcon(cls, color, size, text, blink){
   });
 }
 
+/* ---------- หมุดซ้อนกัน ----------
+   สถานีต่างหน่วยงานที่ตั้งจุดเดียวกัน (เช่น ปภ. NWT08 กับ ชป. Tkol.11 ห่างกัน ~30 ม.) หมุดที่ใหญ่กว่า/อยู่ชั้นบนบังอีกหมุดจนมิด
+   หมุดที่อยู่ห่างกันไม่ถึง NEAR_M เมตร → เลื่อนภาพหมุดออกเป็นวงรอบจุดจริง ระยะคงที่เป็นพิกเซล (ซูมระดับไหนก็แยกกัน)
+   เลื่อนแค่ภาพ (iconAnchor/popupAnchor) · พิกัดจริงของหมุดไม่เปลี่ยน · คำนวณใหม่ทุกครั้งที่มีหมุดเข้า/ออกจากแผนที่
+   (โหลดใหม่ เปิด/ปิดชั้นข้อมูล) · ไม่นับหมุดที่กดไม่ได้ เช่น ป้ายชื่อจังหวัด */
+const NEAR_M = 100, SPREAD_GAP = 26;   // ระยะห่างระหว่างจุดกึ่งกลางหมุดที่เลื่อนแล้ว (px) · หมุดกว้าง 17–24px
+function spreadNearMarkers(){
+  const ms = [];
+  map.eachLayer(l => { if(l instanceof L.Marker && l.options.interactive !== false && l.options.icon instanceof L.DivIcon) ms.push(l); });
+  const ll = ms.map(m => m.getLatLng());
+  const par = ms.map((_, i) => i);
+  const find = i => par[i] === i ? i : (par[i] = find(par[i]));
+  for(let i = 0; i < ms.length; i++) for(let j = i + 1; j < ms.length; j++){
+    if(Math.abs(ll[i].lat - ll[j].lat) > 0.001 || Math.abs(ll[i].lng - ll[j].lng) > 0.001) continue;   // ~110 ม. ตัดทิ้งเร็ว
+    if(ll[i].distanceTo(ll[j]) < NEAR_M) par[find(i)] = find(j);
+  }
+  const groups = new Map();
+  ms.forEach((m, i) => { const r = find(i); if(!groups.has(r)) groups.set(r, []); groups.get(r).push(m); });
+  groups.forEach(g => {
+    // ลำดับคงที่ทุกรอบ (ชั้นบนก่อน แล้วตามพิกัด) → หมุดเดิมอยู่ฝั่งเดิมแม้ชั้นอื่นโหลดใหม่
+    g.sort((a, b) => (b.options.zIndexOffset||0) - (a.options.zIndexOffset||0)
+      || a.getLatLng().lng - b.getLatLng().lng || a.getLatLng().lat - b.getLatLng().lat);
+    const n = g.length, r = n > 1 ? SPREAD_GAP / 2 / Math.sin(Math.PI / n) : 0;
+    g.forEach((m, k) => {
+      const a = Math.PI + 2 * Math.PI * k / n;   // หมุดแรกไปทางซ้าย · 2 หมุด = ซ้าย/ขวา
+      const dx = Math.round(r * Math.cos(a)), dy = Math.round(r * Math.sin(a));
+      const cur = m._spread || [0, 0];
+      if(cur[0] === dx && cur[1] === dy) return;
+      const o = m.options.icon.options;
+      const base = m._spreadBase || (m._spreadBase = {
+        ia: o.iconAnchor || [o.iconSize[0] / 2, o.iconSize[1] / 2], pa: o.popupAnchor || [0, 0]});
+      m._spread = [dx, dy];
+      m.setIcon(L.divIcon({...o, iconAnchor: [base.ia[0] - dx, base.ia[1] - dy], popupAnchor: [base.pa[0] + dx, base.pa[1] + dy]}));
+    });
+  });
+}
+let spreadTimer = 0;
+map.on('layeradd layerremove', e => {
+  if(!(e.layer instanceof L.Marker)) return;
+  clearTimeout(spreadTimer);
+  spreadTimer = setTimeout(spreadNearMarkers, 120);
+});
+
 /* ---------- คำอธิบายสัญลักษณ์ ---------- */
 /* เริ่มแบบพับเหลือแค่ปุ่มทุกขนาดจอ แตะ/คลิกเพื่อกาง
    ปุ่มอยู่ใต้เนื้อหา: กล่องชิดมุมล่าง กางแล้วโตขึ้นด้านบน ปุ่มจึงอยู่ที่เดิมให้แตะพับได้ทันที
