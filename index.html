@@ -429,13 +429,15 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     <div class="ncTabs" id="radarTabs" role="tablist" aria-label="เลือกภาพเรดาร์">
       <button type="button" role="tab" class="chip on" data-rtab="ntw" aria-selected="true" aria-controls="radarImgBox">นราธิวาส<span class="ncTabWarn" id="radarWarn_ntw" hidden>ล่าช้า</span></button>
       <button type="button" role="tab" class="chip" data-rtab="nrt" aria-selected="false" aria-controls="radarImgBox">มุมกว้าง<span class="ncTabWarn" id="radarWarn_nrt" hidden>ล่าช้า</span></button>
-      <button type="button" role="tab" class="chip" data-rtab="mys" aria-selected="false" aria-controls="radarImgBox">เรดาร์มาเล<span class="ncTabWarn" id="radarWarn_mys" hidden>ล่าช้า</span></button>
+      <button type="button" role="tab" class="chip" data-rtab="mys" aria-selected="false" aria-controls="radarImgBox">เรดาร์มาเลย์<span class="ncTabWarn" id="radarWarn_mys" hidden>ล่าช้า</span></button>
+      <button type="button" role="tab" class="chip" data-rtab="windy" aria-selected="false" aria-controls="radarWindyBox">Windy<span class="ncTabWarn" id="radarWarn_windy" hidden>ล่าช้า</span></button>
     </div>
     <div class="radarWrap">
       <div class="radarImgBox" id="radarImgBox">
         <img id="radarImg" alt="เรดาร์ฝนนราธิวาส ล่าสุด" style="max-width:100%;max-height:936px;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:var(--card-2);display:block" onclick="openRadarLink()">
         <canvas id="radarFreeze" onclick="openRadarLink()"></canvas>
       </div>
+      <div id="radarWindyBox" style="display:none"></div>
       <div class="note" id="radarNote" hidden></div>
     </div>
     </div>
@@ -2025,14 +2027,30 @@ function radarHoldLast(buf, cs = RADAR_HOLD_CS){
    เปิดหน้ามาเลือกแท็บให้เอง: ภาพเฉพาะนราธิวาสสด → แท็บนั้น · ค้าง/โหลดไม่ได้ → แท็บที่ภาพใหม่กว่า
    ผู้ใช้กดแท็บเองแล้ว ใช้แท็บนั้นจนกว่าจะโหลดหน้าใหม่ (ไม่จำข้ามการโหลดหน้า กันค้างอยู่กับภาพที่ไม่อัปเดต)
    ภาพมุมกว้างดึงเฉพาะเมื่อจำเป็น: ภาพนราธิวาสค้าง/โหลดไม่ได้ หรือผู้ใช้เปิดแท็บมุมกว้าง (ประหยัดเน็ตมือถือ) */
-const RADAR_TAB_NAME = { ntw:'นราธิวาส', nrt:'มุมกว้าง', mys:'เรดาร์มาเล' };
+const RADAR_TAB_NAME = { ntw:'นราธิวาส', nrt:'มุมกว้าง', mys:'เรดาร์มาเลย์', windy:'Windy' };
+/* แท็บ "Windy": แผนที่ Windy ชั้น Weather radar (overlay=radar · เรดาร์รวมหลายประเทศ ลากแถบเวลาย้อนดูได้)
+   สร้าง iframe ครั้งแรกที่เปิดแท็บ (ไม่โหลดถ้าไม่มีใครเปิด) · ไม่ใช้เลือกแท็บอัตโนมัติ */
+const RADAR_WINDY_SRC = 'https://embed.windy.com/embed2.html?lat=6.10&lon=101.73&detailLat=6.43&detailLon=101.82&width=650&height=450&zoom=8&level=surface&overlay=radar&product=radar&menu=&message=true&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default&radarRange=-1';
+const RADAR_WINDY_LINK = 'https://www.windy.com/-Weather-radar-radar?radar,6.10,101.73,8';
+function radarShowWindy(on){
+  const box = document.getElementById('radarWindyBox'), imgBox = document.getElementById('radarImgBox');
+  if(!box || !imgBox) return;
+  if(on && !box.firstChild){
+    const f = document.createElement('iframe');
+    f.src = RADAR_WINDY_SRC; f.title = 'เรดาร์ฝน Windy (Weather radar)';
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.style.cssText = 'width:100%;height:min(480px,70vh);border:1px solid var(--line);border-radius:8px;display:block;background:var(--card-2)';
+    box.appendChild(f);
+  }
+  box.style.display = on ? 'block' : 'none'; imgBox.style.display = on ? 'none' : '';
+}
 /* แท็บ "เรดาร์มาเล": ภาพเดียวกับหน้าแรกของ sites.google.com/view/radar-malaysia (แผนที่ภาคใต้ตอนล่าง ชื่อภาษาไทย 1200×900)
    semet.uk/mys/mys_loop.gif (เคลื่อนไหว) · ภาพล่าสุดเดี่ยว ๆ คือ mys_latest.png
    อ่านเวลาจากข้อความ "วันที่ … เวลา HH:MM น." มุมขวาบนของเฟรมสุดท้าย (OCR แบบเดียวกับแท็บอื่น) · ดึงเฉพาะเมื่อเปิดแท็บนี้ · ไม่ใช้เลือกแท็บอัตโนมัติ */
 const RADAR_MYS = 'https://semet.uk/mys/mys_loop.gif';
 const RADAR_MYS_LINK = 'https://sites.google.com/view/radar-malaysia';
 const RADAR_MYS_TIME_BAND = { x0:.53, x1:.99, y0:.022, y1:.078 };
-const radarSt = { ntw:{ link:RADAR_GIF_LINK }, nrt:{ link:RADAR_NRT_LINK }, mys:{ link:RADAR_MYS_LINK } };   // {src, blob, t, at, failed, alt, link}
+const radarSt = { ntw:{ link:RADAR_GIF_LINK }, nrt:{ link:RADAR_NRT_LINK }, mys:{ link:RADAR_MYS_LINK }, windy:{ link:RADAR_WINDY_LINK } };   // {src, blob, t, at, failed, alt, link}
 let radarTab = 'ntw', radarTabPicked = false, radarNrtP = null, radarAltResolve = null;
 const radarStale = s => !!s.src && s.t != null && (Date.now() - s.t) / 60000 > RADAR_STALE_MIN;
 function radarAutoTab(){
@@ -2052,6 +2070,13 @@ function radarRender(){
     b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
     document.getElementById('radarWarn_' + b.dataset.rtab).hidden = !(radarStale(st) || (st.failed && !st.src));
   });
+  radarShowWindy(tab === 'windy');
+  if(tab === 'windy'){
+    radarLink = s.link;
+    if(upd) upd.textContent = 'Windy · Weather radar';
+    if(n){ n.hidden = false; n.textContent = 'เรดาร์ฝนรวมจาก Windy (ชั้น Weather radar) · ลากแถบเวลาด้านล่างแผนที่เพื่อย้อนดูการเคลื่อนตัวของกลุ่มฝน · กดที่ชื่อชั้นมุมขวาบนเพื่อเปลี่ยนเป็นชั้นอื่น'; }
+    return;
+  }
   if(s.src && img.getAttribute('src') !== s.src) img.src = s.src;
   img.style.opacity = s.src ? '' : '.35';
   radarLink = s.link;
