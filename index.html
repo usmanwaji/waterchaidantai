@@ -1973,6 +1973,46 @@ async function radarOcr(canvas){
   return r.data.text || '';
 }
 /* เวลาบนเฟรมสุดท้าย (ms) หรือ null · จำผลตาม hash ของแถบ (เก็บ 8 รายการล่าสุด) */
+/* เฟรมสุดท้าย (เวลาล่าสุด) ทั้งภาพ → canvas · ใช้ตอนชี้เมาส์/แตะค้าง
+   (drawImage ของ <img> GIF ได้เฟรมแรกหรือเฟรมที่กำลังเล่นอยู่ ไม่ใช่เฟรมล่าสุด) · จำไว้ใน radarSt[tab].last */
+async function radarLastFrameFull(buf){
+  const out = document.createElement('canvas'), ctx = out.getContext('2d');
+  if('ImageDecoder' in window){
+    try{
+      const dec = new ImageDecoder({data: buf.slice(0), type: 'image/gif'});
+      await dec.tracks.ready; await dec.completed;
+      const {image} = await dec.decode({frameIndex: dec.tracks.selectedTrack.frameCount - 1});
+      out.width = image.displayWidth; out.height = image.displayHeight;
+      ctx.drawImage(image, 0, 0);
+      image.close(); dec.close();
+      return out;
+    }catch(e){}
+  }
+  // Safari: gifuct-js ประกอบทุกเฟรมตามลำดับ (disposal) แล้วเก็บผลสุดท้าย
+  const G = await import(GIFUCT_URL), parseGIF = G.parseGIF || G.default.parseGIF, decompressFrames = G.decompressFrames || G.default.decompressFrames;
+  const gif = parseGIF(buf.slice(0)), W = gif.lsd.width, H = gif.lsd.height;
+  out.width = W; out.height = H;
+  const frames = decompressFrames(gif, true), patch = document.createElement('canvas'), pctx = patch.getContext('2d');
+  let saved = null;
+  frames.forEach((f, i) => {
+    const d = f.dims;
+    if(f.disposalType === 3) saved = ctx.getImageData(0, 0, W, H);
+    patch.width = d.width; patch.height = d.height;
+    pctx.putImageData(new ImageData(f.patch, d.width, d.height), 0, 0);
+    ctx.drawImage(patch, d.left, d.top);
+    if(i < frames.length - 1){
+      if(f.disposalType === 2) ctx.clearRect(d.left, d.top, d.width, d.height);
+      else if(f.disposalType === 3 && saved) ctx.putImageData(saved, 0, 0);
+    }
+  });
+  return out;
+}
+function radarLastFrame(tab){
+  const s = radarSt[tab];
+  if(!s || !s.buf || s.alt) return null;
+  if(!s.last) s.last = radarLastFrameFull(s.buf).catch(e => { console.warn('radar last frame', e); return null; });
+  return s.last;
+}
 async function radarFrameTime(buf, band = RADAR_TIME_BAND){
   const { canvas, hash } = await radarLastFrameBand(buf, band);
   let memo = {};
@@ -2142,7 +2182,7 @@ function radarLoadNrt(){
       radarAltCleanup();
       if(s.blob) URL.revokeObjectURL(s.blob);
       s.blob = URL.createObjectURL(new Blob([radarHoldLast(nb)], {type:'image/gif'}));
-      Object.assign(s, { src:s.blob, alt:false, at:now, failed:false, why:'', link:RADAR_NRT_LINK });
+      Object.assign(s, { src:s.blob, buf:nb, last:null, alt:false, at:now, failed:false, why:'', link:RADAR_NRT_LINK });
       try{ s.t = await radarFrameTime(nb.slice(0), RADAR_NRT_TIME_BAND); }catch(e){ s.t = null; console.warn('radar NRT OCR', e); }
     }else{
       await radarLoadAlt();
@@ -2159,7 +2199,7 @@ function radarLoadMys(){
     if(b){
       if(s.blob) URL.revokeObjectURL(s.blob);
       s.blob = URL.createObjectURL(new Blob([radarHoldLast(b)], {type:'image/gif'}));
-      Object.assign(s, { src:s.blob, at:now, failed:false, why:'' });
+      Object.assign(s, { src:s.blob, buf:b, last:null, at:now, failed:false, why:'' });
       try{ s.t = await radarFrameTime(b.slice(0), RADAR_MYS_TIME_BAND); }catch(e){ s.t = null; console.warn('radar MYS OCR', e); }
     }else if(!s.blob){
       Object.assign(s, { src:url, t:null, at:now, failed:false, why:'' });   // ให้ <img> โหลดเอง อ่านเวลาไม่ได้
@@ -2186,7 +2226,7 @@ async function loadRadarImg(){
     if(buf){
       if(a.blob) URL.revokeObjectURL(a.blob);
       a.blob = URL.createObjectURL(new Blob([radarHoldLast(buf)], {type:'image/gif'}));
-      Object.assign(a, { src:a.blob, direct:false, at:now, failed:false, why:'' });
+      Object.assign(a, { src:a.blob, buf, last:null, direct:false, at:now, failed:false, why:'' });
       if(!radarStale(a) || radarTab === 'ntw') radarRender();   // แสดงภาพไปก่อน ระหว่างอ่านเวลา
       try{ a.t = await radarFrameTime(buf.slice(0)); }catch(e){ a.t = null; console.warn('radar OCR', e); }
     }else{
@@ -2336,12 +2376,20 @@ async function loadNowcast(pre){
   const ctx = freeze.getContext('2d');
   const pop = document.createElement('div'); pop.id = 'radarPop'; pop.setAttribute('aria-hidden', 'true');
   const popCv = document.createElement('canvas'); pop.appendChild(popCv); document.body.appendChild(pop);
+  let freezeSeq = 0;
   function showFreeze(withPop = true){
     if(!img.naturalWidth) return;
+    const seq = ++freezeSeq, lastP = typeof radarLastFrame === 'function' ? radarLastFrame(radarTab) : null;
     freeze.width = img.naturalWidth;
     freeze.height = img.naturalHeight;
     try{ ctx.drawImage(img, 0, 0); }catch(e){ return; }
     freeze.style.display = 'block';
+    // แทนที่ด้วยเฟรมสุดท้าย (เวลาล่าสุด) เมื่อถอดเสร็จ · ครั้งแรกอาจใช้เวลาเสี้ยววินาที ครั้งต่อไปใช้ที่จำไว้
+    if(lastP) lastP.then(cv => {
+      if(!cv || seq !== freezeSeq || freeze.style.display !== 'block') return;
+      freeze.width = cv.width; freeze.height = cv.height; ctx.drawImage(cv, 0, 0);
+      if(pop.classList.contains('on')){ popCv.width = cv.width; popCv.height = cv.height; popCv.getContext('2d').drawImage(cv, 0, 0); }
+    });
     // ภาพมุมกว้างตัวหนังสือเล็ก → ขยายเฟรมเดียวกันเต็มจอ (canvas ขนาดจริงของภาพ ให้เบราว์เซอร์ย่อเอง ตัวหนังสือคมกว่าขยายภาพเล็ก)
     if(withPop) showPop();
   }
@@ -2352,7 +2400,7 @@ async function loadNowcast(pre){
       pop.classList.add('on');
     }
   }
-  function hideFreeze(){ clearTimeout(popTimer); freeze.style.display = 'none'; pop.classList.remove('on'); }
+  function hideFreeze(){ freezeSeq++; clearTimeout(popTimer); freeze.style.display = 'none'; pop.classList.remove('on'); }
   let popTimer, touchY = 0;
   box.addEventListener('mouseenter', () => showFreeze());
   box.addEventListener('mouseleave', hideFreeze);
