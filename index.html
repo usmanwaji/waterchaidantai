@@ -158,7 +158,7 @@ footer a{color:var(--orange-warm);text-decoration:none}
 .ncStale{font-size:12.5px;line-height:1.5;color:var(--st-warn);background:var(--st-warn-wash);border-radius:8px;padding:8px 10px;margin-bottom:8px}
 .ncStale button{font:inherit;font-weight:700;color:var(--navy);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #ncUpdated.late{color:var(--st-warn);font-weight:700}
-/* แท็บแหล่งข้อมูล: Windy (แสดงก่อนเสมอ) · กรมอุตุฯ */
+/* แท็บแหล่งข้อมูล: เรดาร์เมฆฝน (แสดงก่อนเสมอ) · Windy */
 .ncTabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .ncTabs .chip{padding:5px 12px;font-size:12.5px}
 .ncTabWarn{margin-left:6px;font-size:10.5px;font-weight:700;color:var(--st-warn)}
@@ -447,15 +447,15 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
   <div class="card" id="ncCard">
     <h2>คาดการณ์ฝน <span class="where" id="ncUpdated"></span></h2>
     <div class="ncTabs" id="ncTabs" role="tablist" aria-label="แหล่งข้อมูลคาดการณ์ฝน">
-      <button type="button" role="tab" class="chip on" data-tab="windy" aria-selected="true" aria-controls="ncAlt">Windy · ล่วงหน้าหลายวัน</button>
-      <button type="button" role="tab" class="chip" data-tab="tmd" aria-selected="false" aria-controls="ncTmd">เรดาร์เมฆฝน · 2 ชม.<span class="ncTabWarn" id="ncTabLate" hidden>ล่าช้า</span></button>
+      <button type="button" role="tab" class="chip on" data-tab="tmd" aria-selected="true" aria-controls="ncTmd">เรดาร์เมฆฝน · 2 ชม.<span class="ncTabWarn" id="ncTabLate" hidden>ล่าช้า</span></button>
+      <button type="button" role="tab" class="chip" data-tab="windy" aria-selected="false" aria-controls="ncAlt">Windy · ล่วงหน้าหลายวัน</button>
     </div>
-    <div id="ncAlt" role="tabpanel">
+    <div id="ncAlt" role="tabpanel" hidden>
       <div class="ncAltTip">ปุ่ม ▶ ของ Windy เล่นเร็วและปรับความเร็วไม่ได้ · <b>ลากแถบเวลาใต้แผนที่ช้า ๆ</b> แทน จะเห็นกลุ่มฝนเคลื่อนตามจังหวะที่ต้องการ</div>
       <iframe id="ncWindy" src="https://embed.windy.com/embed2.html?lat=6.10&amp;lon=101.73&amp;detailLat=6.43&amp;detailLon=101.82&amp;width=650&amp;height=450&amp;zoom=8&amp;level=surface&amp;overlay=rain&amp;product=ecmwf&amp;menu=&amp;message=true&amp;marker=&amp;calendar=now&amp;pressure=&amp;type=map&amp;location=coordinates&amp;detail=&amp;metricWind=default&amp;metricTemp=default&amp;radarRange=-1" title="พยากรณ์ฝนรายชั่วโมงจากแบบจำลอง ECMWF (Windy)" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div class="ncAltNote">พยากรณ์ฝนจากแบบจำลอง ECMWF ผ่าน <a href="https://www.windy.com/?rain,6.10,101.73,8" target="_blank" rel="noopener">Windy ↗</a> · ไม่ใช่ภาพเรดาร์ · ดูได้ล่วงหน้าหลายวัน</div>
     </div>
-    <div id="ncTmd" role="tabpanel" hidden>
+    <div id="ncTmd" role="tabpanel">
     <div id="ncStale" class="ncStale" role="status" hidden></div>
     <div class="ncBar">
       <button type="button" id="ncPlay" aria-label="หยุด/เล่น">❚❚</button>
@@ -472,7 +472,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     </div>
     <details class="fold fold-note">
     <summary>คำอธิบาย</summary>
-    <div class="note"><b>แท็บ Windy</b> (แสดงก่อนเสมอ): พยากรณ์ฝนรายชั่วโมงจากแบบจำลอง ECMWF ล่วงหน้าหลายวัน ไม่ใช่ภาพเรดาร์ · <b>แท็บเรดาร์เมฆฝน</b>: ภาพเมฆฝนจากเรดาร์กรมอุตุนิยมวิทยารวมทั้งประเทศ ประมวลผลโดย mekhfon ช่วงละ 5 นาที เริ่มจากภาพที่ตรวจวัดจริงย้อนหลังไม่เกิน 30 นาที ถึงภาพล่าสุด ("ตอนนี้" ปกติช้ากว่านาฬิกาจริงราว 10-15 นาที) ต่อด้วยฝนคาดการณ์ราว 2 ชั่วโมงข้างหน้า (ยิ่งไกลยิ่งคลาดเคลื่อน) กดปุ่มเพื่อหยุด หรือเลื่อนแถบเพื่อเลือกเวลา · ถ้าภาพล่าสุดเก่ากว่า 30 นาที (ระบบต้นทางค้าง) แท็บจะขึ้นป้าย "ล่าช้า" และบอกเวลาของภาพ · ที่มา: <a href="https://app.mekhfon.com/tmd" target="_blank" rel="noopener">app.mekhfon.com/tmd ↗</a></div>
+    <div class="note"><b>แท็บ Windy</b>: พยากรณ์ฝนรายชั่วโมงจากแบบจำลอง ECMWF ล่วงหน้าหลายวัน ไม่ใช่ภาพเรดาร์ · <b>แท็บเรดาร์เมฆฝน</b> (แสดงก่อนเสมอ): ภาพเมฆฝนจากเรดาร์กรมอุตุนิยมวิทยารวมทั้งประเทศ ประมวลผลโดย mekhfon ช่วงละ 5 นาที เริ่มจากภาพที่ตรวจวัดจริงย้อนหลังไม่เกิน 30 นาที ถึงภาพล่าสุด ("ตอนนี้" ปกติช้ากว่านาฬิกาจริงราว 10-15 นาที) ต่อด้วยฝนคาดการณ์ราว 2 ชั่วโมงข้างหน้า (ยิ่งไกลยิ่งคลาดเคลื่อน) กดปุ่มเพื่อหยุด หรือเลื่อนแถบเพื่อเลือกเวลา · ถ้าภาพล่าสุดเก่ากว่า 30 นาที (ระบบต้นทางค้าง) แท็บจะขึ้นป้าย "ล่าช้า" และบอกเวลาของภาพ · ที่มา: <a href="https://app.mekhfon.com/tmd" target="_blank" rel="noopener">app.mekhfon.com/tmd ↗</a></div>
     </details>
   </div>
 
@@ -2259,7 +2259,7 @@ const NC_OPACITY = 0.8;
 const NC_STALE_MIN = 30;
 const NC_POLL_MS = 2*60*1000;                        // เช็คชุดใหม่ไม่ถี่กว่านี้ (ต้นทางออกใหม่ทุก 5 นาที)
 let ncMap, ncFrames = [], ncIdx = 0, ncNow = 0, ncTimer = null, ncPlaying = true, ncGen = '', ncBounds = null;
-let ncTab = 'windy';   // แท็บที่เปิดอยู่ · ไม่จำข้ามการโหลดหน้า เปิดหน้าใหม่เริ่มที่ Windy
+let ncTab = 'tmd';   // แท็บที่เปิดอยู่ · ไม่จำข้ามการโหลดหน้า เปิดหน้าใหม่เริ่มที่เรดาร์เมฆฝน
 let ncCanvas, ncCtx, ncCur = null, ncPrev = null, ncMix = 1, ncAnim = 0, ncSeq = 0, ncFetchedAt = 0;
 const ncImgs = new Map();   // url → Image ที่ถอดรหัสแล้ว (เก็บแค่ไม่กี่ใบ)
 const ncUtc = s => new Date(s.replace(/Z?$/, 'Z'));
