@@ -73,6 +73,7 @@ PWA/Service Worker ทำงานเฉพาะบน https (Cloudflare Pages 
 | `ews-proxy.worker.js` | `ews-proxy` | map.html — ชั้น "◆ เตือนภัย ทน.": สถานีวัดระดับน้ำของระบบเตือนภัยล่วงหน้า กรมทรัพยากรน้ำ (ews1.dwr.go.th) ในนราธิวาส 7 สถานี เช่น STN2155 บ้านไอปาโจ · STN2233 ชุมชนยะกัง | `https://ews-proxy.<บัญชี>.workers.dev/stations.json` |
 | `onwr-proxy.worker.js` | `onwr-proxy` | map.html — 4 ชั้นเรดาร์ สทนช. (เรดาร์ TMD + คาดการณ์ 3 ชม. · ฝนสะสม 3 ชม. ล่วงหน้ารายอำเภอ/ตำบล · ฝนสถานีรายชั่วโมง · สถานีเรดาร์) | `https://onwr-proxy.<บัญชี>.workers.dev/frames` |
 | `naramet-proxy.worker.js` | `naramet-proxy` | index.html — การ์ด "ปริมาณฝนสะสม วันนี้ · เมื่อวาน": ส่งต่อเว็บ naramet.semet.uk (สถานีอุตุฯ นราธิวาส) ทั้งโดเมนพร้อมเปิด CORS | `https://naramet-proxy.<บัญชี>.workers.dev/rainfall` |
+| `mekhfon-proxy.worker.js` | `mekhfon-proxy` | index.html — การ์ด "คาดการณ์ฝน" แท็บเรดาร์เมฆฝน: รายการภาพเมฆฝนเรดาร์รวมทุก 5 นาทีจาก app.mekhfon.com/tmd (ย้อนหลัง 30 นาที + คาดการณ์ 2 ชม.) · ตัวภาพหน้าเว็บดึงตรงจาก mekhfon | `https://mekhfon-proxy.<บัญชี>.workers.dev/frames` |
 | `status-dash.worker.js` | `status-dash` | ไม่ได้ใช้กับหน้าเว็บ — หน้าสถานะ Worker ทุกตัวสำหรับผู้ดูแล เปิดได้เฉพาะลิงก์ที่มีรหัสลับ · ต้องผูก Service binding 7 ตัว + secret `DASH_KEY` (ด้านล่าง) | `https://status-dash.<บัญชี>.workers.dev/<DASH_KEY>` |
 
 `home-proxy` เก็บผลของแต่ละแหล่งไว้ใน Cache ของ Cloudflare แล้วตอบหน้าแรกเป็น JSON ก้อนเดียว

@@ -145,6 +145,7 @@ footer a{color:var(--orange-warm);text-decoration:none}
 #ncMap .leaflet-bottom{margin-bottom:0!important}
 @media(max-width:768px){#ncMap{height:min(440px,62vh)}}
 #ncMap .leaflet-image-layer{image-rendering:auto}
+#ncMap .ncRainCanvas{position:absolute;left:0;top:0;pointer-events:none}
 .ncBar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 #ncPlay{flex:none;width:36px;height:36px;border-radius:9px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 #ncSlider{flex:1;min-width:0;accent-color:var(--navy)}
@@ -447,7 +448,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     <h2>คาดการณ์ฝน <span class="where" id="ncUpdated"></span></h2>
     <div class="ncTabs" id="ncTabs" role="tablist" aria-label="แหล่งข้อมูลคาดการณ์ฝน">
       <button type="button" role="tab" class="chip on" data-tab="windy" aria-selected="true" aria-controls="ncAlt">Windy · ล่วงหน้าหลายวัน</button>
-      <button type="button" role="tab" class="chip" data-tab="tmd" aria-selected="false" aria-controls="ncTmd">กรมอุตุฯ · 1 ชม.<span class="ncTabWarn" id="ncTabLate" hidden>ล่าช้า</span></button>
+      <button type="button" role="tab" class="chip" data-tab="tmd" aria-selected="false" aria-controls="ncTmd">เรดาร์เมฆฝน · 2 ชม.<span class="ncTabWarn" id="ncTabLate" hidden>ล่าช้า</span></button>
     </div>
     <div id="ncAlt" role="tabpanel">
       <div class="ncAltTip">ปุ่ม ▶ ของ Windy เล่นเร็วและปรับความเร็วไม่ได้ · <b>ลากแถบเวลาใต้แผนที่ช้า ๆ</b> แทน จะเห็นกลุ่มฝนเคลื่อนตามจังหวะที่ต้องการ</div>
@@ -463,15 +464,15 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     </div>
     <div id="ncMap"><div style="padding:14px;font-size:12.5px;color:var(--muted)"><span class="spin"></span> กำลังโหลดภาพฝน…</div></div>
     <div class="ncLegend">
-      <span><i style="background:#00BD00"></i>ฝนเล็กน้อย</span>
-      <span><i style="background:#FFC800"></i>ปานกลาง</span>
-      <span><i style="background:#F10000"></i>หนัก</span>
-      <span><i style="background:#FF00FF"></i>หนักมาก</span>
+      <span><i style="background:linear-gradient(90deg,#009f9f,#00c423)"></i>ฝนเล็กน้อย</span>
+      <span><i style="background:linear-gradient(90deg,#21fd22,#fffd1b)"></i>ปานกลาง</span>
+      <span><i style="background:linear-gradient(90deg,#ffab00,#c30000)"></i>หนัก</span>
+      <span><i style="background:linear-gradient(90deg,#7d0000,#7a358e)"></i>หนักมาก</span>
     </div>
     </div>
     <details class="fold fold-note">
     <summary>คำอธิบาย</summary>
-    <div class="note"><b>แท็บ Windy</b> (แสดงก่อนเสมอ): พยากรณ์ฝนรายชั่วโมงจากแบบจำลอง ECMWF ล่วงหน้าหลายวัน ไม่ใช่ภาพเรดาร์ · <b>แท็บกรมอุตุฯ</b>: ภาพฝนจากเรดาร์กรมอุตุนิยมวิทยา ช่วงละ 15 นาที ภาพก่อน "ตอนนี้" คือฝนที่ตรวจวัดได้จริง ภาพหลังจากนั้นคือฝนคาดการณ์ (ประมาณ 1 ชั่วโมงข้างหน้า) กดปุ่มเพื่อหยุด หรือเลื่อนแถบเพื่อเลือกเวลา ออกใหม่ทุก 15 นาที · ถ้าภาพล่าสุดของกรมอุตุฯ เก่ากว่า 1 ชั่วโมง (ระบบต้นทางค้าง) แท็บจะขึ้นป้าย "ล่าช้า" และบอกเวลาของภาพ · ที่มา: <a href="https://satda.tmd.go.th/wp-content/uploads/data/dashboard/radar_map/south_nowcast.php" target="_blank" rel="noopener">Southern Nowcasting กรมอุตุฯ ↗</a></div>
+    <div class="note"><b>แท็บ Windy</b> (แสดงก่อนเสมอ): พยากรณ์ฝนรายชั่วโมงจากแบบจำลอง ECMWF ล่วงหน้าหลายวัน ไม่ใช่ภาพเรดาร์ · <b>แท็บเรดาร์เมฆฝน</b>: ภาพเมฆฝนจากเรดาร์กรมอุตุนิยมวิทยารวมทั้งประเทศ ประมวลผลโดย mekhfon ช่วงละ 5 นาที เริ่มจากภาพที่ตรวจวัดจริงย้อนหลังไม่เกิน 30 นาที ถึงภาพล่าสุด ("ตอนนี้" ปกติช้ากว่านาฬิกาจริงราว 10-15 นาที) ต่อด้วยฝนคาดการณ์ราว 2 ชั่วโมงข้างหน้า (ยิ่งไกลยิ่งคลาดเคลื่อน) กดปุ่มเพื่อหยุด หรือเลื่อนแถบเพื่อเลือกเวลา · ถ้าภาพล่าสุดเก่ากว่า 30 นาที (ระบบต้นทางค้าง) แท็บจะขึ้นป้าย "ล่าช้า" และบอกเวลาของภาพ · ที่มา: <a href="https://app.mekhfon.com/tmd" target="_blank" rel="noopener">app.mekhfon.com/tmd ↗</a></div>
     </details>
   </div>
 
@@ -1007,7 +1008,7 @@ const hydExtra = () => hydAll.filter(h=>!wlAll.some(w=>String(w.code||'').trim()
    Worker ตอบจากแคช (cron ดึงต้นทางตามรอบของมันเอง) จึงไม่เพิ่มภาระต้นทาง · วาดใหม่เฉพาะเมื่อมีส่วนที่ Worker ดึงมาใหม่
    ฝน 3 วัน / เกณฑ์ ปภ. เปลี่ยนวันละครั้ง ไปกับรอบ loadAll · ส่วนที่ไม่มีในคำตอบ ข้ามไป คงชุดเดิม (โทรมาตร ชป. ดึงตรงแทน)
    ข้ามถ้าซ่อนแท็บ หรือกำลังโหลดทั้งหน้าอยู่ */
-const HOME_FAST = ['ddpm','rid','hyd','trends','nowcast'];
+const HOME_FAST = ['ddpm','rid','hyd','trends'];   // nowcast ย้ายไป mekhfon-proxy
 const FAST_POLL_MS = 2*60*1000;
 async function pollHome(){
   if(document.hidden || loadingAll || !heroReady) return;
@@ -1020,8 +1021,7 @@ async function pollHome(){
   if(rid && rid.updated === ridUpdated && rid._base === ridBase) rid = null;   // ค่าวัดชุดเดิม ไม่ต้องวาดใหม่
   const pre = { ddpm: isNew('ddpm') && homeData(h,'ddpm'), hyd: isNew('hyd') && homeData(h,'hyd'), rid };
   const tr = isNew('trends') && homeData(h,'trends');
-  if(isNew('nowcast')) loadNowcast(homeData(h,'nowcast'));   // วาดในกรอบของตัวเอง
-  else if(!homeData(h,'nowcast')) loadNowcast(false);         // home-proxy ไม่มี nowcast → ดึงตรง (จำกัดความถี่ในตัว)
+  loadNowcast();   // เมฆฝน mekhfon ดึงเองผ่าน mekhfon-proxy (จำกัดความถี่ในตัว) วาดในกรอบของตัวเอง
   if(!pre.ddpm && !pre.hyd && !pre.rid && !tr) return;
   await Promise.allSettled([pre.ddpm && loadDdpm(pre.ddpm), pre.rid && loadRid(pre.rid), pre.hyd && loadHyd(pre.hyd)]);
   if(tr) applyTrends(tr);
@@ -2242,29 +2242,34 @@ async function loadRadarImg(){
   }finally{ radarBusy = false; }
 }
 
-/* ---------- คาดการณ์ฝนระยะสั้น (Southern Nowcasting กรมอุตุฯ) ----------
-   รายการภาพ (layers.json) ไม่เปิด CORS จึงอ่านผ่าน tmd-proxy (/nowcast) · ตัวภาพ PNG โปร่งใส
-   ดึงตรงจาก satda.tmd.go.th ได้เลยเพราะ <img> ไม่ต้องใช้ CORS
-   แต่ละเฟรมมี bounds ของตัวเอง (บางเฟรมขอบล่างไม่เท่ากัน) จึงวางทีละเฟรมตาม bounds ที่ให้มา */
-const NC_BASE = 'https://satda.tmd.go.th/wp-content/uploads/data/dashboard/radar_map/leaflet_layers/';
+/* ---------- คาดการณ์ฝน: เมฆฝนจากเรดาร์ (app.mekhfon.com/tmd) ----------
+   ภาพเรดาร์รวมทั้งประเทศ ทุก 5 นาที ช้ากว่านาฬิกาจริงราว 10 นาที (กรมอุตุฯ Southern Nowcasting เดิมช้า 1 ชม.+ บ่อย)
+   รายการเฟรมอ่านผ่าน mekhfon-proxy (API ต้นทางไม่เปิด CORS) · ตัวภาพ .webp โปร่งใส ดึงตรงจาก app.mekhfon.com
+   ช่วงเวลา: ย้อนหลังไม่เกิน 30 นาทีก่อน "ตอนนี้" แล้วต่อด้วยภาพคาดการณ์ ~2 ชม. (worker เป็นคนตัด)
+   ภาพเป็นทั้งประเทศ 2554×4101 px ถ้าวางเป็น imageOverlay ทีละเฟรมแบบเดิม มือถือหน่วยความจำไม่พอ
+   จึงวาดลง canvas ขนาดเท่ากรอบแผนที่ (ตัดเฉพาะส่วนที่เห็น) ถือภาพไว้ทีละ 2-3 เฟรม
+   และเฟดไขว้ระหว่างเฟรม + เบลอเล็กน้อยตามระดับซูม ให้ภาพเคลื่อนนุ่มและขอบพิกเซลไม่แตก
+   (canvas วาดภาพข้ามโดเมนได้โดยไม่ต้องใช้ CORS เพราะไม่ได้อ่านพิกเซลกลับ) */
+const MK_PROXY = 'https://mekhfon-proxy.newusmanwaji.workers.dev';
 const NC_VIEW = [[5.62, 101.35], [6.58, 102.1]];   // กรอบ จ.นราธิวาส (ชิดขอบจังหวัด)
-const NC_STEP_MS = 800, NC_HOLD_MS = 1600;           // ความเร็วภาพเคลื่อนไหว · ค้างเฟรมสุดท้ายนานขึ้น
-/* ต้นทางค้างได้: 15 พ.ย. 2026 layers.json ยังออกใหม่ทุก 15 นาที (generated_at ใหม่) แต่ภาพข้างในค้างที่ 04:30 น. นาน 8 ชม.
-   หน้าเว็บเลยติดป้ายภาพเก่าว่า "ตอนนี้" · จึงวัดอายุจากเวลาของภาพ "ตอนนี้" เทียบนาฬิกาจริง
-   ปกติภาพช้ากว่านาฬิกาไม่เกิน ~45 นาที (ต้นทางประมวลผล + แคช tmd-proxy 5 นาที + home-proxy รอบ 14 นาที)
-   เกิน NC_STALE_MIN หรือโหลดไม่ได้ → แท็บกรมอุตุฯ ขึ้นป้าย "ล่าช้า" และแถบเตือนบอกเวลาของภาพ
-   การ์ดเปิดที่แท็บ Windy (พยากรณ์ฝนจากแบบจำลอง ECMWF) เสมอ ผู้ใช้กดแท็บกรมอุตุฯ เอง */
-const NC_STALE_MIN = 60;
-let ncMap, ncFrames = [], ncIdx = 0, ncNow = 0, ncTimer = null, ncPlaying = true, ncGen = '';
+const NC_STEP_MS = 450, NC_FADE_MS = 550;           // ค้างแต่ละเฟรม · เวลาเฟดไปเฟรมถัดไป
+const NC_NOW_HOLD_MS = 1200, NC_HOLD_MS = 2000;      // ค้างที่ "ตอนนี้" และเฟรมสุดท้ายนานขึ้น
+const NC_OPACITY = 0.8;
+/* ต้นทางค้างได้ จึงวัดอายุจากเวลาของภาพ "ตอนนี้" เทียบนาฬิกาจริง · ปกติช้า ~10-15 นาที (+ แคช worker 1 นาที) */
+const NC_STALE_MIN = 30;
+const NC_POLL_MS = 2*60*1000;                        // เช็คชุดใหม่ไม่ถี่กว่านี้ (ต้นทางออกใหม่ทุก 5 นาที)
+let ncMap, ncFrames = [], ncIdx = 0, ncNow = 0, ncTimer = null, ncPlaying = true, ncGen = '', ncBounds = null;
 let ncTab = 'windy';   // แท็บที่เปิดอยู่ · ไม่จำข้ามการโหลดหน้า เปิดหน้าใหม่เริ่มที่ Windy
+let ncCanvas, ncCtx, ncCur = null, ncPrev = null, ncMix = 1, ncAnim = 0, ncSeq = 0, ncFetchedAt = 0;
+const ncImgs = new Map();   // url → Image ที่ถอดรหัสแล้ว (เก็บแค่ไม่กี่ใบ)
 const ncUtc = s => new Date(s.replace(/Z?$/, 'Z'));
 const ncHm = d => d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
 const ncAgo = m => m < 60 ? `${m} นาที` : `${Math.floor(m/60)} ชม.` + (m < 180 && m % 60 ? ` ${m % 60} นาที` : '');
 /* อายุของภาพ "ตอนนี้" เป็นนาที · null = ไม่มีภาพ */
 const ncLateMin = () => ncFrames.length ? Math.max(0, Math.round((Date.now() - ncFrames[ncNow].t)/60000)) : null;
 const ncIsStale = () => { const m = ncLateMin(); return m == null || m > NC_STALE_MIN; };
-/* แสดงแท็บที่เลือก + ป้ายความล่าช้าของภาพกรมอุตุฯ · เรียกทุกรอบโหลด (ภาพเก่าลงตามเวลา) และตอนกดแท็บ */
-function ncApplyMode(){
+/* แสดงแท็บที่เลือก + ป้ายความล่าช้า · เรียกทุกรอบโหลด (ภาพเก่าลงตามเวลา) และตอนกดแท็บ */
+function ncApplyMode(redraw){
   const tmdBox = document.getElementById('ncTmd'), altBox = document.getElementById('ncAlt');
   if(!tmdBox || !altBox) return;
   const late = ncLateMin(), stale = ncIsStale(), tmd = ncTab === 'tmd';
@@ -2281,51 +2286,140 @@ function ncApplyMode(){
   const box = document.getElementById('ncStale');
   box.hidden = !stale;
   if(stale) box.textContent = ncFrames.length
-    ? `ภาพฝนจากกรมอุตุฯ ค้างอยู่ที่ ${ncHm(ncFrames[ncNow].t)} น. (ล่าช้า ${ncAgo(late)}) · ภาพนี้ไม่ใช่ฝนตอนนี้ · ดูแท็บ Windy แทน`
-    : 'โหลดภาพฝนจากกรมอุตุฯ ไม่สำเร็จ · ดูแท็บ Windy แทน';
-  if(ncFrames.length) ncShow(ncIdx);
-  ncTick();
+    ? `ภาพเมฆฝนค้างอยู่ที่ ${ncHm(ncFrames[ncNow].t)} น. (ล่าช้า ${ncAgo(late)}) · ภาพนี้ไม่ใช่ฝนตอนนี้ · ดูแท็บ Windy แทน`
+    : 'โหลดภาพเมฆฝนไม่สำเร็จ · ดูแท็บ Windy แทน';
+  if(!tmd){ clearTimeout(ncTimer); return; }
+  /* redraw = เปิดแท็บ / ได้ชุดภาพใหม่ · รอบเช็คปกติแค่อัปเดตป้าย ไม่ขัดจังหวะภาพที่เล่นอยู่ */
+  if(redraw && ncFrames.length){ ncShow(ncIdx, true); ncPrefetch(); ncTick(); }
 }
-function ncShow(i){
-  if(!ncFrames.length) return;
-  ncIdx = (i + ncFrames.length) % ncFrames.length;
-  ncFrames.forEach((f,k)=> f.layer.setOpacity(k===ncIdx ? 0.8 : 0));
+
+/* โหลด + ถอดรหัสภาพ 1 เฟรม · เก็บไว้ไม่เกิน 3 ใบ (ใบละ ~40 MB ตอนถอดรหัสแล้ว) ภาพอื่นอยู่ในแคชเบราว์เซอร์ */
+function ncImg(f){
+  let p = ncImgs.get(f.url);
+  if(!p){
+    p = new Promise(res=>{
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = ()=> (im.decode ? im.decode().catch(()=>{}) : Promise.resolve()).then(()=>res(im));
+      im.onerror = ()=> res(null);
+      im.src = f.url;
+    });
+    ncImgs.set(f.url, p);
+    while(ncImgs.size > 3) ncImgs.delete(ncImgs.keys().next().value);
+  }
+  return p;
+}
+/* ดึงไฟล์ทุกเฟรมเข้าแคช HTTP ล่วงหน้าทีละไฟล์ (ไม่ถอดรหัส) · URL มี hash จึงแคชได้ยาว */
+let ncPrefetchGen = '';
+async function ncPrefetch(){
+  if(ncPrefetchGen === ncGen) return;
+  const gen = ncPrefetchGen = ncGen;
+  for(let k = 0; k < ncFrames.length && gen === ncGen; k++){
+    const f = ncFrames[(ncIdx + k) % ncFrames.length];
+    try{ await fetch(f.url, {mode:'no-cors', cache:'force-cache'}); }catch(e){}
+  }
+}
+
+/* ---- วาดลง canvas ---- */
+function ncBlurPx(){
+  /* ภาพ 1 px ≈ 500 ม. · ซูมจนภาพ 1 px กินจอหลาย px จะเห็นเป็นบล็อก → เบลอราวครึ่งหนึ่งของขนาดบล็อก */
+  const b = ncBounds, w = b && ncMap ? ncMap.latLngToContainerPoint([b[0][0], b[1][1]]).x - ncMap.latLngToContainerPoint([b[0][0], b[0][1]]).x : 0;
+  return Math.max(0, Math.min(6, (w / 2554 - 1) * 0.5));
+}
+function ncPaint(ctx, fr, alpha){
+  if(!fr || !fr.im || alpha <= 0) return;
+  const b = fr.b || ncBounds;
+  const nw = ncMap.latLngToContainerPoint([b[1][0], b[0][1]]), se = ncMap.latLngToContainerPoint([b[0][0], b[1][1]]);
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(fr.im, nw.x, nw.y, se.x - nw.x, se.y - nw.y);
+}
+function ncDraw(){
+  if(!ncCanvas || !ncMap) return;
+  const size = ncMap.getSize(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if(ncCanvas.width !== Math.round(size.x*dpr) || ncCanvas.height !== Math.round(size.y*dpr)){
+    ncCanvas.width = Math.round(size.x*dpr); ncCanvas.height = Math.round(size.y*dpr);
+    ncCanvas.style.width = size.x + 'px'; ncCanvas.style.height = size.y + 'px';
+  }
+  L.DomUtil.setPosition(ncCanvas, ncMap.containerPointToLayerPoint([0,0]));
+  const ctx = ncCtx;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0, 0, ncCanvas.width, ncCanvas.height);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  const blur = ncBlurPx();
+  ctx.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : 'none';
+  /* เฟดไขว้: เฟรมเก่าจางลง เฟรมใหม่เข้มขึ้น (ease in-out) */
+  const m = ncMix < 1 ? ncMix*ncMix*(3 - 2*ncMix) : 1;
+  ncPaint(ctx, ncPrev, NC_OPACITY * (1 - m));
+  ncPaint(ctx, ncCur, NC_OPACITY * m);
+  ctx.globalAlpha = 1; ctx.filter = 'none';
+}
+function ncFadeTo(fr, instant){
+  cancelAnimationFrame(ncAnim);
+  ncPrev = instant ? null : ncCur; ncCur = fr;
+  if(instant || !ncPrev){ ncMix = 1; ncDraw(); return Promise.resolve(); }
+  return new Promise(res=>{
+    const t0 = performance.now();
+    const step = now=>{
+      ncMix = Math.min(1, (now - t0) / NC_FADE_MS);
+      ncDraw();
+      if(ncMix < 1) ncAnim = requestAnimationFrame(step); else { ncPrev = null; res(); }
+    };
+    ncAnim = requestAnimationFrame(step);
+  });
+}
+
+function ncLabel(){
   const f = ncFrames[ncIdx], mins = Math.round((f.t - ncFrames[ncNow].t)/60000);
-  const tag = ncIdx === ncNow ? (ncIsStale() ? 'ภาพล่าสุดที่มี' : 'ตอนนี้') : mins < 0 ? 'ผ่านมา' : `<span class="fc">คาดการณ์ +${mins} นาที</span>`;
+  const tag = ncIdx === ncNow ? (ncIsStale() ? 'ภาพล่าสุดที่มี' : 'ตอนนี้') : mins < 0 ? `ผ่านมา ${-mins} นาที` : `<span class="fc">คาดการณ์ +${mins} นาที</span>`;
   document.getElementById('ncTime').innerHTML = `<b>${ncHm(f.t)} น.</b>${tag}`;
   document.getElementById('ncSlider').value = ncIdx;
 }
+/* แสดงเฟรม i · instant = ไม่เฟด (ลากแถบเวลา / เปิดแท็บ) · คืน Promise ที่จบเมื่อเฟดเสร็จ */
+async function ncShow(i, instant){
+  if(!ncFrames.length) return;
+  ncIdx = (i + ncFrames.length) % ncFrames.length;
+  ncLabel();
+  const seq = ++ncSeq, f = ncFrames[ncIdx];
+  const im = await ncImg(f);
+  if(seq !== ncSeq) return;                  // ผู้ใช้เลื่อนไปเฟรมอื่นแล้ว
+  ncImg(ncFrames[(ncIdx + 1) % ncFrames.length]);   // ถอดรหัสเฟรมถัดไปรอไว้
+  if(!im) return;
+  await ncFadeTo({im, b:f.b}, instant || (ncCur && ncIdx === 0));   // วนกลับต้นไม่ต้องเฟดข้ามเวลา
+}
 function ncTick(){
   clearTimeout(ncTimer);
-  if(!ncPlaying || !ncFrames.length || ncTab !== 'tmd') return;   // ไม่ได้เปิดแท็บกรมอุตุฯ ไม่ต้องเล่น
-  ncTimer = setTimeout(()=>{ ncShow(ncIdx+1); ncTick(); }, ncIdx === ncFrames.length-1 ? NC_HOLD_MS : NC_STEP_MS);
+  if(!ncPlaying || !ncFrames.length || ncTab !== 'tmd') return;   // ไม่ได้เปิดแท็บนี้ ไม่ต้องเล่น
+  const hold = ncIdx === ncFrames.length-1 ? NC_HOLD_MS : ncIdx === ncNow ? NC_NOW_HOLD_MS : NC_STEP_MS;
+  ncTimer = setTimeout(async ()=>{
+    const seq = ncSeq + 1;
+    await ncShow(ncIdx+1);
+    if(seq === ncSeq) ncTick();               // ถ้าผู้ใช้แตะระหว่างทาง ปล่อยให้ตัวที่แตะเป็นคนตั้งรอบ
+  }, hold);
 }
 function ncSetPlaying(on){
   ncPlaying = on;
   document.getElementById('ncPlay').textContent = on ? '❚❚' : '▶';
   ncTick();
 }
-/* pre = ชุดจาก home-proxy ที่ pollHome ได้มาแล้ว · false = home-proxy ไม่มี nowcast ดึงตรงจาก tmd-proxy (ไม่ถี่กว่า NC_DIRECT_MS) */
-const NC_DIRECT_MS = 5*60*1000;
-let ncDirectAt = 0;
-async function loadNowcast(pre){
+/* เรียกจาก pollHome ทุกรอบ (อาร์กิวเมนต์เดิมของ home-proxy ไม่ใช้แล้ว) · ดึงจริงไม่ถี่กว่า NC_POLL_MS */
+async function loadNowcast(){
   const mapEl = document.getElementById('ncMap');
   if(!mapEl) return;
-  if(pre === false && Date.now() - ncDirectAt < NC_DIRECT_MS) return;
+  if(Date.now() - ncFetchedAt < NC_POLL_MS){ ncApplyMode(); return; }
+  ncFetchedAt = Date.now();
   let j;
-  try{
-    j = pre || (pre === false ? null : homeData(await homeGet(['nowcast']), 'nowcast'));
-    if(!j){ ncDirectAt = Date.now(); j = await fetchJSON(TMD_PROXY+'/nowcast'); }
-  }catch(e){ j = null; }
-  const list = j?.frames || [];
+  try{ j = await fetchJSON(MK_PROXY + '/frames'); }catch(e){ j = null; }
+  const list = (j?.frames || []).filter(f=>f.url && f.t);
   if(!list.length){
-    if(!ncFrames.length) mapEl.innerHTML = '<div style="padding:14px;font-size:12.5px;color:var(--muted)">โหลดภาพฝนไม่สำเร็จ · ดูที่ <a href="https://satda.tmd.go.th/wp-content/uploads/data/dashboard/radar_map/south_nowcast.php" target="_blank" rel="noopener">satda.tmd.go.th</a></div>';
+    if(!ncFrames.length) mapEl.innerHTML = '<div style="padding:14px;font-size:12.5px;color:var(--muted)">โหลดภาพเมฆฝนไม่สำเร็จ · ดูที่ <a href="https://app.mekhfon.com/tmd" target="_blank" rel="noopener">app.mekhfon.com</a></div>';
     ncApplyMode();
     return;
   }
-  /* ชุดเดิม ไม่ต้องโหลดภาพใหม่ · แต่ภาพเก่าลงทุกรอบ จึงตรวจความล่าช้าซ้ำ */
-  if(j.generated_at === ncGen){ ncApplyMode(); return; }
-  ncGen = j.generated_at;
+  /* ชุดเดิม ไม่ต้องโหลดใหม่ · แต่ภาพเก่าลงทุกรอบ จึงตรวจความล่าช้าซ้ำ */
+  const gen = j.generated_at + '|' + list.length + '|' + list[list.length-1].url;
+  if(gen === ncGen){ ncApplyMode(); return; }
+  ncGen = gen;
   if(typeof L === 'undefined'){
     mapEl.innerHTML = '<div style="padding:14px;font-size:12.5px;color:var(--muted)">โหลดไลบรารีแผนที่ไม่สำเร็จ</div>';
     ncApplyMode();
@@ -2335,35 +2429,41 @@ async function loadNowcast(pre){
     mapEl.innerHTML = '';
     /* zoomSnap เป็นเศษส่วน: ถ้าปัดเป็นเลขเต็ม fitBounds จะปัดลงจนเห็นพื้นที่กว้างเกือบสองเท่า นราธิวาสเล็กไปครึ่งกรอบ */
     ncMap = L.map(mapEl, {zoomControl:true, scrollWheelZoom:false, zoomSnap:0.1, zoomDelta:0.5}).fitBounds(NC_VIEW, {padding:[4,4]});
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:14, attribution:'&copy; OpenStreetMap · ฝน: กรมอุตุฯ'}).addTo(ncMap);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:14, attribution:'&copy; OpenStreetMap · เมฆฝน: <a href="https://app.mekhfon.com/tmd" target="_blank" rel="noopener">mekhfon</a> (เรดาร์กรมอุตุฯ)'}).addTo(ncMap);
+    /* ชั้นฝนอยู่เหนือแผนที่ ใต้เส้นเขตอำเภอ */
+    ncMap.createPane('ncRain').style.zIndex = 390;
+    ncCanvas = L.DomUtil.create('canvas', 'ncRainCanvas', ncMap.getPane('ncRain'));
+    ncCtx = ncCanvas.getContext('2d');
+    ncMap.on('move zoom resize viewreset', ncDraw);
     fetch('js/onwr-nara-districts.geojson').then(r=>r.json()).then(g=>{
       L.geoJSON(g, {interactive:false, style:{color:'#1f2a44', weight:1.2, opacity:.7, fill:false}}).addTo(ncMap);
     }).catch(()=>{});
   }
-  ncFrames.forEach(f=>f.layer.remove());
-  ncFrames = list.filter(f=>f.name && f.bounds).map(f=>({
-    t: ncUtc(f.dt || ''),
-    layer: L.imageOverlay(NC_BASE + encodeURIComponent(f.name), f.bounds, {opacity:0, interactive:false}).addTo(ncMap)
-  }));
-  if(!ncFrames.length){ ncApplyMode(); return; }
-  ncNow = Math.min(Math.max(0, list.findIndex(f=>f.is_now) >= 0 ? list.findIndex(f=>f.is_now) : (j.now_index ?? 0)), ncFrames.length-1);
+  const keepT = ncFrames[ncIdx]?.t?.getTime();
+  ncBounds = j.bounds || list[0].b;
+  ncFrames = list.map(f=>({t: ncUtc(f.t), url: f.url, fc: !!f.fc, b: f.b || null}));
+  ncNow = Math.max(0, ncFrames.findIndex(f=>f.fc) - 1);
+  if(ncFrames.every(f=>!f.fc)) ncNow = ncFrames.length - 1;
   const sl = document.getElementById('ncSlider');
   sl.max = ncFrames.length-1;
-  ncIdx = 0;
-  ncApplyMode();   // ตั้งป้ายล่าช้า · แสดงเฟรมแรก · เริ่มเล่น (ถ้าเปิดแท็บกรมอุตุฯ อยู่)
+  /* ชุดใหม่มาระหว่างดูอยู่: อยู่ที่เวลาเดิมถ้ายังมี ไม่งั้นเริ่มที่เฟรมแรก */
+  const k = keepT ? ncFrames.findIndex(f=>f.t.getTime() === keepT) : -1;
+  ncIdx = k >= 0 ? k : 0;
+  ncApplyMode(true);   // ตั้งป้ายล่าช้า · แสดงเฟรม · เริ่มเล่น (ถ้าเปิดแท็บนี้อยู่)
 }
 (function initNowcastControls(){
   const play = document.getElementById('ncPlay'), sl = document.getElementById('ncSlider'), tabs = document.getElementById('ncTabs');
   if(!play || !sl) return;
   play.onclick = ()=> ncSetPlaying(!ncPlaying);
-  sl.oninput = ()=>{ ncSetPlaying(false); ncShow(+sl.value); };
+  sl.oninput = ()=>{ ncSetPlaying(false); ncShow(+sl.value, true); };
   if(tabs) tabs.onclick = e=>{
     const b = e.target.closest('button[data-tab]');
     if(!b || b.dataset.tab === ncTab) return;
     ncTab = b.dataset.tab;
-    ncApplyMode();
     /* แผนที่ Leaflet ถูกสร้างตอนแท็บซ่อนอยู่ ไม่รู้ขนาดกรอบ ต้องคำนวณใหม่ตอนเปิดแท็บ */
+    ncApplyMode(false);
     if(ncTab === 'tmd' && ncMap){ ncMap.invalidateSize(); ncMap.fitBounds(NC_VIEW, {padding:[4,4]}); }
+    ncApplyMode(true);
   };
 })();
 
