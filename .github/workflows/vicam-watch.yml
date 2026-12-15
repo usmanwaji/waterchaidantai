@@ -1,0 +1,73 @@
+# เฝ้าภาพกล้อง CCTV เทศบาล (vi-cam) จากนอกคอม: ทุกชั่วโมงดูเวลาถ่ายในสาขา vicam
+# กล้องไหนภาพเก่ากว่า 2 ชม. → เปิด issue "กล้อง CCTV เทศบาลไม่อัปเดต" (GitHub แจ้งเจ้าของ repo ทางอีเมล/แอป)
+# ภาพกลับมาสดทุกกล้อง → ปิด issue เอง · เปิดค้างได้ทีละ 1 issue ไม่แจ้งซ้ำทุกชั่วโมง
+# ทำไมไม่เช็กบนคอมที่จับภาพ: คอมปิด/ค้าง/VI หลุด คือกรณีที่ต้องเตือน (เคยค้าง 10 วันไม่มีใครรู้ 2026-12-05 → 12-15)
+# กดรันเองได้ที่ Actions → Watch municipal CCTV photos → Run workflow (ใส่ max_age_hours=0 เพื่อทดสอบการเปิด issue)
+name: Watch municipal CCTV photos
+
+on:
+  schedule:
+    - cron: '25 * * * *'   # นาทีที่ 25 ทุกชั่วโมง (งานจับภาพรันต้นชั่วโมง)
+  workflow_dispatch:
+    inputs:
+      max_age_hours:
+        description: 'ภาพเก่ากว่ากี่ชั่วโมงถึงเตือน'
+        required: false
+        default: '2'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vicam-watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check photo age and open/close the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          MAX_AGE_HOURS: ${{ inputs.max_age_hours || '2' }}
+        run: |
+          set -euo pipefail
+          label=vi-cam-stale
+          meta=$(gh api "repos/$REPO/contents/cams.json?ref=vicam" --jq '.content' | base64 -d)
+          now=$(date +%s)
+          limit=$(( MAX_AGE_HOURS * 3600 ))
+          stale=""; report=""
+          while IFS=$'\t' read -r id at; do
+            age=$(( now - $(date -d "${at%%.*}Z" +%s) ))
+            line="- ${id}: ถ่ายล่าสุด $(TZ=Asia/Bangkok date -d "${at%%.*}Z" '+%d/%m %H:%M') น. (ผ่านมา $(( age / 3600 )) ชม. $(( age % 3600 / 60 )) นาที)"
+            report+="$line"$'\n'
+            if [ "$age" -gt "$limit" ]; then stale+="$id "; fi
+          done < <(echo "$meta" | jq -r '.cams[] | [.id, .capturedAt] | @tsv')
+          echo "$report"
+
+          open=$(gh issue list -R "$REPO" --state open --label "$label" --json number --jq '.[0].number // empty')
+          if [ -n "$stale" ]; then
+            if [ -n "$open" ]; then echo "ยังเก่าอยู่ · issue #$open เปิดค้างไว้แล้ว"; exit 0; fi
+            gh label create "$label" -R "$REPO" --color D93F0B --description 'ภาพกล้อง CCTV เทศบาลบน /map ไม่อัปเดต' 2>/dev/null || true
+            body=$(cat <<EOF
+          @$OWNER ภาพกล้อง CCTV เทศบาลบน https://naraflood.com/map ไม่อัปเดตเกิน ${MAX_AGE_HOURS} ชั่วโมง
+
+          ${report}
+          **สาเหตุที่เจอบ่อย (ดูบนคอมที่เปิด VI MonitorPlus):**
+          1. VI MonitorPlus ปิดไป / คอมรีสตาร์ท → ล็อกอิน VI (ใส่รหัสผ่านอย่างเดียว สคริปต์เปิดกล้องให้เองภายใน 1 ชม.)
+          2. คอมปิด/Sleep/ล็อกหน้าจอ
+          3. GH_TOKEN หมดอายุ (vi-cam.log ขึ้น "Bad credentials") → สร้างโทเคนใหม่แล้ว \`setx GH_TOKEN "..."\`
+
+          ดูรายละเอียดใน \`vi-cam/vi-cam.log\` และ \`vi-cam/README.md\` · issue นี้ปิดเองเมื่อภาพกลับมาอัปเดต
+          EOF
+            )
+            gh issue create -R "$REPO" --title "กล้อง CCTV เทศบาลไม่อัปเดต ($(echo $stale))" --label "$label" --body "$body"
+          elif [ -n "$open" ]; then
+            gh issue close "$open" -R "$REPO" --comment "ภาพกลับมาอัปเดตแล้ว ปิดแจ้งเตือนอัตโนมัติ"$'\n\n'"$report"
+          else
+            echo "ภาพสดทุกกล้อง"
+          fi
