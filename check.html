@@ -33,6 +33,8 @@ select{padding:10px 12px;border:1px solid var(--outline-strong);border-radius:9p
 .risk{border-radius:14px;padding:16px;color:#fff;margin-bottom:12px}
 .risk .lv{font-size:22px;font-weight:700}
 .risk .ds{font-size:13.5px;margin-top:4px;opacity:.95;line-height:1.5}
+.risk .ds a{color:#fff;font-weight:700}
+#result{scroll-margin-top:84px}
 .btn{display:inline-flex;align-items:center;gap:6px;background:var(--navy);color:#fff;border:none;font-family:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;text-decoration:none}
 .btn.o{background:var(--orange)}
 .muted{color:var(--muted);font-size:12.5px;line-height:1.6}
@@ -145,7 +147,7 @@ footer a{color:var(--st-watch);text-decoration:none}
 
 <footer>
   <span>waterchaidantai · One Map ชายแดนใต้</span>
-  <span class="muted">พยากรณ์: Open-Meteo · ระดับน้ำ: thaiwater.net (สสน.)</span>
+  <span class="muted">พยากรณ์: Open-Meteo · ระดับน้ำ: สสน. · ปภ. · กรมชลประทาน</span>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -184,12 +186,12 @@ async function snapshotFeatures(code){
 function haversine(a,b,c,d){ const R=6371,r=x=>x*Math.PI/180; const dLa=r(c-a),dLo=r(d-b);
   const s=Math.sin(dLa/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(s)); }
 
-async function run(prov, pos){
+async function run(prov, pos, amp){
   $('loading').classList.remove('hide'); $('result').classList.add('hide');
   const center = pos || PROV_CENTER[prov] || [6.42,101.82];
   const [rain, station, shelter] = await Promise.all([
     getRain(center[0],center[1]),
-    getStation(prov, pos),
+    getStation(prov, pos, amp),
     getShelter(prov, pos)
   ]);
   renderRain(rain);
@@ -213,22 +215,85 @@ async function getRain(lat,lon){
     return {next3, next24};
   }catch(e){ return {next3:null,next24:null}; }
 }
-async function getStation(prov, pos){
-  try{
-    const code=PROV_CODE[prov]; if(!code) return null;
-    const j=await fetch(`${TW_API}/public/waterlevel?province_code=${code}`).then(r=>r.json());
-    const rows=(j.data||[]).map(d=>{ const st=d.station||{};
-      return { name:thName(st.tele_station_name).trim(), code:st.tele_station_oldcode||'',
-        amphoe:thName(d.geocode?.amphoe_name), pct:num(d.storage_percent),
-        lat:num(st.tele_station_lat||st.lat||d.lat), lon:num(st.tele_station_long||st.lon||d.long) };
-    }).filter(r=>r.pct!=null);
-    if(!rows.length) return null;
-    if(pos && rows.some(r=>r.lat!=null)){
-      rows.forEach(r=>r._d = r.lat!=null?haversine(pos[0],pos[1],r.lat,r.lon):1e9);
-      rows.sort((a,b)=>a._d-b._d); return rows[0];
-    }
-    rows.sort((a,b)=>b.pct-a.pct); return rows[0];  // ไม่มีพิกัด → เอาสถานีที่วิกฤตสุดในจังหวัด
-  }catch(e){ return null; }
+/* ---------- สถานีวัดน้ำ ----------
+   เดิมดึงเฉพาะ thaiwater และถ้าไม่ได้ค่าเลย หน้านี้ใช้ 0% แล้วตอบ "ปกติ" ทั้งที่ไม่มีข้อมูล
+   ตอนนี้ (นราธิวาส) รวมสถานีชุดเดียวกับหน้าแรก: สสน. (thaiwater) · ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป.
+   ใช้เฉพาะค่าที่วัดภายใน STATION_FRESH_H ชม. · ไม่มีสถานีที่ใช้ได้ → คืน null แล้ว renderRisk ตอบว่า "ยังประเมินไม่ได้"
+   ระดับของแต่ละสถานีแปลงเป็น eq (% เทียบเกณฑ์เดิมของหน้านี้: 100 ล้นตลิ่ง · 80 เตรียมพร้อม · 60 เฝ้าระวัง) */
+const STATION_FRESH_H = 6, NEAR_KM = 10;
+const HOME_PROXY = 'https://home-proxy.newusmanwaji.workers.dev';
+const DDPM_PROXY = 'https://ddpm-proxy.newusmanwaji.workers.dev';
+const RID_CAM = 'https://raw.githubusercontent.com/usmanwaji/waterchaidantai/cam';
+const HYD_COORDS = {   // hyd-app ไม่ให้พิกัด · ชุดเดียวกับ index.html / map.js
+  'X.73':[6.33992,101.726959], 'X.73A':[6.16992,101.713257], 'X.119':[6.07114,102.035881], 'X.119A':[6.02261,101.974892],
+  'X.184':[6.22716,101.496948], 'X.274':[5.83916,101.892143], 'X.199':[6.35179,101.49437],
+};
+const ampKey = a => { const x = String(a||'').replace(/^อำเภอ|^อ\./,'').trim(); return x==='เมือง' ? 'เมืองนราธิวาส' : x; };
+async function getJSON(url, ms=10000){
+  const c = new AbortController(), t = setTimeout(()=>c.abort(), ms);
+  try{ const r = await fetch(url, {signal:c.signal}); return r.ok ? await r.json() : null; }
+  catch(e){ return null; } finally{ clearTimeout(t); }
+}
+function twStations(j){
+  return (j?.data||[]).map(d=>{ const st=d.station||{};
+    const pct = num(d.storage_percent);
+    return { name:thName(st.tele_station_name).trim(), code:st.tele_station_oldcode||'', amphoe:ampKey(thName(d.geocode?.amphoe_name)),
+      src:'สสน.', lat:num(st.tele_station_lat||st.lat||d.lat), lon:num(st.tele_station_long||st.lon||d.long), pct,
+      eq: pct, dt: d.waterlevel_datetime ? new Date(String(d.waterlevel_datetime).replace(' ','T')+'+07:00') : null };
+  }).filter(r=>r.pct!=null);
+}
+function ddpmStations(j, prov){
+  return (j?.data||[]).filter(d=>d.isActive!==0 && !d.deletedAt).map(d=>{
+    const cur = num(d.currentWaterLevel), bank = num(d.riverBankLevel), lv = d.status===0 ? 0 : (d.waterLevelStatus||0);
+    if(cur==null || !lv) return null;
+    const eq = bank!=null && cur>=bank ? 100 : lv>=4 ? 100 : lv===3 ? 80 : lv===2 ? 60 : 0;
+    return { name:(d.name||'').trim(), code:d.code||'', amphoe:ampKey(d.amphoeName), src:'ปภ.', prov:d.provName||prov,
+      lat:num(d.latitude), lon:num(d.longitude), cur, bank, eq,
+      dt: d.updatedAt ? new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(d.updatedAt) ? d.updatedAt : String(d.updatedAt)+'+07:00') : null };
+  }).filter(Boolean);
+}
+function ridStations(j, prov, src, coords){
+  return (j?.stations||[]).filter(d=>d.province===prov).map(d=>{
+    const cur = num(d.level); if(cur==null || cur <= -9) return null;   // -9.99 = เซนเซอร์ไม่ส่งค่า
+    const bank = num(d.critical) ?? num(d.bank);
+    let warn = src==='ชป. อุทกวิทยา' ? (bank!=null ? bank-1 : null) : num(d.warning);
+    if(warn!=null && bank!=null && warn >= bank) warn = null;
+    const eq = bank!=null && cur>=bank ? 100 : warn!=null && cur>=warn ? 60 : 0;
+    const c = coords ? (coords[d.code]||[null,null]) : [num(d.lat), num(d.lon)];
+    return { name:(d.name||'').trim(), code:d.code||'', amphoe:ampKey(d.amphur), src, lat:c[0], lon:c[1], cur, bank, warn, eq,
+      dt: (d.levelDt || d.dt) ? new Date(d.levelDt || d.dt) : null };
+  }).filter(Boolean);
+}
+async function getStation(prov, pos, amp){
+  const code=PROV_CODE[prov]; if(!code) return null;
+  const tasks = [getJSON(`${TW_API}/public/waterlevel?province_code=${code}`, 15000).then(twStations)];
+  if(prov==='นราธิวาส'){
+    // ปภ. / ชป. ขอจาก home-proxy ก้อนเดียวก่อน ส่วนไหนไม่มีค่อยดึงตรง (ชุดเดียวกับหน้าแรก)
+    tasks.push((async ()=>{
+      const h = (await getJSON(`${HOME_PROXY}/home.json?parts=ddpm,rid,hyd`, 8000))?.parts || {};
+      const ddpm = h.ddpm?.d || await getJSON(`${DDPM_PROXY}/stations?provCode=${code}&limit=100`);
+      const rid = h.rid?.d?.j || await getJSON(`${RID_CAM}/stations.json?t=${Math.floor(Date.now()/60000)}`);
+      return [...ddpmStations(ddpm, prov), ...ridStations(rid, prov, 'ชป. โทรมาตร'), ...ridStations(h.hyd?.d, prov, 'ชป. อุทกวิทยา', HYD_COORDS)];
+    })().catch(()=>[]));
+  }
+  const now = Date.now();
+  const all = (await Promise.all(tasks)).flat();
+  // ตัดรหัสซ้ำ (อุทกวิทยา ชป. ส่วนใหญ่ซ้ำกับ สสน.) · เก็บตัวแรก = สสน.
+  const seen = new Set();
+  const rows = all.filter(r=>{
+    const k = String(r.code||'').trim(); if(k && seen.has(k)) return false; if(k) seen.add(k);
+    return r.dt && !isNaN(r.dt) && now - r.dt <= STATION_FRESH_H*3600e3;
+  });
+  if(pos) rows.forEach(r=>r._d = r.lat!=null && r.lon!=null ? haversine(pos[0],pos[1],r.lat,r.lon) : null);
+  let pool;
+  let near = false;
+  if(amp) pool = rows.filter(r=>r.amphoe===amp);                                  // เลือกอำเภอ → สถานีในอำเภอนั้น
+  else pool = pos ? [] : rows;                                                     // เลือกทั้งจังหวัด → ทุกสถานี
+  if(!pool.length && pos){ pool = rows.filter(r=>r._d!=null && r._d <= NEAR_KM); near = true; }   // ตำแหน่ง / อำเภอที่ไม่มีสถานี → รัศมี NEAR_KM กม.
+  if(!pool.length) return null;
+  // ระดับสูงสุดในพื้นที่เป็นตัวตัดสิน · เท่ากันเอาสถานีที่ใกล้กว่า
+  pool.sort((a,b)=> (b.eq-a.eq) || ((a._d??1e9)-(b._d??1e9)));
+  return Object.assign(pool[0], {count:pool.length, area: near ? `รัศมี ${NEAR_KM} กม.` : amp ? `อ.${amp}` : `จ.${prov}`});
 }
 async function getShelter(prov, pos){
   const code=PROV_CODE[prov]; if(!code) return null;
@@ -254,17 +319,30 @@ async function getShelter(prov, pos){
 
 function renderRain(r){
   if(r.next3==null){ $('rainNow').textContent='ดึงพยากรณ์ไม่ได้'; $('rain24').textContent=''; return; }
-  const lvl = r.next3>=10?'ฝนหนัก':r.next3>=2?'ฝนปานกลาง':r.next3>0?'ฝนเล็กน้อย':'ไม่มีฝน';
-  $('rainNow').innerHTML=`ใน 3 ชม.ข้างหน้า: <b>${fmt1(r.next3)} มม.</b> (${lvl})`;
-  $('rain24').textContent=`ใน 24 ชม.ข้างหน้า รวมประมาณ ${fmt1(r.next24)} มม.`;
+  // เกณฑ์ฝนรายวันของกรมอุตุฯ ชุดเดียวกับหน้าแรก (0.1-10 เล็กน้อย · 10.1-35 ปานกลาง · 35.1-90 หนัก · >90 หนักมาก)
+  const d = r.next24||0, lvl = d>90?'ฝนตกหนักมาก':d>35?'ฝนตกหนัก':d>10?'ฝนปานกลาง':d>=0.1?'ฝนเล็กน้อย':'ไม่มีฝน';
+  $('rainNow').innerHTML=`ใน 24 ชม.ข้างหน้า: <b>${fmt1(r.next24)} มม.</b> (${lvl})`;
+  $('rain24').textContent=`ใน 3 ชม.ข้างหน้า ประมาณ ${fmt1(r.next3)} มม.`;
 }
 function renderStation(s){
-  if(!s){ $('stName').textContent='ไม่พบข้อมูลสถานีในจังหวัดนี้'; $('stDs').textContent=''; return; }
-  $('stName').innerHTML=`${esc(s.code)} ${esc(s.name)} <span class="muted">(อ.${esc(s.amphoe)})</span>`;
-  const pct=Math.min(120,Math.round(s.pct)); const c=s.pct>=100?'var(--st-danger)':s.pct>=80?'var(--st-warn)':s.pct>=60?'var(--st-watch)':'var(--st-normal)';
-  $('stBar').style.width=Math.min(100,pct)+'%'; $('stBar').style.background=c;
-  const lbl=s.pct>=100?'ล้นตลิ่งแล้ว':s.pct>=80?'ใกล้ล้นตลิ่ง เฝ้าระวัง':s.pct>=60?'ระดับค่อนข้างสูง':'ระดับปกติ';
-  $('stDs').innerHTML=`ระดับน้ำ <b>${Math.round(s.pct)}%</b> ของความจุลำน้ำ · ${lbl}`;
+  if(!s){
+    $('stName').textContent='ไม่มีค่าระดับน้ำล่าสุดในพื้นที่นี้';
+    $('stBar').style.width='0%';
+    $('stDs').innerHTML=`ไม่มีสถานีที่ส่งค่าภายใน ${STATION_FRESH_H} ชม. · <a href="map.html">ดูสถานีอื่นบนแผนที่ระดับน้ำ</a>`;
+    return;
+  }
+  const dist = s._d!=null ? ` · ห่าง ${s._d<1?Math.round(s._d*1000)+' ม.':s._d.toFixed(1)+' กม.'}` : '';
+  $('stName').innerHTML=`${esc(s.name)} <span class="muted">(${esc(s.src)}${s.amphoe?' · อ.'+esc(s.amphoe):''}${dist})</span>`;
+  const c=s.eq>=100?'var(--st-danger)':s.eq>=80?'var(--st-warn)':s.eq>=60?'var(--st-watch)':'var(--st-normal)';
+  const lbl=s.eq>=100?'ล้นตลิ่งแล้ว':s.eq>=80?'ใกล้ล้นตลิ่ง เตรียมพร้อม':s.eq>=60?'ถึงระดับเฝ้าระวัง':'ระดับปกติ';
+  const barW = s.pct!=null ? Math.min(100,Math.round(s.pct)) : s.bank!=null && s.cur!=null && s.bank>0 ? Math.min(100,Math.max(4,Math.round(s.cur/s.bank*100))) : Math.max(4,s.eq);
+  $('stBar').style.width=barW+'%'; $('stBar').style.background=c;
+  const val = s.pct!=null ? `<b>${Math.round(s.pct)}%</b> ของความจุลำน้ำ`
+    : s.bank!=null ? (s.cur>=s.bank ? `สูงกว่าตลิ่ง <b>${(s.cur-s.bank).toFixed(2)} ม.</b>` : `ต่ำกว่าตลิ่ง <b>${(s.bank-s.cur).toFixed(2)} ม.</b>`)
+    : `<b>${s.cur.toFixed(2)} ม.</b>`;
+  const t = s.dt.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
+  const many = s.count>1 ? ` · สูงสุดจาก ${s.count} สถานีใน${esc(s.area)}` : '';
+  $('stDs').innerHTML=`ระดับน้ำ ${val} · ${lbl}${many} · ค่าเมื่อ ${t} น.`;
 }
 function renderShelter(s, pos){
   const btns=$('shBtns'); btns.innerHTML='';
@@ -282,13 +360,27 @@ function renderShelter(s, pos){
   }
 }
 function renderRisk(rain, st){
-  const pct=st?st.pct:0, r24=rain.next24||0;
-  let lv,c,ds;
-  if(pct>=100||r24>=200){ lv='🔴 เสี่ยงสูงมาก'; c='var(--st-danger)'; ds='ควรเตรียมอพยพ ติดตามประกาศทางการ และเก็บของสำคัญขึ้นที่สูง'; }
-  else if(pct>=80||r24>=150){ lv='🟠 เตรียมพร้อม'; c='var(--st-warn)'; ds='ยกของขึ้นที่สูง เตรียมกระเป๋าฉุกเฉิน และดูเส้นทาง/ศูนย์พักพิงไว้'; }
-  else if(pct>=60||r24>=80){ lv='🟡 เฝ้าระวัง'; c='var(--st-watch)'; ds='ติดตามสถานการณ์ฝนและระดับน้ำอย่างใกล้ชิด'; }
-  else{ lv='🟢 ปกติ'; c='var(--st-normal)'; ds='สถานการณ์ปกติ แต่ควรติดตามพยากรณ์เป็นระยะ'; }
-  $('riskCard').style.background=c; $('riskLv').textContent=lv; $('riskDs').textContent=ds;
+  const r24 = rain.next24;
+  const rainLv = r24==null ? -1 : r24>=200 ? 3 : r24>=150 ? 2 : r24>=80 ? 1 : 0;
+  const stLv = !st ? -1 : st.eq>=100 ? 3 : st.eq>=80 ? 2 : st.eq>=60 ? 1 : 0;
+  const L = [
+    {lv:'🟢 ปกติ',          c:'var(--st-normal)', ds:'สถานการณ์ปกติ แต่ควรติดตามพยากรณ์เป็นระยะ'},
+    {lv:'🟡 เฝ้าระวัง',      c:'var(--st-watch)',  ds:'ติดตามสถานการณ์ฝนและระดับน้ำอย่างใกล้ชิด'},
+    {lv:'🟠 เตรียมพร้อม',    c:'var(--st-warn)',   ds:'ยกของขึ้นที่สูง เตรียมกระเป๋าฉุกเฉิน และดูเส้นทาง/ศูนย์พักพิงไว้'},
+    {lv:'🔴 เสี่ยงสูงมาก',    c:'var(--st-danger)', ds:'ควรเตรียมอพยพ ติดตามประกาศทางการ และเก็บของสำคัญขึ้นที่สูง'}];
+  let out, note = '';
+  if(stLv < 0 && rainLv <= 0){
+    /* ไม่มีค่าระดับน้ำ และฝนไม่ได้บอกว่าเสี่ยง → ห้ามตอบ "ปกติ" เพราะคนจะอ่านว่าปลอดภัยทั้งที่ระบบไม่รู้ */
+    out = {lv:'⚪ ยังประเมินไม่ได้', c:'var(--ink-3)',
+      ds: rainLv < 0 ? 'ดึงค่าระดับน้ำและพยากรณ์ฝนไม่ได้ในขณะนี้ ลองใหม่อีกครั้ง หรือติดตามประกาศจากหน่วยงานในพื้นที่'
+                     : 'ไม่มีค่าระดับน้ำล่าสุดจากสถานีในพื้นที่นี้ จึงยังบอกไม่ได้ว่าน้ำปกติหรือไม่ ฝนพยากรณ์ 24 ชม. ยังน้อย'};
+    note = ' · <a href="map.html">ดูระดับน้ำสถานีอื่นบนแผนที่</a>';
+  } else {
+    out = L[Math.max(stLv, rainLv)];
+    if(stLv < 0) note = ' · ประเมินจากฝนพยากรณ์อย่างเดียว เพราะไม่มีค่าระดับน้ำล่าสุดในพื้นที่ · <a href="map.html">ดูแผนที่ระดับน้ำ</a>';
+    else if(rainLv < 0) note = ' · ประเมินจากระดับน้ำอย่างเดียว เพราะดึงพยากรณ์ฝนไม่ได้';
+  }
+  $('riskCard').style.background=out.c; $('riskLv').textContent=out.lv; $('riskDs').innerHTML=esc(out.ds)+note;
 }
 
 $('btnGeo').onclick=()=>{
@@ -304,7 +396,7 @@ $('btnGeo').onclick=()=>{
   }, e=>{ $('btnGeo').textContent='📍 ใช้ตำแหน่งของฉัน'; alert('หาตำแหน่งไม่ได้: '+e.message+' · โปรดเลือกจังหวัด'); }, {enableHighAccuracy:true,timeout:10000});
 };
 $('provSel').onchange=e=>{ if(e.target.value) run(e.target.value,null); };
-$('ampSel').onchange=e=>{ const v=e.target.value; if(v) run('นราธิวาส', AMP_CENTER_NARA[v]); };
+$('ampSel').onchange=e=>{ const v=e.target.value; if(v) run('นราธิวาส', AMP_CENTER_NARA[v], v); };
 </script>
 <script src="js/pwa.js" defer></script>
 <script src="js/ui.js" defer></script>
