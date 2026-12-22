@@ -2547,10 +2547,23 @@ function naraRainFail(on, why){
   if(msg) msg.hidden = !on;
   if(w) w.textContent = on && why ? 'สาเหตุ: ' + String(why).slice(0, 400) : '';   // ข้อความจากกรอบ → textContent เท่านั้น
 }
-/* เรียกจาก loadAll (เปิดหน้า · ปุ่มรีเฟรช · ทุก 30 นาที) · ตั้ง src ซ้ำ = โหลดแอปใหม่ ได้ข้อมูลล่าสุด */
+/* เรียกจาก loadAll (เปิดหน้า · ปุ่มรีเฟรช · ทุก 30 นาที) · ตั้ง src ซ้ำ = โหลดแอปใหม่ ได้ข้อมูลล่าสุด
+   การ์ดนี้อยู่กลางหน้า จึงยังไม่โหลดกรอบจนกว่าการ์ดจะเลื่อนเข้าใกล้จอ (ห่างไม่เกิน 600px)
+   ไม่ใช้ loading="lazy" เพราะตัวจับเวลา 35 วิด้านล่างจะนับตั้งแต่ตั้ง src และขึ้นว่า "ไม่ตอบ" ทั้งที่ยังไม่ได้เลื่อนลงไป */
+let naraRainSeen = !('IntersectionObserver' in window);
 function loadNaraRain(){
   const fr = document.getElementById('roFrame');
   if(!fr) return;
+  if(!naraRainSeen){
+    if(!fr._watch){
+      fr._watch = new IntersectionObserver(es=>{
+        if(!es.some(e=>e.isIntersecting)) return;
+        fr._watch.disconnect(); naraRainSeen = true; loadNaraRain();
+      }, {rootMargin:'600px 0px'});
+      fr._watch.observe(fr.closest('section, .card') || fr);
+    }
+    return;
+  }
   naraRainFail(false);
   clearTimeout(naraRainTimer);
   naraRainTimer = setTimeout(() => naraRainFail(true, 'กรอบไม่ตอบใน 35 วิ (naramet-proxy ไม่ตอบ หรือหน้าต้นทางโหลดไม่ขึ้น)'), 35000);
@@ -2851,9 +2864,9 @@ document.addEventListener('visibilitychange', ()=>{
   if(Date.now() - wlLast >= WL_RETRY_MS) pollWater();
 });
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="js/supabase-client.js?v=3"></script>
-<script src="js/auth-ui.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="js/supabase-client.js?v=3" defer></script>
+<script src="js/auth-ui.js?v=3" defer></script>
 <script src="js/views.js?v=4" defer></script>
 <script src="js/visits-widget.js?v=3" defer></script>
 <script src="js/pwa.js" defer></script>
