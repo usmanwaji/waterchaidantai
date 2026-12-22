@@ -980,7 +980,12 @@ const HYD_RIVER = {'X.199':'แม่น้ำสายบุรี', 'X.184':'�
 const HYD_RECHECK_MS = 45*1000;
 let hydRecheck = null;
 const renderHyd = () => { renderWaterta(); renderStations(); renderDirMain(); rerenderHero(); };
+/* ชุดจาก home-proxy บางรอบมี stations แต่ไม่มีค่าระดับน้ำของจังหวัดนี้เลย (แคชใน Worker เก็บได้ถึง 6 ชม.)
+   เดิมรับชุดนั้นมาใช้ตรง ๆ การ์ด X.199 / X.73 / X.119A จึงขึ้น "ยังไม่มีค่าล่าสุด" ทั้งที่หน้าแผนที่ดึง hyd-proxy ตรงแล้วได้ค่า
+   → ชุดไหนไม่มีค่าของจังหวัด ไม่ใช้ แล้วดึงตรงจาก hyd-proxy แบบหน้าแผนที่ */
+const hydHasProv = j => (j?.stations||[]).some(d => d.province===prov && d.level!=null);
 async function loadHyd(pre, recheck){
+  if(pre && !hydHasProv(pre)) pre = null;
   // ไม่ลองซ้ำ: ช้าเพราะ Worker กำลังดึง hyd-app อยู่แล้ว ลองซ้ำมีแต่รอนานขึ้น · ล้มเหลวคงชุดเดิม
   const meta = {};
   const j = pre || await fetchJSON(`${HYD_LIVE}/stations.json?t=${Math.floor(Date.now()/600000)}${recheck ? '&r='+Date.now() : ''}`, 30000, 1, meta);
