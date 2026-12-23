@@ -202,6 +202,27 @@ footer a{color:var(--orange-warm);text-decoration:none}
 .dirMain .tr{font-size:12.5px;font-weight:700;margin-top:3px}
 .dirMain .tr.up{color:var(--st-warn)} .dirMain .tr.dn{color:var(--st-normal)} .dirMain .tr.fl{color:var(--ink-2)}
 .dirMain .q{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
+/* แถบน้ำทะเลหนุน (js/tide.js) */
+.tide-top{display:flex;gap:var(--s3);flex-wrap:wrap}
+.tide-big{flex:1;min-width:140px;display:flex;flex-direction:column;gap:1px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--data-wash)}
+.tide-big.lo{background:var(--card-2)}
+.tide-big .k{font-size:12px;color:var(--ink-2);font-weight:700}
+.tide-big b{font-size:24px;line-height:1.15;color:var(--data-deep)}
+.tide-big.lo b{color:var(--ink-2)}
+.tide-big .v{font-size:12.5px;color:var(--ink-2)}
+.tide-big .w{font-size:12px;color:var(--ink-3)}
+.tide-svg{display:block;width:100%;max-width:640px;height:auto;margin:10px auto 4px}
+.tide-svg .ar{fill:var(--data-wash)} .tide-svg .ln{fill:none;stroke:var(--data);stroke-width:2}
+.tide-svg circle.max{fill:var(--data-deep)} .tide-svg circle.min{fill:var(--ink-3)}
+.tide-svg .now{stroke:var(--st-danger);stroke-width:1.5;stroke-dasharray:3 3}
+.tide-svg text{font-size:9px;fill:var(--ink-3)} .tide-svg text.lb{font-size:9.5px;font-weight:700;fill:var(--ink-2)}
+.tide-flag{border-left:4px solid var(--lv);background:color-mix(in srgb, var(--lv) 9%, #fff);padding:8px 10px;border-radius:6px;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.tide-flag b{color:var(--lv)} .tide-flag span{font-size:12px;color:var(--ink-2)}
+.tide-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tide-chip{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line-mid);color:var(--ink-2)}
+.tide-chip.ok{border-color:var(--st-normal);color:var(--st-normal)} .tide-chip.bad{border-color:var(--st-danger);color:#fff;background:var(--st-danger)}
+.tide-chip.na{color:var(--ink-3)}
+.tide-empty{font-size:13px;color:var(--ink-3)}
 .dir-live{font-size:14px;color:var(--ink-2);margin-top:var(--s3)}
 .dir-live a{font-weight:700;color:var(--st-danger)}
 .wtaCol{flex:1;min-width:150px;max-width:230px;text-align:center;padding:4px}
@@ -423,6 +444,19 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     </details>
   </div>
 
+  <!-- น้ำทะเลหนุน (js/tide.js): ตารางน้ำ สสน. สถานีปากน้ำบางนรา + สถานะคลื่นพายุซัดฝั่ง
+       เตือนเมื่อช่วงน้ำขึ้นสูงตรงกับน้ำในแม่น้ำถึงเส้นเฝ้าระวัง/ฝนหนัก (เกณฑ์ของเว็บนี้ ไม่ใช่ประกาศทางการ) -->
+  <div class="card full" id="tideCard">
+    <h2><span class="t-desk">น้ำทะเลหนุน · ปากแม่น้ำบางนรา (ตารางน้ำ สสน.)</span><span class="t-mob">น้ำทะเลขึ้นกี่โมง ? (ปากแม่น้ำบางนรา)</span> <span class="where" id="tideWhere">อ.เมืองนราธิวาส · ตากใบ</span></h2>
+    <div id="tideBox"><span class="spin"></span> กำลังโหลดตารางน้ำ…</div>
+    <details class="fold fold-note">
+    <summary>คำอธิบาย</summary>
+    <div class="note">เวลาและระดับน้ำขึ้น-ลงจาก <b>ตารางน้ำของ สสน.</b> (<a href="https://fews2.hii.or.th/" target="_blank" rel="noopener">fews2.hii.or.th</a>) สถานีปากน้ำบางนรา อ.เมืองนราธิวาส ซึ่งเป็นสถานีเดียวของจังหวัด · ตากใบไม่มีสถานีของตัวเอง เวลาน้ำขึ้นที่ปากแม่น้ำโก-ลกอาจต่างจากนี้เล็กน้อย · ต้นทางให้ค่าทุก 4 ชม. กับค่าสูงสุด/ต่ำสุดของวัน กราฟลากเส้นตรงระหว่างจุดเหล่านี้ ไม่ได้คำนวณค่าระหว่างจุดเพิ่ม · ระดับเป็นเมตรเทียบระดับอ้างอิงของสถานี ใช้ดูว่าน้ำขึ้น-ลงเมื่อไร ไม่ใช่ความลึกของน้ำ · ตารางมีครั้งละวันเดียว ช่วงหลังเที่ยงคืนอาจยังเป็นของเมื่อวาน (การ์ดจะบอกวันที่)<br>
+    <b>คลื่นพายุซัดฝั่ง</b>: สถานะปกติ/เตือน ของสถานีชายฝั่งนราธิวาสจากระบบคาดการณ์คลื่นพายุซัดฝั่งของ สสน. (ชุดเดียวกับชั้น "น้ำทะเล" ใน <a href="map.html">หน้าแผนที่</a>)<br>
+    <b>ป้ายเตือน</b> เป็นเกณฑ์ของเว็บนี้ ไม่ใช่ประกาศทางการ: ขึ้นสีเมื่อช่วงน้ำขึ้นสูง (ภายใน 3 ชม. รอบเวลาน้ำขึ้นสูงสุด) ตรงกับระดับน้ำที่ X.73 บ้านตันหยงมัส (ลุ่มน้ำบางนรา) หรือ X.119A สะพานลันตู (ลุ่มน้ำโก-ลก) ถึงเส้นเฝ้าระวัง หรือฝนพยากรณ์วันนี้ของ อ.เมืองนราธิวาส/ตากใบ ตั้งแต่ 35 มม. (เกณฑ์ฝนตกหนักของกรมอุตุฯ) · ถ้า สสน. เตือนคลื่นพายุซัดฝั่งพร้อมน้ำมาก ขึ้นสีแดง</div>
+    </details>
+  </div>
+
   <!-- ฝนสะสมวันนี้ · เมื่อวาน: หน้า naramet.semet.uk/rainfall ฝังผ่าน naramet-proxy.worker.js (loadNaraRain · ไม่ได้ประมวลผลข้อมูลเอง) -->
   <div class="card" id="radarCard">
     <h2><span class="t-desk">เรดาร์ฝนนราธิวาส (กรมอุตุฯ)</span><span class="t-mob">ตอนนี้ฝนตกที่ไหน ? (เรดาร์ กรมอุตุฯ)</span> <span class="where" id="radarUpdated"></span></h2>
@@ -638,6 +672,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
 </footer>
 
 <script src="js/criteria.js?v=2"></script>
+<script src="js/tide.js?v=1"></script>
 <script>
 'use strict';
 const FC = window.FloodCriteria;
@@ -761,6 +796,7 @@ async function loadAll(recheck){
   loadingAll = true;
   clearTimeout(retryTimer);
   loadNaraRain();   // ไม่รอ · การ์ดฝนสะสม (naramet) โหลดเองในกรอบ
+  loadTide();       // ไม่รอ · แถบน้ำทะเลหนุน (โหลดใหม่ชั่วโมงละครั้ง)
   let res = [], h = {}, hyd = Promise.resolve();
   try{
     document.getElementById('updated').innerHTML = '<span class="spin"></span>';
@@ -981,7 +1017,7 @@ const HYD_RIVER = {'X.199':'แม่น้ำสายบุรี', 'X.184':'�
    รอบดึงซ้ำต่อท้าย &r= ให้ URL ต่างจากเดิม ไม่งั้นเบราว์เซอร์ตอบจากแคชของตัวเอง (Worker ตั้ง max-age=120) */
 const HYD_RECHECK_MS = 45*1000;
 let hydRecheck = null;
-const renderHyd = () => { renderWaterta(); renderStations(); renderDirMain(); rerenderHero(); };
+const renderHyd = () => { renderWaterta(); renderStations(); renderDirMain(); renderTide(); rerenderHero(); };
 /* ชุดจาก home-proxy บางรอบมี stations แต่ไม่มีค่าระดับน้ำของจังหวัดนี้เลย (แคชใน Worker เก็บได้ถึง 6 ชม.)
    เดิมรับชุดนั้นมาใช้ตรง ๆ การ์ด X.199 / X.73 / X.119A จึงขึ้น "ยังไม่มีค่าล่าสุด" ทั้งที่หน้าแผนที่ดึง hyd-proxy ตรงแล้วได้ค่า
    → ชุดไหนไม่มีค่าของจังหวัด ไม่ใช้ แล้วดึงตรงจาก hyd-proxy แบบหน้าแผนที่ */
@@ -1346,6 +1382,37 @@ function renderWaterta(){
   cols = cols.map(s=> s.src==='ddpm' && s.warn==null && ddpmThr[s.code]!=null && (s.bank==null || ddpmThr[s.code] < s.bank) ? {...s, warn:ddpmThr[s.code]} : s);
   row.innerHTML = msg ? `<div class="wtaEmpty">${msg}</div>` : cols.map(wtaCol).join('');
 }
+/* ---------- แถบน้ำทะเลหนุน (js/tide.js) ----------
+   ตารางน้ำ สสน. เปลี่ยนวันละครั้ง → โหลดใหม่เมื่อเกิน TIDE_TTL_MS · วาดใหม่ทุกครั้งที่ระดับน้ำ/พยากรณ์ฝนเปลี่ยน
+   (ใช้ค่าระดับน้ำชุดเดียวกับการ์ดแนวโน้มระดับน้ำ และฝนพยากรณ์ open-meteo รายอำเภอ) */
+const TIDE_TTL_MS = 60*60*1000;
+const TIDE_RAIN_AMPS = ['เมืองนราธิวาส','ตากใบ'];
+let tideData = null, tideAt = 0, tideBusy = false;
+function tideCtx(){
+  const rivers = DIR_MAIN.filter(m=>m.code!=='X.199').map(m=>{   // X.199 สายบุรี ไม่ไหลลงทะเลในนราธิวาส
+    const d = dirMainData(m), fresh = d.cur!=null && d.dt && Date.now() - d.dt <= WTA_STALE_H*3600e3;
+    return {code:m.code, name:m.name, amphoe:m.amphoe, cur:fresh ? d.cur : null, warn:m.warn, bank:m.bank};
+  });
+  const list = ampsOf('นราธิวาส'), met = meteoCache['นราธิวาส'] || [];
+  const rain = TIDE_RAIN_AMPS.map(a=>{
+    const v = met[list.findIndex(x=>x[1]===a)]?.daily?.precipitation_sum?.[0];
+    return {amphoe:a, mm:v==null ? null : +v};
+  });
+  return {rivers, rain};
+}
+function renderTide(){
+  const el = document.getElementById('tideBox');
+  if(!el || !tideData || !window.Tide) return;
+  try{ el.innerHTML = Tide.render(tideData.row, tideData.surge, tideCtx()); }catch(e){ console.error('tide', e); }
+}
+async function loadTide(){
+  if(tideBusy || !window.Tide || (tideData?.row && Date.now() - tideAt < TIDE_TTL_MS)) return;
+  tideBusy = true;
+  try{ tideData = await Tide.load(); tideAt = Date.now(); }
+  catch(e){ tideData = tideData || {row:null, surge:null}; }
+  finally{ tideBusy = false; }
+  renderTide();
+}
 function renderAll(){
   const list = ampsOf(prov);
   const sel = amp ? list.find(a=>a[1]===amp) : mainAmp(prov);
@@ -1358,7 +1425,7 @@ function renderAll(){
   });
   heroReady = true;
   try{ renderHero(met, sel); }catch(e){ console.error('hero', e); }
-  renderAmpChips(); renderHour(met); renderRain7(met, sel); renderStations(); renderAmphoes(list); renderRadarBar(); renderWaterta(); renderDirMain();
+  renderAmpChips(); renderHour(met); renderRain7(met, sel); renderStations(); renderAmphoes(list); renderRadarBar(); renderWaterta(); renderDirMain(); renderTide();
 }
 function renderHour(met){
   const now = document.getElementById('nowBox'), row = document.getElementById('hourRow');
