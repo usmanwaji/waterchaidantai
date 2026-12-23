@@ -132,7 +132,7 @@ function render(row, surge, ctx = {}){
       <div class="tide-big lo"><span class="k">น้ำลงต่ำสุด</span><b>${row.minH!=null?fmtT(row.minH)+' น.':'–'}</b><span class="v">${fmtM(row.min)} ม.</span><span class="w">ช่วงน้ำลง</span></div>
     </div>
     ${svgCurve(row, a.today ? now.h : null)}
-    <div class="tide-flag" style="--lv:${LV[a.lv]}"><b>${esc(a.head)}</b>${a.why.length?`<span>${esc(a.why.join(' · '))}</span>`:''}</div>
+    ${a.lv==='normal' ? '' : `<div class="tide-flag" style="--lv:${LV[a.lv]}"><b>${esc(a.head)}</b>${a.why.length?`<span>${esc(a.why.join(' · '))}</span>`:''}</div>`}
     <div class="tide-chips">${surgeTxt}</div>`;
 }
 
