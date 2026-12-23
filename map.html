@@ -157,6 +157,9 @@ header{background:var(--shell);backdrop-filter:blur(12px) saturate(1.2);-webkit-
 .mk-cctv{border-radius:6px;font-size:11px}
 .mk-tele{border-radius:3px 3px 8px 8px}
 .mk-ews{border-radius:3px;transform:rotate(45deg)}
+/* สถานีฝั่งมาเลเซีย (JPS) ลุ่มน้ำโก-ลก: สี่เหลี่ยมมุมมน + ค่าฝนสะสมวันนี้ใต้หมุด */
+.mk-jps{border-radius:2px}
+.mk-jps-wrap{position:relative}
 .mk-risk{border-radius:50% 0 50% 50%;transform:rotate(45deg)}
 .mk-risk span{transform:rotate(-45deg)}
 .blink{animation:blink 1s ease-in-out infinite}
@@ -333,6 +336,7 @@ footer a:hover{text-decoration:underline}
         <label><input type="checkbox" id="lyMuni"> <span id="tMuni">CCTV เทศบาล</span></label>
         <label><input type="checkbox" id="lyTele"> <span id="tTele">โทรมาตร ชป.</span></label>
         <label><input type="checkbox" id="lyEws"> <span id="tEws">◆ เตือนภัย ทน.</span></label>
+        <label><input type="checkbox" id="lyJps"> <span id="tJps">■ ฝั่งมาเลเซีย (ลุ่มโก-ลก)</span></label>
         <label><input type="checkbox" id="lyRisk"> <span id="tRisk">จุดเสี่ยงฉับพลัน</span></label>
         <label><input type="checkbox" id="lyZone" checked> <span id="tZone">โซนลุ่มน้ำรายอำเภอ</span></label>
         <label><input type="checkbox" id="lyRadar"> <span id="tRadar">เรดาร์ฝน</span></label>
@@ -404,11 +408,12 @@ footer a:hover{text-decoration:underline}
   <a href="https://tiwrm.hii.or.th/thaiwater_l5/public/sealevel" target="_blank">ระดับน้ำชายฝั่ง</a>
   <a href="https://www.dwr.go.th/situation.php?category_id=49" target="_blank">กรมทรัพยากรน้ำ</a>
   <a href="https://telemetry.dwr.go.th/" target="_blank">โทรมาตร ทน.</a>
+  <a href="https://publicinfobanjir.water.gov.my/aras-air/data-paras-air/?state=KEL&lang=en" target="_blank" rel="noopener">JPS มาเลเซีย</a>
   <span id="fNote" style="margin-left:auto">อยู่ระหว่างการทดลองปรับปรุง หากมีข้อเสนอ/แก้ไข ติดต่อผู้พัฒนา <a href="mailto:naraflood@gmail.com">naraflood@gmail.com</a></span>
 </footer>
 
 <script src="js/rivers.js?v=5"></script>
-<script src="map.js?v=47"></script>
+<script src="map.js?v=48"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script src="js/supabase-client.js?v=3" defer></script>
 <script src="js/auth-ui.js?v=3" defer></script>

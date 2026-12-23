@@ -36,6 +36,13 @@ th:{
   lyEws:'◆ เตือนภัย ทน.', ewsSrc:'กรมทรัพยากรน้ำ (ระบบเตือนภัยล่วงหน้า)', ewsLv:'ระดับน้ำ (ม.)', ewsAvg:'เฉลี่ยวันนี้ (ม.)', ewsDiff:'เทียบค่าเฉลี่ย', ewsRain15:'ฝน 15 นาที (มม.)', ewsRain12:'ฝนสะสม 12 ชม. (มม.)',
   ewsSt0:'ปกติ', ewsSt1:'เฝ้าระวัง', ewsSt2:'เตรียมพร้อม', ewsSt3:'วิกฤติ', ewsBy:'เตือนจาก', ewsVill:'หมู่บ้านในพื้นที่เตือนภัย', ewsOld:'ค่าเก่า', ewsView:'เปิดระบบเตือนภัย ทน. ↗',
   ewsNote:'ระดับน้ำวัดจากศูนย์เสาวัดของสถานี (ไม่ใช่ ม.รทก.) · ระบบนี้ไม่มีระดับตลิ่ง สีหมุดตามสถานะเตือนภัยของ ทน.',
+  lyJps:'■ ฝั่งมาเลเซีย (ลุ่มโก-ลก)', jpsSrc:'กรมชลประทานและการระบายน้ำมาเลเซีย (JPS) · รัฐกลันตัน', jpsLv:'ระดับน้ำ (ม. ตามหมุดของ JPS)',
+  jpsNormal:'ระดับปกติ (Normal)', jpsAlert:'เฝ้าระวัง (Waspada)', jpsWarning:'เตือนภัย (Amaran)', jpsDanger:'อันตราย (Bahaya)', jpsToDanger:'ต่ำกว่าระดับอันตราย',
+  jpsSt_Normal:'ปกติ', jpsSt_Alert:'เฝ้าระวัง', jpsSt_Warning:'เตือนภัย', jpsSt_Danger:'อันตราย',
+  jpsRain:'ฝนสะสมวันนี้ (มม.)', jpsRainNote:'นับตั้งแต่ 00:00 น. เวลามาเลเซีย (23:00 น. เวลาไทยของเมื่อวาน)', jpsRainAt:'เวลาวัดฝน',
+  jpsRainOnly:'สถานีวัดฝน', jpsNoRain:'ไม่มีค่าฝนล่าสุด', jpsOld:'ค่าเก่ากว่า 3 ชม.', jpsView:'เปิด Public Infobanjir (JPS) ↗',
+  jpsNote:'ระดับน้ำวัดเทียบหมุดของ JPS ไม่ใช่ ม.รทก. ไทย จึงเทียบตัวเลขกับสถานีฝั่งไทยตรง ๆ ไม่ได้ ดูสถานะเทียบเกณฑ์ของสถานีเอง',
+  jpsGraph:'ระดับน้ำ 3 วันย้อนหลัง (เส้นประ = ระดับเฝ้าระวัง · อันตราย)', legJps:'■ ฝั่งมาเลเซีย (JPS) ตามเกณฑ์ของสถานี',
   teleSrc:'กรมชลประทาน', teleProj:'โครงการชลประทาน', teleView:'เปิดระบบโทรมาตร ชป. ↗',
   extDdpm:'CCTV ปภ. ↗', extTelerid:'▲ โทรมาตร ชป. ↗',
   lyDdpm:'CCTV ปภ.', lyMuni:'CCTV เทศบาล', ddpmSrc:'ระบบเฝ้าระวังภัยพิบัติ ปภ.', ddpmCoord:'พิกัด (ละติจูด, ลองจิจูด)',
@@ -73,7 +80,7 @@ th:{
   cctvView:'เปิดดูภาพสด ↗', cctvNote:'กล้องเพิ่มเติม:', cctvDdpm:'CCTV ปภ.', cctvRid:'โทรมาตร ชป.',
   riskTitle:'จุดเสี่ยงน้ำท่วมฉับพลัน 24 ชม.', riskRain:'ฝนสะสม (มม.)', riskSrc:'ที่มา: สสน. (HII)',
   bannerFF:'<b>เฝ้าระวังน้ำท่วมฉับพลัน 24 ชม. ข้างหน้า:</b>', andMore:'และอื่น ๆ',
-  legBtn:'สัญลักษณ์', legWL:'ระดับน้ำ (% ความจุลำน้ำ)', legRain:'💧 ฝนสะสม 24 ชม. (มม.) · สสน.', legOther:'เขื่อน · 🌊 น้ำทะเล · 📷 CCTV · ▲ โทรมาตร · ◆ เตือนภัย ทน. · ⚠ จุดเสี่ยง',
+  legBtn:'สัญลักษณ์', legWL:'ระดับน้ำ (% ความจุลำน้ำ)', legRain:'💧 ฝนสะสม 24 ชม. (มม.) · สสน.', legOther:'เขื่อน · 🌊 น้ำทะเล · 📷 CCTV · ▲ โทรมาตร · ◆ เตือนภัย ทน. · ■ มาเลเซีย · ⚠ จุดเสี่ยง',
   legR1:'เล็กน้อย ≤10 มม.', legR2:'ปานกลาง 10-35 มม.', legR3:'หนัก 35-90 มม.', legR4:'หนักมาก >90 มม.',
   rainStnCount:'สถานีวัดฝน', rainFull:'ดูข้อมูลฝนเต็มที่ thaiwater.net ↗',
   src:'แหล่งข้อมูล:', note:'อยู่ระหว่างการทดลองปรับปรุง หากมีข้อเสนอ/แก้ไข ติดต่อผู้พัฒนา <a href="mailto:naraflood@gmail.com">naraflood@gmail.com</a>',
@@ -83,7 +90,7 @@ th:{
   helpBody:`
   <h4>สัญลักษณ์บนแผนที่</h4>
   ⚫ วงกลม = สถานีวัดระดับน้ำ สีตาม % ความจุลำน้ำ (เขียว ปกติ · เหลือง/น้ำตาล น้ำน้อย · น้ำเงิน น้ำมาก · <b style="color:#ea580c">ส้ม = ใกล้ล้นตลิ่ง (ถึง 90%)</b> · <b style="color:var(--st-danger)">แดงกะพริบ = ล้นตลิ่ง</b>)<br>
-  💧 หยดน้ำ = สถานีวัดฝน สสน. ฝนสะสม 24 ชม. (ปิดไว้ก่อน ติ๊ก "ฝน 24 ชม." เพื่อแสดง) ·🔻 เขื่อน/อ่างเก็บน้ำ · 🌊 น้ำทะเลชายฝั่ง · 📷 กล้อง CCTV · ▲ สถานีโทรมาตรกรมชลฯ · ⚠ จุดเสี่ยงน้ำท่วมฉับพลัน (จากโมเดล สสน.)
+  💧 หยดน้ำ = สถานีวัดฝน สสน. ฝนสะสม 24 ชม. (ปิดไว้ก่อน ติ๊ก "ฝน 24 ชม." เพื่อแสดง) ·🔻 เขื่อน/อ่างเก็บน้ำ · 🌊 น้ำทะเลชายฝั่ง · 📷 กล้อง CCTV · ▲ สถานีโทรมาตรกรมชลฯ · ■ สถานีฝั่งมาเลเซียในลุ่มน้ำโก-ลก (JPS กลันตัน สีตามเกณฑ์ของสถานี · 💧 = ฝนสะสมวันนี้) · ⚠ จุดเสี่ยงน้ำท่วมฉับพลัน (จากโมเดล สสน.)
   <h4>การใช้งาน</h4>
   • คลิกจุดใดก็ได้เพื่อดูรายละเอียด + กราฟระดับน้ำ 3 วันย้อนหลัง (เส้นประแดง = ระดับตลิ่ง)<br>
   • ปุ่มจังหวัดด้านซ้าย = ซูมและกรองรายจังหวัด · ช่องค้นหา = หาสถานี/แม่น้ำ/อำเภอ<br>
@@ -95,7 +102,7 @@ th:{
   • ⏱ ป้ายเหลืองในรายการ = สถานีส่งข้อมูลเก่ากว่า 24 ชม. ใช้วิจารณญาณก่อนอ้างอิง<br>
   • ข้อมูลรีเฟรชอัตโนมัติทุก 10 นาที หรือกดปุ่มรีเฟรชมุมขวาบน
   <h4>แหล่งข้อมูล</h4>
-  รวบรวมจาก API สาธารณะ: สสน. (thaiwater.net) · กรมชลประทาน · HII · ลิงก์ CCTV ปภ. และโทรมาตรกรมชลฯ ในหมุดกล้อง`
+  รวบรวมจาก API สาธารณะ: สสน. (thaiwater.net) · กรมชลประทาน · HII · JPS มาเลเซีย (Public Infobanjir) · ลิงก์ CCTV ปภ. และโทรมาตรกรมชลฯ ในหมุดกล้อง`
 }};
 const t = k => STR.th[k] ?? k;
 const tProv = p => STR.th.prov[p] || p;
@@ -229,10 +236,12 @@ const gWL=L.layerGroup().addTo(map), gRain=L.layerGroup(),
       gDam=L.layerGroup().addTo(map), gSea=L.layerGroup().addTo(map),
       gCctv=L.layerGroup().addTo(map), gDdpm=L.layerGroup().addTo(map), gTele=L.layerGroup().addTo(map),
       gEws=L.layerGroup().addTo(map),
+      gJps=L.layerGroup().addTo(map),   // JPS มาเลเซีย ลุ่มน้ำโก-ลก (ระดับน้ำ + ฝนสะสม)
       gRisk=L.layerGroup().addTo(map), gBnd=L.layerGroup().addTo(map),
       gMuni=L.layerGroup().addTo(map);   // CCTV เทศบาล (เทศบาลอนุญาตให้เผยแพร่แล้ว 2026-11-23)
 gRain.on('add remove', () => buildLegend());
-[['lyWL',gWL],['lyRain',gRain],['lyDam',gDam],['lySea',gSea],['lyCctv',gCctv],['lyDdpm',gDdpm],['lyMuni',gMuni],['lyTele',gTele],['lyEws',gEws],['lyRisk',gRisk]].forEach(([id,g])=>{
+gJps.on('add remove', () => buildLegend());
+[['lyWL',gWL],['lyRain',gRain],['lyDam',gDam],['lySea',gSea],['lyCctv',gCctv],['lyDdpm',gDdpm],['lyMuni',gMuni],['lyTele',gTele],['lyEws',gEws],['lyJps',gJps],['lyRisk',gRisk]].forEach(([id,g])=>{
   const cb = document.getElementById(id);
   cb.checked = map.hasLayer(g);                       // สถานะติ๊กตรงกับแผนที่เสมอ
   cb.onchange = e => e.target.checked ? map.addLayer(g) : map.removeLayer(g);
@@ -855,6 +864,7 @@ function buildLegend(){
       <h4>${t('legWL')}</h4>
       ${['overflow','near','high'].map(k=>`<div class="lg"><span class="sw" style="background:${WL_CLASSES[k].color}"></span>${wlLabel(k)} <span style="color:var(--ink-3);font-size:.9em">${WL_RANGE[k]}</span></div>`).join('')}
       ${map.hasLayer(gRain) ? rainLegendHTML() : ''}
+      ${map.hasLayer(gJps) ? jpsLegendHTML() : ''}
       ${zoneLegendHTML()}
       ${onwrLegendHTML()}
       <h4>${t('legOther')}</h4></div>
@@ -901,7 +911,7 @@ async function loadAll(){
     const btn = document.getElementById('btnRefresh');
     btn.classList.add('loading'); btn.disabled = true;
     document.getElementById('updated').textContent = t('loading');
-    const results = await Promise.allSettled([loadWaterLevel(), loadDwr(), loadRain(), loadDam(), loadSea(), loadCctv(), loadDdpm(), loadViCam(), loadTelerid(), loadFlashFlood(), loadOnwrActive(), loadHyd(), loadEws()]);
+    const results = await Promise.allSettled([loadWaterLevel(), loadDwr(), loadRain(), loadDam(), loadSea(), loadCctv(), loadDdpm(), loadViCam(), loadTelerid(), loadFlashFlood(), loadOnwrActive(), loadHyd(), loadEws(), loadJps()]);
     renderHyd();   // thaiwater โหลดเสร็จทีหลังก็ตัดสถานีที่ซ้ำออก
     const fails = results.filter(r=>r.status==='rejected').length;
     const now = new Date().toLocaleString(locale(),{dateStyle:'medium', timeStyle:'short'});
@@ -1866,6 +1876,102 @@ function ewsPopup(d, old){
   <a class="pp-link" href="https://ews1.dwr.go.th/ews/" target="_blank" rel="noopener">${t('ewsView')}</a>`;
 }
 
+/* ---------- 6.57) ฝั่งมาเลเซีย: ระดับน้ำ + ฝนสะสม ลุ่มน้ำโก-ลก (JPS · Public Infobanjir) ----------
+   แม่น้ำโก-ลกเป็นแม่น้ำชายแดน ต้นน้ำและลำน้ำสาขาฝั่งซ้ายอยู่ในรัฐกลันตัน (Sg. Lanas แอร์ลานัส · Kg. Jenob · เขื่อน Bukit Kwong)
+   น้ำจากฝั่งมาเลเซียมาถึงบูเก๊ะตา/สุไหงโก-ลกก่อนสถานีฝั่งไทยจะขึ้น → แสดงคู่กับสถานีฝั่งไทยเพื่อดูน้ำที่กำลังมา
+   ข้อมูลผ่าน Worker jps-proxy (Infobanjir ไม่เปิด CORS · Worker ย่อทั้งประเทศ ~1.7 MB เหลือเฉพาะลุ่มโก-ลก ~5 KB)
+   ระดับน้ำของ JPS วัดเทียบหมุดของมาเลเซีย ไม่ใช่ ม.รทก. → สีหมุดตามเกณฑ์ 4 ระดับของสถานีเอง ไม่ใช้ % ความจุลำน้ำแบบฝั่งไทย
+   ไม่นับรวมในแถบสรุป/รายการสถานีจังหวัดนราธิวาส (เป็นสถานีนอกประเทศ) */
+const JPS_PROXY = (()=>{ let o=null; try{ o = localStorage.getItem('jps_proxy'); }catch(e){} return o || 'https://jps-proxy.newusmanwaji.workers.dev'; })();
+const JPS_ORIGIN = 'https://publicinfobanjir.water.gov.my';
+const JPS_ST = {Normal:{c:'var(--st-normal)', o:0}, Alert:{c:'#eab308', o:1}, Warning:{c:'#ea580c', o:2}, Danger:{c:'var(--st-danger)', o:3}};
+const JPS_OLD_MS = 3*3600e3;   // สถานีส่งทุก 15 นาที · เกิน 3 ชม. ถือว่าหยุดส่ง → หมุดเทา
+const jpsOld = iso => !iso || (Date.now() - new Date(iso)) > JPS_OLD_MS;
+const jpsTime = iso => iso ? new Date(iso).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Bangkok'}) : '';
+/* สถานะตามเกณฑ์ของสถานี: ใช้ค่าเกณฑ์จากตาราง JPS ถ้ามีครบ ไม่งั้นใช้สถานะที่ JPS คำนวณให้ */
+function jpsStatus(d){
+  if(d.level==null) return null;
+  if(d.danger!=null && d.level>=d.danger) return 'Danger';
+  if(d.warning!=null && d.level>=d.warning) return 'Warning';
+  if(d.alert!=null && d.level>=d.alert) return 'Alert';
+  if(d.alert!=null) return 'Normal';
+  return JPS_ST[d.status] ? d.status : null;
+}
+function jpsLegendHTML(){
+  return `<h4>${t('legJps')}</h4>` + ['Normal','Alert','Warning','Danger']
+    .map(k=>`<div class="lg"><span class="sw sq" style="background:${JPS_ST[k].c}"></span>${t('jpsSt_'+k)}</div>`).join('');
+}
+const jpsTrend = s => s==='Rising' ? ` <span style="color:var(--st-danger)">${t('up')}</span>`
+  : s==='Receding' ? ` <span style="color:var(--st-normal)">${t('down')}</span>`
+  : s==='No Change' ? ` <span style="color:var(--ink-3)">${t('steady')}</span>` : '';
+let jpsData = null;
+async function loadJps(){
+  const j = await fetchJSON(`${JPS_PROXY}/stations.json?t=${Math.floor(Date.now()/600000)}`, 30000);
+  if(!Array.isArray(j?.stations)) throw new Error('no jps data');
+  jpsData = j;
+  gJps.clearLayers();
+  j.stations.forEach(d => {
+    if(d.lat==null || d.lon==null) return;
+    if(d.level!=null){
+      const old = jpsOld(d.at), st = old ? null : jpsStatus(d);
+      const color = st ? JPS_ST[st].c : 'var(--ink-3)';
+      const rain = d.rainToday!=null && !jpsOld(d.rainAt) ? d.rainToday : null;
+      const icon = L.divIcon({className:'', iconSize:[18,18], iconAnchor:[9,9], popupAnchor:[0,-8],
+        html:`<div class="mk-jps-wrap"><div class="mk mk-jps ${st==='Danger'?'blink':''}" style="width:18px;height:18px;background:${color}"></div>${rain!=null&&rain>0?`<span class="drop-val">💧${fmt(rain,1)}</span>`:''}</div>`});
+      L.marker([d.lat,d.lon], {icon, zIndexOffset: old ? 60 : 95 + (st?JPS_ST[st].o:0)*10,
+        title:`${d.name} · ${fmt(d.level)} ม.${st?` · ${t('jpsSt_'+st)}`:''}`})
+        .bindPopup(()=>jpsPopup(d), {maxWidth:320})
+        .on('popupopen', e => jpsGraph(d, e.popup))
+        .addTo(gJps);
+    } else {
+      // สถานีวัดฝนอย่างเดียว: หยดน้ำสีตามเกณฑ์ฝนเดียวกับชั้น "ฝน 24 ชม." · ไม่มีค่า/ค่าเก่า → หยดเทาเล็ก
+      const old = jpsOld(d.rainAt), mm = old ? null : d.rainToday;
+      const B = mm!=null ? rainBand(mm) : null;
+      const color = B ? B.color : 'var(--ink-3)';
+      const size = mm>90 ? 26 : mm>35 ? 22 : 18;
+      L.marker([d.lat,d.lon], {icon: dropIcon(color, B?size:15, mm>90, mm!=null ? fmt(mm,1) : null), zIndexOffset: -140 + Math.round(Math.min(mm||0,100)),
+        title:`${d.name} · ${mm!=null?fmt(mm,1)+' มม.':t('jpsNoRain')}`})
+        .bindPopup(()=>jpsPopup(d), {maxWidth:300})
+        .addTo(gJps);
+    }
+  });
+}
+function jpsPopup(d){
+  const wl = d.level!=null, old = wl ? jpsOld(d.at) : false, st = wl && !old ? jpsStatus(d) : null;
+  const rOld = jpsOld(d.rainAt), rain = !rOld ? d.rainToday : null;
+  const toDanger = wl && d.danger!=null ? d.danger - d.level : null;
+  const gid = 'jpsg-'+String(d.id).replace(/[^A-Za-z0-9_]/g,'');
+  return `
+  <div class="pp-title">${wl?'■':'💧'} ${esc(d.name)}</div>
+  <div class="pp-sub">${esc(d.subBasin||'')}${d.subBasin?' · ':''}${d.district?`เขต ${esc(d.district)} `:''}รัฐกลันตัน มาเลเซีย</div>
+  ${wl ? `<div class="pp-status"><span class="badge" style="background:${st?JPS_ST[st].c:'var(--ink-3)'};${st==='Alert'?'color:#1f2937;':''}font-size:12px;padding:3px 14px">${st?t('jpsSt_'+st):t('wl_nodata')}</span></div>` : ''}
+  <dl class="pp-grid">
+    ${wl?`<dt>${t('jpsLv')}</dt><dd><b style="${old?'color:var(--ink-3)':''}">${fmt(d.level)}</b>${old?` <span style="font-size:10.5px;color:var(--st-watch)">(${t('jpsOld')})</span>`:jpsTrend(d.trend)}</dd>`:''}
+    ${d.normal!=null?`<dt>${t('jpsNormal')}</dt><dd>${fmt(d.normal)}</dd>`:''}
+    ${d.alert!=null?`<dt style="color:#a16207">${t('jpsAlert')}</dt><dd>${fmt(d.alert)}</dd>`:''}
+    ${d.warning!=null?`<dt style="color:#c2410c">${t('jpsWarning')}</dt><dd>${fmt(d.warning)}</dd>`:''}
+    ${d.danger!=null?`<dt style="color:var(--st-danger)">${t('jpsDanger')}</dt><dd>${fmt(d.danger)}</dd>`:''}
+    ${toDanger!=null && !old?`<dt>${toDanger>=0?t('jpsToDanger'):'สูงกว่าระดับอันตราย'}</dt><dd>${fmt(Math.abs(toDanger))} ม.</dd>`:''}
+    ${wl?`<dt>${t('time')}</dt><dd>${esc(jpsTime(d.at))}</dd>`:''}
+    <dt>${t('jpsRain')}</dt><dd><b>${rain!=null?fmt(rain,1):'–'}</b>${rain==null?` <span style="font-size:10.5px;color:var(--ink-3)">${t('jpsNoRain')}</span>`:''}</dd>
+    ${d.rainAt?`<dt>${t('jpsRainAt')}</dt><dd>${esc(jpsTime(d.rainAt))}</dd>`:''}
+  </dl>
+  <div style="font-size:10px;color:var(--ink-3)">${t('jpsRainNote')}${d.rainFrom?` · ฝนจากสถานี ${esc(d.rainFrom)}`:''} · ที่มา: ${t('jpsSrc')}</div>
+  ${wl?`<div id="${gid}" style="font-size:11px;color:var(--ink-3);margin-top:4px">${t('gload')}</div>
+  <div style="font-size:10px;color:var(--ink-3);margin-top:4px">${t('jpsNote')}</div>`:''}
+  <a class="pp-link" href="${wl?`${JPS_ORIGIN}/index.php/wl-graph/?stationid=${encodeURIComponent(d.id)}`:`${JPS_ORIGIN}/hujan/data-hujan/?state=KEL&type=NEGERI&lang=en`}" target="_blank" rel="noopener">${t('jpsView')}</a>`;
+}
+async function jpsGraph(d, popup){
+  const gid = 'jpsg-'+String(d.id).replace(/[^A-Za-z0-9_]/g,'');
+  const el = () => popup.getElement() && popup.getElement().querySelector('#'+gid);
+  try{
+    const g = await fetchJSON(`${JPS_PROXY}/graph.json?id=${encodeURIComponent(d.id)}&t=${Math.floor(Date.now()/900000)}`, 25000);
+    const e = el(); if(!e) return;
+    const html = Array.isArray(g?.v) ? teleWLChart({wl:{v:g.v}, warning:g.alert ?? d.alert, critical:g.danger ?? d.danger, wlLabel:t('jpsGraph')}) : '';
+    e.style.color=''; e.innerHTML = html || t('gnone');
+  }catch(err){ const e = el(); if(e) e.textContent = t('gfail'); }
+}
+
 /* ---------- 6.6) รายละเอียดสถานีโทรมาตร: กราฟระดับน้ำ + น้ำฝน + ภาพตัดลำน้ำ ----------
    ดึงไฟล์ {code}.detail.json (จาก scraper) ตอนเปิด popup แล้ววาดเป็น SVG ในตัว */
 async function renderTeleDetail(el, code){
@@ -2159,7 +2265,7 @@ function applyLang(){
   document.querySelectorAll('.provbtn').forEach(b=>{
     if(b.dataset.prov!=='all') b.textContent = '🏙️ ' + tProv(b.dataset.prov);
   });
-  [['tWL','lyWL'],['tRain','lyRain'],['tDam','lyDam'],['tSea','lySea'],['tCctv','lyCctv'],['tDdpm','lyDdpm'],['tMuni','lyMuni'],['tTele','lyTele'],['tEws','lyEws'],['tRisk','lyRisk'],['tZone','lyZone'],['tRadar','lyRadar']]
+  [['tWL','lyWL'],['tRain','lyRain'],['tDam','lyDam'],['tSea','lySea'],['tCctv','lyCctv'],['tDdpm','lyDdpm'],['tMuni','lyMuni'],['tTele','lyTele'],['tEws','lyEws'],['tJps','lyJps'],['tRisk','lyRisk'],['tZone','lyZone'],['tRadar','lyRadar']]
     .forEach(([sp,key])=>{ const el=document.getElementById(sp); if(el) el.textContent = t(key); });
   renderRadarBar();   // ป้ายเวลา/ปุ่มเล่นในแถบเรดาร์เปลี่ยนภาษาด้วย
   onwrApplyLang();
