@@ -136,9 +136,10 @@ function render(row, surge, ctx = {}){
     <div class="tide-chips">${surgeTxt}</div>`;
 }
 
+/* cache:'no-store' ไม่ให้เบราว์เซอร์ตอบด้วยไฟล์ที่เก็บไว้ (เคยค้างตารางของเมื่อวานหลังเปลี่ยนวัน) */
 async function getText(url, ms = 15000){
   const c = new AbortController(), t = setTimeout(()=>c.abort(), ms);
-  try{ const r = await fetch(url, {signal:c.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.text(); }
+  try{ const r = await fetch(url, {signal:c.signal, cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.text(); }
   finally{ clearTimeout(t); }
 }
 /* โหลดทั้งสองแหล่ง · ตารางน้ำพลาด → row null · storm surge พลาด → surge null (การ์ดยังแสดงตารางน้ำได้) */
