@@ -290,6 +290,8 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
 .hero-sub .hero-note{display:block;margin-top:.5em}
 .hero-sub .hero-note a{color:var(--signal);font-weight:700;text-decoration:underline;text-underline-offset:2px}
 
+/* js/motion.js ซ่อนการ์ดใต้จอไว้รอเลื่อนถึง · ตอนพิมพ์ต้องเห็นทุกใบ */
+@media print{.nfm-wait{opacity:1!important;transform:none!important}}
 </style>
 <link rel="stylesheet" href="shared.css?v=20">
 </head>
@@ -1819,20 +1821,30 @@ function renderHero(met, sel){
   // ---- ภาพแม่น้ำ: สถานีอ้างอิง = ใกล้ผู้ใช้ที่สุด หรือใกล้ศูนย์กลางอำเภอที่เลือก ----
   const rs = nearest && !outside ? nearest : null;
   const p = rs ? Math.max(0, Math.min(115, artPct(rs))) : 45;
-  document.getElementById('hWater').setAttribute('transform', `translate(0,${(255 - p*1.05).toFixed(1)})`);
+  // window.NFM (js/motion.js · GSAP): น้ำค่อย ๆ ขึ้นถึงระดับจริง ตัวเลขนับจากค่าเดิม · ยังไม่โหลด/ลดการเคลื่อนไหว = ตั้งค่าตรง ๆ
+  const NFM = window.NFM;
+  const wY = 255 - p*1.05;
+  if(NFM) NFM.water(document.getElementById('hWater'), wY);
+  else document.getElementById('hWater').setAttribute('transform', `translate(0,${wY.toFixed(1)})`);
   const fb = rs ? fbOf(rs) : null;
-  document.getElementById('heroPct').textContent = fb==null ? '–' : (fb>=0 ? fb.toFixed(2) : '+'+(-fb).toFixed(2)) + ' ม.';
+  const fbFmt = v => (v>=0 ? v.toFixed(2) : '+'+(-v).toFixed(2)) + ' ม.';
+  if(NFM) NFM.num(document.getElementById('heroPct'), fb, fbFmt);
+  else document.getElementById('heroPct').textContent = fb==null ? '–' : fbFmt(fb);
   document.getElementById('heroGaugeK').textContent = fb==null ? 'ระดับน้ำเทียบตลิ่ง' : (fb>=0 ? 'ต่ำกว่าตลิ่ง' : 'สูงกว่าตลิ่ง');
   document.getElementById('heroGaugeSt').textContent = rs ? `${rs.name} · ${fmtKm(rs.km)}` : (locState==='asking' ? 'กำลังหาสถานีใกล้คุณ…' : 'ไม่มีสถานีที่ส่งค่าใกล้ ๆ');
   const hr = new Date().getHours();
   document.getElementById('heroArt').classList.toggle('night', hr>=19 || hr<6);
 
   // ---- การ์ดทิศทางน้ำ (มีเฉพาะ สสน. ที่ส่งค่าก่อนหน้ามาด้วย) ----
-  document.getElementById('dirRise').textContent = withPrev.length ? rise.length : '–';
-  document.getElementById('dirFall').textContent = withPrev.length ? fall.length : '–';
-  document.getElementById('dirFlat').textContent = withPrev.length ? flat : '–';
+  const dirN = [['dirRise', rise.length], ['dirFall', fall.length], ['dirFlat', flat]];
+  for(const [id, n] of dirN){
+    const el = document.getElementById(id);
+    if(NFM) NFM.num(el, withPrev.length ? n : null, v => String(Math.round(v)), {fromZero:true});
+    else el.textContent = withPrev.length ? n : '–';
+  }
   const bar = document.getElementById('dirBar').children;
-  bar[0].style.flexGrow = rise.length; bar[1].style.flexGrow = fall.length; bar[2].style.flexGrow = Math.max(flat,0);
+  const grow = [rise.length, fall.length, Math.max(flat,0)];
+  for(let i=0;i<3;i++) bar[i].style.flexGrow = grow[i];  // ยืดหดด้วย transition ใน shared.css
   [rise.length, fall.length, flat].forEach((v,i)=>{ bar[i].style.display = v>0 ? '' : 'none'; bar[i].textContent = v>0 ? v : ''; });
   const avg = withPrev.length ? withPrev.reduce((a,s)=>a+dd(s),0)/withPrev.length : null;
   document.getElementById('dirWhere').textContent = `${placeName} · เทียบกับค่าราว 1 ชม.ก่อน`;
@@ -2970,5 +2982,9 @@ document.addEventListener('visibilitychange', ()=>{
 <script src="js/tabbar.js?v=13" defer></script>
 <script src="js/install.js?v=2" defer></script>
 <script src="js/announce.js?v=4" defer></script>
+<!-- ภาพเคลื่อนไหว GSAP (ฟรีทั้งชุด https://gsap.com/standard-license) · โหลดหลังสุด ไม่บังการแสดงผล -->
+<script src="js/vendor/gsap.min.js?v=3.15.1" defer></script>
+<script src="js/vendor/ScrollTrigger.min.js?v=3.15.1" defer></script>
+<script src="js/motion.js?v=1" defer></script>
 </body>
 </html>
