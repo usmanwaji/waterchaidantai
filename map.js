@@ -510,7 +510,7 @@ function onwrAccumStyle(feat){
   const k = onwrClass(rec.max_mm, st.accum.breaks_mm);
   if(k===0) return ONWR_UNFILLED;
   const col = onwrRGB(st.accum.breaks_rgb[k]);
-  return {color:col, weight:.9, opacity:.8, fillColor:col, fillOpacity:.45};   // พาเลตต์ สทนช. ออกแบบบนแผนที่มืด · ลดความทึบบนแผนที่สว่าง
+  return {color:col, weight:.9, opacity:.8, fillColor:col, fillOpacity:.62};   // พาเลตต์ สทนช. ออกแบบบนแผนที่มืด · ลดความทึบบนแผนที่สว่าง
 }
 /* full=false → tooltip สั้น (hover) · full=true → popup (คลิก) มีความแรงสูงสุด/เวลาเริ่มตก/คำเตือนความครอบคลุม */
 function onwrAccumInfo(feat, full){
@@ -590,6 +590,8 @@ async function onwrSetAccum(on){
     if(ONWR.accumLayer){ map.removeLayer(ONWR.accumLayer); ONWR.accumLayer=null; }
     onwrMsg('');                                             // ล้างข้อความค้าง (รวมกรณีโหลดไม่สำเร็จ) เมื่อปิดชั้น
   }
+  // พื้นสีโซนลุ่มน้ำปนกับสีฝนจนอ่านค่าไม่ได้ → ซ่อนพื้นโซนระหว่างเปิดชั้นนี้ (ปุ่มโซนลุ่มน้ำยังอยู่สถานะเดิม)
+  map.getPane('zones').style.display = ONWR.accumLayer ? 'none' : '';
   buildLegend();
 }
 function onwrSetLevel(level){

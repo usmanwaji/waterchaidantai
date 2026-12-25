@@ -46,7 +46,7 @@ header h1 small{display:block;font-size:11px;font-weight:400;opacity:.85}
 
 /* ===== Layout ===== */
 #wrap{flex:1;display:flex;min-height:0;position:relative}
-#sidebar{width:340px;background:var(--panel);display:flex;flex-direction:column;border-right:2px solid var(--peach);z-index:1100}
+#sidebar{overflow-y:auto;overscroll-behavior:contain;width:340px;background:var(--panel);display:flex;flex-direction:column;border-right:2px solid var(--peach);z-index:1100}
 #sidebar.hidden{display:none}
 #btnCollapse{position:absolute;left:340px;top:50%;transform:translateY(-50%);z-index:1120;width:22px;height:56px;border:none;border-radius:0 10px 10px 0;background:var(--navy);color:#fff;cursor:pointer;font-size:13px;box-shadow:2px 0 6px rgba(0,0,0,.25);transition:left .2s}
 #btnCollapse.closed{left:0}
@@ -102,7 +102,7 @@ header h1 small{display:block;font-size:11px;font-weight:400;opacity:.85}
 .seg button{border:none;background:transparent;color:var(--ink-2);font-family:inherit;font-size:10.5px;font-weight:600;padding:2px 7px;cursor:pointer;line-height:1.3}
 .seg button.active{background:var(--navy);color:#fff}
 #onwrMsg:empty{display:none}
-#onwrMsg{margin-top:5px}
+#onwrMsg{margin-top:5px;font-size:12px;line-height:1.5}
 .leaflet-tooltip.onwrlbl{background:rgba(255,255,255,.92);border:1px solid var(--outline-strong);border-radius:6px;padding:2px 6px;font-size:11px;font-weight:700;color:var(--ink);box-shadow:none}
 .leaflet-tooltip.onwrlbl::before{display:none}
 .legend .ramp{display:flex;height:10px;border-radius:3px;overflow:hidden;border:1px solid rgba(0,0,0,.15);margin-top:2px}
@@ -116,7 +116,7 @@ header h1 small{display:block;font-size:11px;font-weight:400;opacity:.85}
 .extbtn:hover{background:var(--st-warn-wash)}
 
 /* ===== Station list ===== */
-#list{flex:1;overflow-y:auto;padding:6px 10px}
+#list{flex:1 0 auto;padding:6px 10px}
 .item{border:1px solid var(--line);border-left-width:5px;border-radius:8px;padding:7px 10px;margin-bottom:6px;cursor:pointer;background:#fff}
 .item:hover{background:var(--card)}
 .item .nm{font-weight:600;font-size:13px;line-height:1.25}
