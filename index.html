@@ -675,6 +675,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
 </footer>
 
 <script src="js/criteria.js?v=3"></script>
+<script src="js/thaiwater.js?v=1"></script>
 <script src="js/tide.js?v=3"></script>
 <script>
 'use strict';
@@ -711,6 +712,7 @@ const fmt1 = v => v==null ? '…' : (+v).toLocaleString('th-TH',{maximumFraction
    ลองซ้ำเฉพาะเน็ตสะดุด/เซิร์ฟเวอร์ 5xx · หมดเวลาไม่ลองซ้ำ (จะรอนานขึ้นอีก) · 4xx รวม 429 ไม่ลองซ้ำ (ไม่ยิงถี่ใส่ thaiwater)
    meta (ไม่บังคับ): ใส่ headers ของคำตอบกลับไปให้ผู้เรียกอ่าน */
 async function fetchJSON(url, timeout=15000, tries=2, meta){
+  if(ThaiWater.is(url)) return ThaiWater.get(url, timeout);   // แคชร่วมทุกหน้า + พักเมื่อเจอ 429 (js/thaiwater.js)
   for(let i=1;; i++){
     const ctrl = new AbortController(), tm = setTimeout(()=>ctrl.abort(), timeout);
     try{
@@ -747,6 +749,7 @@ let meteoCache = {};          // จังหวัด -> array ผลพยา�
 let wlAll = [];               // สถานีน้ำทั้ง 5 จังหวัด
 let ddpmAll = [];             // สถานีวัดน้ำ ปภ. (cctv.disaster.go.th) ในจังหวัด
 let ridAll = [];              // โทรมาตร ชป. (telerid.rid.go.th) ในจังหวัด
+let ewsBackup = null;         // สถานี ทน. ที่ใช้แทนสถานี สสน. ชั่วคราว (loadEwsBackup)
 let hydAll = [];              // สถานีอุทกวิทยา ชป. (hyd-app.rid.go.th) ในจังหวัด · ใช้ผ่าน hydExtra()
 let wtaAmp = '';              // อำเภอที่เลือกในการ์ดน้ำท่า · '' = ยังไม่เลือก (ใช้อำเภอตัวแทนจังหวัด)
 let soilByAmp = {};           // 'จังหวัด|อำเภอบางส่วน' ไม่ใช้ · เก็บรายจังหวัด: {จังหวัด: {อำเภอ: มม.}}
@@ -818,6 +821,7 @@ async function loadAll(recheck){
     renderAll();
     document.getElementById('updated').textContent = 'อัปเดต ' + new Date().toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
   } finally { loadingAll = false; }
+  loadEwsBackup();   // ไม่รอ · ขอเฉพาะเมื่อไม่มีค่าสดของ สสน.
   // hyd-app ช้า/ล้มเหลว (มักเป็นตอนแคชใน Worker ว่าง) → ลองเฉพาะ hyd ใหม่หลัง HYD_RECHECK_MS ไม่ต้องรอทั้งหน้า 2 นาที
   hyd.then(renderHyd, ()=>{ clearTimeout(hydRecheck); hydRecheck = setTimeout(()=>loadHyd(null, true).then(renderHyd, ()=>{}), HYD_RECHECK_MS); });
   // ค่าย้อนหลัง ปภ./ชป. สำหรับทิศทางน้ำ · home-proxy ไม่มีให้จึงดึงเอง ไม่ขวางการแสดงผลรอบแรก
@@ -903,6 +907,25 @@ async function pollWater(){
   if(loadingAll || wlSig() === before) return;   // loadAll วาดให้เอง / ยังเป็นค่าชุดเดิม
   renderAll();
   document.getElementById('updated').textContent = 'อัปเดต ' + new Date().toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
+  if(ewsBackup) loadEwsBackup();   // สสน. กลับมาแล้ว → เลิกใช้สถานีแทน
+}
+/* สถานีเตือนภัยบ้านไอปาโจ (ทน. STN2155) ห่างสะพานไอร์ปาโจ (สสน. SKN001) ราว 10 ม. = จุดเดียวกัน
+   ใช้แทนชั่วคราวเมื่อ thaiwater ไม่มีค่าสดของ SKN001 · ระดับวัดจากศูนย์เสาวัด ไม่มีตลิ่ง จึงบอก % ไม่ได้
+   สถานะ "ปกติ" ของ EWS ไม่นับว่าน้ำต่ำกว่าเกณฑ์ (ไม่รู้ตลิ่ง) นับเป็นสถานีเข้าเกณฑ์เฉพาะเมื่อ ทน. ประกาศเตือน */
+const EWS_LIVE = 'https://ews-proxy.newusmanwaji.workers.dev';
+async function loadEwsBackup(){
+  const had = !!ewsBackup;
+  let next = null;
+  if(prov==='นราธิวาส' && !wlAll.some(s=>s.code===FC.EWS_BACKUP.hii && s.msl!=null && FC.isFresh(s.dt))){
+    try{
+      const j = await fetchJSON(`${EWS_LIVE}/stations.json?t=${Math.floor(Date.now()/600000)}`, 20000, 1);
+      const d = (j?.stations||[]).find(x=>x.code===FC.EWS_BACKUP.ews);
+      if(d && num(d.level)!=null && d.at && FC.isFresh(new Date(d.at)))
+        next = {name:d.name, code:d.code, amphoe:d.amphoe, prov, lat:num(d.lat), lng:num(d.lon), cur:num(d.level), avg:num(d.dailyAvg), status:d.status||0, dt:new Date(d.at)};
+    }catch(e){ next = ewsBackup; }
+  }
+  ewsBackup = next;
+  if(had || next){ rerenderHero(); if(heroReady) renderStations(); }
 }
 async function loadWater(){
   wlLast = Date.now();
@@ -1623,6 +1646,7 @@ const fmtKm = k => k<1 ? Math.round(k*1000)+' ม.' : (k<10 ? k.toFixed(1) : Mat
 /* รวมสถานีทุกแหล่งเป็นรูปเดียวกัน · lvl จาก FC.status (js/criteria.js) ฟังก์ชันเดียวกับหน้าแผนที่
    over ล้นตลิ่ง | high ใกล้ตลิ่ง (FC 'near') | watch เฝ้าระวัง | normal | unknown มีค่าแต่ไม่มีเกณฑ์เทียบ
    เดิมหน้านี้ไม่นับเส้นเฝ้าระวังของ ปภ./ชป. จึงขึ้น "ทุกสถานีต่ำกว่าเกณฑ์" ขณะที่หน้าแผนที่ขึ้นว่ามีสถานีใกล้ล้นตลิ่ง */
+const EWS_ST = ['ปกติตาม ทน.', 'เฝ้าระวัง', 'เตรียมพร้อม', 'วิกฤติ'];
 const heroLvl = o => { const v = FC.status(o); return v==='near' ? 'high' : v==='na' ? 'normal' : v; };
 const missingSrc = () => FC.missingSources({tw:wlAll.filter(s=>s.prov===prov), ddpm:ddpmAll, tele:ridAll, hyd:hydAll});
 function heroPool(all){
@@ -1654,6 +1678,8 @@ function heroPool(all){
     out.push({name:s.name, code:s.code, src:'ชป. อุทกวิทยา', lat:s.lat, lng:s.lng, cur:s.cur, prev:s.prev, thr:0.02, bank:s.bank, warn:s.warn,
       pct:null, dt:s.dt, prov:s.prov, amphoe:s.amphoe, river:s.river, lvl, stText:s.st.l});
   });
+  if(ewsBackup) out.push({name:ewsBackup.name, code:ewsBackup.code, src:'ทน. เตือนภัย', lat:ewsBackup.lat, lng:ewsBackup.lng, cur:ewsBackup.cur, prev:null, thr:0.02, bank:null,
+    pct:null, dt:ewsBackup.dt, prov:ewsBackup.prov, amphoe:ewsBackup.amphoe, river:'', lvl:heroLvl({cur:ewsBackup.cur, alert:FC.ewsAlert(ewsBackup.status)}), stText:EWS_ST[ewsBackup.status]});
   const now = Date.now();
   const fresh = s => s.cur!=null && s.dt && !isNaN(s.dt) && (now - s.dt) <= HERO_FRESH_H*3600e3;
   if(all){ out.forEach(s => { s.nodata = !fresh(s); if(s.nodata) s.lvl = 'normal'; }); return out; }
@@ -1744,7 +1770,8 @@ function renderHero(met, sel){
     ? `<span class="hero-note">กรณีน้ำล้นตลิ่งอาจยังไม่ท่วม ขึ้นกับสภาพจริงพื้นที่ ให้ติดตามข้อมูลจากหน่วยงานในพื้นที่ และ<a href="/map">ดูกล้องสดที่นี่</a></span>`
     : '';
   const missNote = miss.length && area.length
-    ? `<span class="hero-note hero-miss" role="status"><b>ไม่มีค่าล่าสุดจาก ${esc(missTxt)}</b> ${hotNow ? 'จำนวนสถานีจริงอาจมากกว่านี้' : 'ยังสรุปไม่ได้ว่าทั้งพื้นที่ปกติ'}${miss[0].startsWith('สสน.') ? ' · ดูตรงจาก <a href="https://www.thaiwater.net/water/wl" target="_blank" rel="noopener">thaiwater.net</a>' : ''}</span>` : '';
+    ? `<span class="hero-note hero-miss" role="status"><b>ไม่มีค่าล่าสุดจาก ${esc(missTxt)}</b> ${hotNow ? 'จำนวนสถานีจริงอาจมากกว่านี้' : 'ยังสรุปไม่ได้ว่าทั้งพื้นที่ปกติ'}${miss[0].startsWith('สสน.') ? ' · ดูตรงจาก <a href="https://www.thaiwater.net/water/wl" target="_blank" rel="noopener">thaiwater.net</a>' : ''}`
+      + (ewsBackup && miss[0].startsWith('สสน.') ? `<br>ใช้แทนชั่วคราว: สถานีเตือนภัย ทน. ${esc(ewsBackup.name)} อ.${esc(ewsBackup.amphoe)} ระดับน้ำ <b>${ewsBackup.cur.toFixed(2)} ม.</b>${ewsBackup.avg!=null ? ` (เฉลี่ยวันนี้ ${ewsBackup.avg.toFixed(2)})` : ''} · ${EWS_ST[ewsBackup.status]} · ณ ${ewsBackup.dt.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})} น. · ไม่มีระดับตลิ่งให้เทียบ` : '') + '</span>' : '';
   sub.innerHTML = s1 + (R ? ` · ฝนพยากรณ์ 7 วัน <b>${fmt1(sum)} มม.</b> (${R.n})` : '') + missNote + overNote;
 
   // ---- เวลาข้อมูล ----
@@ -1767,7 +1794,7 @@ function renderHero(met, sel){
     .map(s => (s.km = kmBetween(cRef.lat, cRef.lng, s.lat, s.lng), s))
     .sort((a,b)=> (a.nodata-b.nodata) || (a.km-b.km));
   const nearChips = nearAll.slice(0,3).map(s => chip('map.html','wave',
-    `${esc(s.name)} <b>${fmtKm(s.km)}</b> · ${s.nodata ? 'ไม่มีค่าล่าสุด' : fbText(s)}`,
+    `${esc(s.name)} <b>${fmtKm(s.km)}</b> · ${s.nodata ? 'ไม่มีค่าล่าสุด' : s.bank==null && s.stText ? `${s.cur.toFixed(2)} ม. · ${esc(s.stText)}` : fbText(s)}`,
     s.nodata ? 'na' : s.lvl==='normal' ? '' : LVL_K[s.lvl])).join('');
   const locChip = locState==='ok'
     ? `<button type="button" class="hchip" id="heroSetLoc">${HICON.pin}<span>${locManual ? 'พิกัดที่ตั้งเอง · เปลี่ยน' : 'ตำแหน่งไม่ตรง? ตั้งพิกัดเอง'}</span></button>`

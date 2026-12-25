@@ -211,6 +211,7 @@ footer{background:var(--navy-d);color:var(--ink-3)}footer a{color:var(--orange-w
 </footer>
 
 <script src="js/criteria.js?v=3"></script>
+<script src="js/thaiwater.js?v=1"></script>
 <script src="js/ffr_risk_data.js?v=2"></script>
 <script>
 'use strict';
@@ -225,6 +226,7 @@ const esc = s => String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>
 const thName = o => (o && typeof o==='object') ? (o.th || o.en || '') : (o || '');
 const fmt = (v,d=2) => v==null ? '…' : v.toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d});
 async function fetchJSON(url, timeout=25000){
+  if(ThaiWater.is(url)) return ThaiWater.get(url, timeout);   // แคชร่วมทุกหน้า + พักเมื่อเจอ 429 (js/thaiwater.js)
   const ctrl = new AbortController();
   const tm = setTimeout(()=>ctrl.abort(), timeout);
   try{
@@ -357,7 +359,7 @@ async function loadTrends(){
   trendsTotal = list.length; trendsLoaded = 0;
   const f = d => d.toISOString().slice(0,10);
   const end = new Date(), start = new Date(end.getTime()-2*86400000);
-  const pool = 6;
+  const pool = 2;   // เดิม 6 คำขอพร้อมกัน · เจอ 429 คำขอที่เหลือไม่ถูกส่ง (js/thaiwater.js)
   let i = 0;
   async function worker(){
     while(i < list.length){

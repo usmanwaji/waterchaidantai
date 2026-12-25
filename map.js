@@ -204,6 +204,7 @@ function isStale(dtStr){          // dt รูปแบบ "2026-07-03 18:30" (�
 }
 
 async function fetchJSON(url, timeout=25000){
+  if(ThaiWater.is(url)) return ThaiWater.get(url, timeout);   // แคชร่วมทุกหน้า + พักเมื่อเจอ 429 (js/thaiwater.js)
   const ctrl = new AbortController();
   const tm = setTimeout(()=>ctrl.abort(), timeout);
   try{
@@ -898,8 +899,9 @@ let markersById = {};
 /* สถานี ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป. นับในแถบสรุป/รายการด้วย ให้ตัวเลขตรงกับหน้าแรกซึ่งนับทุกแหล่ง
    (เดิมนับแค่ wlStations จึงขึ้น "ล้นตลิ่ง 0" ทั้งที่หน้าแรกบอกว่ามีสถานี ปภ. ล้นตลิ่ง)
    เกณฑ์จาก FC.status ฟังก์ชันเดียวกับหน้าแรก */
-const extraWl = {ddpm:[], tele:[], hyd:[]};
-const allWl = () => [...FC.withoutTele(wlStations, extraWl.tele), ...extraWl.ddpm, ...extraWl.tele, ...extraWl.hyd];
+const extraWl = {ddpm:[], tele:[], hyd:[], ews:[]};   // ews = สถานีแทน สสน. เฉพาะตอนที่ ทน. ประกาศเตือน
+const allWl = () => [...FC.withoutTele(wlStations, extraWl.tele), ...extraWl.ddpm, ...extraWl.tele, ...extraWl.hyd, ...ewsRows()];
+const ewsRows = () => wlStations.some(s=>s.code===FC.EWS_BACKUP.hii && s.msl!=null && !isStale(s.dt)) ? [] : extraWl.ews;
 const thDt = d => d && !isNaN(d) ? new Date(d.getTime() + 7*3600e3).toISOString().slice(0,16).replace('T',' ') : '';
 function extraRow(src, tag, o){
   const {cur, bank} = o;
@@ -913,6 +915,8 @@ let lastGraphReq = 0;
 /* ================= โหลดข้อมูลทั้งหมด ================= */
 /* แถบ "ข้อมูลไม่ครบ" ใต้หัวเว็บ แสดงทุกขนาดจอ (ข้อความใน #updated ถูกซ่อนบนมือถือ)
    แหล่งระดับน้ำดูจากค่าสดที่มีจริงด้วย FC.missingSources เหมือนหน้าแรก · ชั้นอื่นบอกชื่อที่โหลดไม่ได้ */
+const lazyLayers = [['ฝน 24 ชม.',gRain,()=>loadRain()], ['เขื่อน',gDam,()=>loadDam()], ['CCTV',gCctv,()=>loadCctv()]];
+lazyLayers.forEach(([,g,fn]) => g.on('add', () => { if(!loadingAll) fn().catch(()=>{}); }));   // เปิดชั้นแล้วค่อยขอ (มีแคชใช้แคช)
 let failedLayers = [], firstLoadDone = false;
 const missingSrc = () => { const p = a => a.filter(s => s.prov==='นราธิวาส');
   return FC.missingSources({tw:p(twWl), ddpm:p(extraWl.ddpm), tele:p(extraWl.tele), hyd:p(extraWl.hyd)}); };
@@ -936,7 +940,9 @@ async function loadAll(){
     const btn = document.getElementById('btnRefresh');
     btn.classList.add('loading'); btn.disabled = true;
     document.getElementById('updated').textContent = t('loading');
-    const jobs = [['ระดับน้ำ สสน.',loadWaterLevel], ['โทรมาตร ทน.',loadDwr], ['ฝน 24 ชม.',loadRain], ['เขื่อน',loadDam], ['คลื่นพายุ',loadSea], ['CCTV',loadCctv],
+    const jobs = [['ระดับน้ำ สสน.',loadWaterLevel], ['โทรมาตร ทน.',loadDwr], ['คลื่นพายุ',loadSea],
+      // thaiwater จำกัดคำขอ: ฝน เขื่อน CCTV ขอเฉพาะเมื่อเปิดชั้นนั้นอยู่ (เปิดทีหลังดู lazyLayers)
+      ...lazyLayers.filter(([,g]) => map.hasLayer(g)).map(([n,,fn]) => [n,fn]),
       ['ปภ.',loadDdpm], ['CCTV เทศบาล',loadViCam], ['โทรมาตร ชป.',loadTelerid], ['จุดเสี่ยงฉับพลัน',loadFlashFlood], ['เรดาร์ สทนช.',loadOnwrActive],
       ['อุทกวิทยา ชป.',loadHyd], ['เตือนภัย ทน.',loadEws], ['JPS มาเลเซีย',loadJps]];
     const results = await Promise.allSettled(jobs.map(([,fn]) => fn()));
@@ -1876,17 +1882,21 @@ const EWS_COLOR = ['var(--st-normal)', 'var(--st-watch)', 'var(--st-warn)', 'var
 async function loadEws(){
   const j = await fetchJSON(`${EWS_LIVE}/stations.json?t=${Math.floor(Date.now()/600000)}`, 30000);
   if(!Array.isArray(j?.stations)) throw new Error('no ews data');
-  gEws.clearLayers();
+  gEws.clearLayers(); extraWl.ews = [];
   j.stations.forEach(d => {
     if(d.lat==null || d.lon==null || EWS_SKIP.has(d.code)) return;
     if(PROV_SET.size && !PROV_SET.has(String(d.province||'').trim())) return;
     // ค่าวัดเก่ากว่า 6 ชม. → หมุดสีเทา (สถานีอาจหยุดส่ง) · เกณฑ์เดียวกับชั้นโทรมาตร ชป.
     const old = !d.at || (Date.now() - new Date(d.at)) > 6*3600e3;
     const st = old ? 0 : (d.status || 0);
-    L.marker([d.lat,d.lon], {icon: mkIcon('mk-ews', old ? 'var(--ink-3)' : EWS_COLOR[st], 17, '', st===3), zIndexOffset: old ? 60 : 90 + st*10})
+    const mk = L.marker([d.lat,d.lon], {icon: mkIcon('mk-ews', old ? 'var(--ink-3)' : EWS_COLOR[st], 17, '', st===3), zIndexOffset: old ? 60 : 90 + st*10})
       .bindPopup(()=>ewsPopup(d, old), {maxWidth:300})
       .addTo(gEws);
+    if(d.code===FC.EWS_BACKUP.ews && st >= 1 && d.level!=null)
+      extraWl.ews.push(Object.assign(extraRow('ews', 'เตือนภัย ทน.', {code:d.code, name:d.name, lat:d.lat, lon:d.lon, prov:String(d.province||'').trim(), amphoe:d.amphoe, river:'',
+        cur:num(d.level), bank:null, pct:null, alert:FC.ewsAlert(st), dt:thDt(new Date(d.at))}), {marker:mk}));
   });
+  renderSidebar();
 }
 function ewsPopup(d, old){
   const at = d.at ? new Date(d.at).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Bangkok'}) : '';
@@ -2222,7 +2232,7 @@ function focusStation(id){
   const m = extra ? extra.marker : markersById[id];
   if(!m) return;
   // อุทกวิทยา ชป. อยู่ใน gHyd ซึ่งเปิด/ปิดตามชั้นโทรมาตร ชป.
-  const [g, ly] = !extra ? [gWL,'lyWL'] : extra.src==='ddpm' ? [gDdpm,'lyDdpm'] : [gTele,'lyTele'];
+  const [g, ly] = !extra ? [gWL,'lyWL'] : extra.src==='ddpm' ? [gDdpm,'lyDdpm'] : extra.src==='ews' ? [gEws,'lyEws'] : [gTele,'lyTele'];
   if(!map.hasLayer(g)){ map.addLayer(g); document.getElementById(ly).checked = true; }
   if(window.innerWidth<=768) document.getElementById('sidebar').classList.remove('open');
   map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 12), {duration:.6});
@@ -2250,7 +2260,9 @@ document.querySelectorAll('.provbtn').forEach(b=>{
 });
 
 /* ================= คัดลอกรายงานสถานการณ์ ================= */
-function copyReport(){
+async function copyReport(){
+  // รายงานใช้ฝน/เขื่อนแม้ปิดชั้นอยู่ · รอไม่เกิน 1 วิ เพราะเบราว์เซอร์ให้คัดลอกได้เฉพาะช่วงสั้น ๆ หลังกดปุ่ม
+  await Promise.race([Promise.allSettled([loadRain(), loadDam()]), new Promise(r=>setTimeout(r, 1000))]);
   const now = new Date().toLocaleString(locale(),{dateStyle:'medium', timeStyle:'short'});
   const lines = [t('rpTitle'), `${now}`, ''];
   PROVINCES.forEach(p=>{

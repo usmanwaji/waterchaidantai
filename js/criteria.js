@@ -115,6 +115,11 @@ function status(s){
   return bank==null && pct==null && warn==null && !alert ? 'unknown' : 'normal';
 }
 
+/* สถานี ทน. (EWS) ที่ใช้แทนสถานี สสน. จุดเดียวกันเมื่อ thaiwater ใช้ไม่ได้ · พิกัดห่างกันราว 10 ม. */
+const EWS_BACKUP = {ews:'STN2155', hii:'SKN001'};
+// สถานะ EWS 1 เฝ้าระวัง · 2 เตรียมพร้อม · 3 วิกฤติ → alert ของ status() · 0 = null (ไม่มีตลิ่ง ไม่ถือว่ายืนยันว่าปกติ)
+const ewsAlert = st => st >= 1 ? st + 1 : null;
+
 const codeKey = c => String(c||'').replace(/\s+/g,'').toUpperCase();
 /* รหัสเวลา: รับ Date หรือ "YYYY-MM-DD HH:mm" (เวลาไทย) */
 const timeOf = dt => !dt ? NaN : dt instanceof Date ? +dt : +new Date(String(dt).replace(' ','T')+'+07:00');
@@ -205,5 +210,5 @@ function amphoeRisk(x){
   return {lv, ...AMP_LV[lv], why: why.join(' · '), bar};
 }
 
-window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, isFresh, withoutTele, missingSources, dedupe, maxRoll3, amphoeRisk, AMP_LV};
+window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, isFresh, withoutTele, missingSources, EWS_BACKUP, ewsAlert, dedupe, maxRoll3, amphoeRisk, AMP_LV};
 })();

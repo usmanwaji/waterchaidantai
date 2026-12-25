@@ -151,6 +151,7 @@ footer a{color:var(--st-watch);text-decoration:none}
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="js/thaiwater.js?v=1"></script>
 <script src="js/supabase-client.js?v=3" defer></script>
 <script src="js/auth-ui.js?v=3" defer></script>
 <script src="js/views.js?v=4" defer></script>
@@ -230,6 +231,7 @@ const HYD_COORDS = {   // hyd-app ไม่ให้พิกัด · ชุด
 };
 const ampKey = a => { const x = String(a||'').replace(/^อำเภอ|^อ\./,'').trim(); return x==='เมือง' ? 'เมืองนราธิวาส' : x; };
 async function getJSON(url, ms=10000){
+  if(ThaiWater.is(url)) return ThaiWater.get(url, ms).catch(()=>null);   // js/thaiwater.js
   const c = new AbortController(), t = setTimeout(()=>c.abort(), ms);
   try{ const r = await fetch(url, {signal:c.signal}); return r.ok ? await r.json() : null; }
   catch(e){ return null; } finally{ clearTimeout(t); }
