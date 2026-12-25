@@ -594,7 +594,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     <div id="stList"><span class="spin"></span></div>
     <details class="fold fold-note">
     <summary>คำอธิบาย</summary>
-    <div class="note">ใช้เกณฑ์เดียวกับประโยคบนสุดและหน้าแผนที่ · <b>ล้นตลิ่ง</b> = ถึงระดับตลิ่ง · <b>ใกล้ตลิ่ง</b> = ตั้งแต่ 90% ของตลิ่ง หรือ ปภ. ประกาศเตรียมรับมือขึ้นไป · <b>เฝ้าระวัง</b> = ตั้งแต่ 85% ของตลิ่ง หรือถึงเส้นเฝ้าระวังของหน่วยงานเจ้าของสถานี · รวม สสน./ชป. (thaiwater) · ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป. เฉพาะค่าที่วัดใน 6 ชม. · สถานี ปภ. ไม่มีระดับท้องน้ำ % จึงเป็นค่าประมาณ (ระดับ ÷ ตลิ่ง)</div>
+    <div class="note"><b>ล้นตลิ่ง</b> = ถึงระดับตลิ่ง · <b>ใกล้ตลิ่ง</b> = ตั้งแต่ 90% ของตลิ่ง · <b>เฝ้าระวัง</b> = ตั้งแต่ 85% ของตลิ่ง หรือถึงเส้นเฝ้าระวังของหน่วยงานเจ้าของสถานี (สถานี ปภ. ขึ้นรายการนี้เมื่อถึง 90% ของตลิ่งเท่านั้น) · รวม สสน./ชป. (thaiwater) · ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป. เฉพาะค่าที่วัดใน 6 ชม. · สถานี ปภ. ไม่มีระดับท้องน้ำ % จึงเป็นค่าประมาณ (ระดับ ÷ ตลิ่ง)</div>
     </details>
   </div>
 
@@ -1218,7 +1218,8 @@ function wtaPick(a){
     s.rising = s.cur!=null && s.prev!=null && s.cur-s.prev >= 0.03;
     s.stale = !!(s.dt && !isNaN(s.dt) && now - s.dt > WTA_STALE_H*3600e3);
   });
-  list.sort((x,y)=> x.stale-y.stale || (y.ok===2)-(x.ok===2) || y.r-x.r || (!!y.key)-(!!x.key) || (y.pct??-1)-(x.pct??-1) || y.ok-x.ok);
+  // ทน. ต่อท้าย ไม่ให้เบียดสถานี ปภ./ชป. ที่เคยแสดงอยู่
+  list.sort((x,y)=> x.stale-y.stale || (x.src==='dwr')-(y.src==='dwr') || (y.ok===2)-(x.ok===2) || y.r-x.r || (!!y.key)-(!!x.key) || (y.pct??-1)-(x.pct??-1) || y.ok-x.ok);
   /* เลือกทีละสถานีตามอันดับ แต่ข้ามตัวที่อยู่ติดกับตัวที่เลือกแล้ว (ต่างหน่วยงานวัดจุดเดียวกัน)
      ให้ 3 ช่องครอบคลุมหลายจุด · ถ้าไม่พอค่อยเอาตัวที่ข้ามกลับมา */
   const close = (x,y) => x.lat!=null && y.lat!=null && wtaKm(x.lat, x.lng, y.lat, y.lng) < WTA_SAME_KM;
@@ -1538,11 +1539,13 @@ function renderRain7(met, sel){
   document.getElementById('stripSoil').textContent = fmt1(soil);
 }
 /* ---------- มาตรวัดน้ำต้องระวังเป็นพิเศษ: สถานีที่ถึงเกณฑ์เฝ้าระวังขึ้นไป ----------
-   ใช้ชุดเดียวกับประโยคบนสุด (heroPool → FC.status) จำนวนจึงตรงกับฮีโร่และหน้าแผนที่เสมอ */
+   ใช้ชุดเดียวกับประโยคบนสุด (heroPool → FC.status) ยกเว้นสถานี ปภ. ที่ใช้เกณฑ์เดิม 90% ของตลิ่ง */
 const ST_MAX = 12;
 const ST_ORD = {over:0, high:1, watch:2};
 function stWatchList(){
-  return heroPool().filter(s=>s.prov===prov && s.lvl in ST_ORD && (!amp || wtaAmpName(s.amphoe)===amp))
+  // ปภ. ในรายการนี้ใช้เกณฑ์เดิม: ระดับ ÷ ตลิ่ง ตั้งแต่ 90% (ไม่ดูระดับประกาศ)
+  const lv = s => s.src!=='ปภ.' || s.lvl==='over' ? s : {...s, lvl: s.pctEst >= FC.CRIT.PCT_NEAR ? 'high' : 'normal'};
+  return heroPool().map(lv).filter(s=>s.prov===prov && s.lvl in ST_ORD && (!amp || wtaAmpName(s.amphoe)===amp))
     .map(s=>({name:s.name, river:s.river, amphoe:wtaAmpName(s.amphoe), tag:s.src, lvl:s.lvl, over:s.lvl==='over', pct:s.pct ?? s.pctEst ?? null, gap:fbOf(s)}))
     .sort((a,b)=> ST_ORD[a.lvl]-ST_ORD[b.lvl] || (b.pct ?? 0)-(a.pct ?? 0) || (a.gap ?? 99)-(b.gap ?? 99));
 }
@@ -1646,7 +1649,8 @@ const kmBetween = (a,b,c,d) => { const R=6371, r=Math.PI/180, x=Math.sin((c-a)*r
 const fmtKm = k => k<1 ? Math.round(k*1000)+' ม.' : (k<10 ? k.toFixed(1) : Math.round(k))+' กม.';
 /* รวมสถานีทุกแหล่งเป็นรูปเดียวกัน · lvl จาก FC.status (js/criteria.js) ฟังก์ชันเดียวกับหน้าแผนที่
    over ล้นตลิ่ง | high ใกล้ตลิ่ง (FC 'near') | watch เฝ้าระวัง | normal | unknown มีค่าแต่ไม่มีเกณฑ์เทียบ
-   เดิมหน้านี้ไม่นับเส้นเฝ้าระวังของ ปภ./ชป. จึงขึ้น "ทุกสถานีต่ำกว่าเกณฑ์" ขณะที่หน้าแผนที่ขึ้นว่ามีสถานีใกล้ล้นตลิ่ง */
+   สถานี ปภ. ยังใช้กติกาเดิม (ดูใน heroPool)
+   เดิมหน้านี้ไม่นับเส้นเฝ้าระวังของ ชป. จึงขึ้น "ทุกสถานีต่ำกว่าเกณฑ์" ขณะที่หน้าแผนที่ขึ้นว่ามีสถานีใกล้ล้นตลิ่ง */
 const EWS_ST = ['ปกติตาม ทน.', 'เฝ้าระวัง', 'เตรียมพร้อม', 'วิกฤติ'];
 const heroLvl = o => { const v = FC.status(o); return v==='near' ? 'high' : v==='na' ? 'normal' : v; };
 /* สถานี สสน. ทั้ง 4 แห่งอยู่ อ.สุคิริน · ขาดแล้วบอกค่าของ ทน. ในอำเภอเดียวกันแทน */
@@ -1656,7 +1660,7 @@ function subTxt(){
     .map(s=>`${esc(s.name)} <b>${s.bank!=null ? fbText(s) : s.cur.toFixed(2)+' ม.'}</b>${s.bank!=null ? '' : ' (ไม่มีระดับตลิ่งให้เทียบ)'} ณ ${hm(s.dt)} น.`);
   return t.length ? `<br>ดูค่าของ ทน. ใน อ.สุคิริน แทนได้บางจุด: ${t.join(' · ')}` : '';
 }
-const missingSrc = () => FC.missingSources({tw:wlAll.filter(s=>s.prov===prov), ddpm:ddpmAll, tele:ridAll, hyd:hydAll});
+const missingSrc = () => FC.missingSources({tw:wlAll.filter(s=>s.prov===prov), tele:ridAll, hyd:hydAll});
 function heroPool(all){
   /* all = true: ทุกสถานีที่มีพิกัด (ชุดเดียวกับหน้าแผนที่) รวมที่ไม่มีค่าล่าสุด · ใช้กับชิป "สถานีใกล้"
      ไม่ใส่ all: เฉพาะค่าสดใน HERO_FRESH_H ชม. · ใช้ตัดสินประโยคบนสุด */
@@ -1670,7 +1674,8 @@ function heroPool(all){
   ddpmAll.forEach(s=>{
     if(s.lat==null || s.lng==null || (s.cur==null && !all)) return;
     const pct = s.cur!=null && s.bank > 0 ? s.cur / s.bank * 100 : null;   // ค่าประมาณ ไม่รู้ท้องน้ำ
-    const lvl = heroLvl({cur:s.cur, bank:s.bank, pct, approx:true, alert:s.lvNum});
+    // ปภ. ใช้กติกาเดิมของหน้านี้ ไม่ใช้ FC.status: ล้นตลิ่ง หรือ ปภ. ประกาศเตรียมรับมือขึ้นไป · ระดับ 2 "เฝ้าระวัง" ไม่นับเป็นสถานการณ์ของจังหวัด
+    const lvl = s.bank!=null && s.cur!=null && s.cur>=s.bank ? 'over' : s.lvNum>=3 ? 'high' : 'normal';
     out.push({name:s.name, code:s.code, src:'ปภ.', lat:s.lat, lng:s.lng, cur:s.cur, prev:s.prev??null, trendCur:s.trendCur, thr:0.02, bank:s.bank,
       pct:null, pctEst:pct, dt:s.dt, prov:s.prov, amphoe:s.amphoe, river:s.river, lvl, stText:s.st.l});
   });

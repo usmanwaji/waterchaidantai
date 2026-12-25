@@ -115,10 +115,10 @@ const FC = window.FloodCriteria;
 const WL_CLASSES = {
   overflow:{color:'var(--st-danger)', order:0},
   near:    {color:'#ea580c', order:1},
-  watch:   {color:'var(--st-watch)', order:2},   // สีเดียวกับ "เฝ้าระวัง" ในหน้าแรก
+  watch:   {color:'#a21caf', order:2},            // ม่วง · เหลืองเป็นของ "น้ำน้อย" อยู่เดิม
   high:    {color:'var(--data)', order:3},
   normal:  {color:'var(--st-normal)', order:4},
-  low:     {color:'#0891b2', order:5},           // เดิมใช้สีเหลืองเดียวกับเฝ้าระวัง
+  low:     {color:'var(--st-watch)', order:5},
   critlow: {color:'#78350f', order:6},
   unknown: {color:'var(--ink-3)', order:7}
 };
@@ -134,11 +134,11 @@ const wlLabel = cls => t('wl_'+cls);
    "ไม่มีข้อมูลปัจจุบัน" เพื่อไม่ให้ค่าที่ค้างอยู่ไปโป่งการ์ดล้นตลิ่ง/น้ำมาก
    หมายเหตุ: สถานีคลาส unknown ไม่ใช่พวกเดียวกัน · ส่วนใหญ่ส่งข้อมูลปกติ เพียงแต่ไม่มี
    ระดับตลิ่งอ้างอิงจึงคำนวณเปอร์เซ็นต์ไม่ได้ จึงคงพฤติกรรมเดิมไว้ (ไม่นับในการ์ด) */
-const wlBucket = s => isStale(s.dt) ? 'nodata' : s.cls;
-const wlBadge = (s, dec=1, sep=' · ') => isStale(s.dt)
+const wlBucket = s => isStale(s.dt, s.src) ? 'nodata' : s.cls;
+const wlBadge = (s, dec=1, sep=' · ') => isStale(s.dt, s.src)
   ? { color: WL_CLASSES.unknown.color, text: t('wl_nodata') }
   : { color: WL_CLASSES[s.cls].color,
-      text: wlLabel(s.cls) + (s.pct!=null ? `${sep}${fmt(dec ? s.pct : Math.floor(s.pct),dec)}%` : '') };
+      text: wlLabel(s.cls) + (s.pct!=null ? `${sep}${fmt(dec || s.src==='ddpm' ? s.pct : Math.floor(s.pct),dec)}%` : '') };
 /* สถานะจาก FC.status (js/criteria.js) ชุดเดียวกับหน้าแรก · ต่ำกว่าเฝ้าระวังแบ่งย่อยตาม % ต่อ (น้ำมาก/ปกติ/น้ำน้อย) */
 function statusClass(o){
   const v = FC.status(o);
@@ -197,10 +197,10 @@ const num = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
 const esc = s => String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const thName = o => (o && typeof o==='object') ? (o.th || o.en || '') : (o || '');
 const fmt = (v,d=2) => v==null ? '…' : v.toLocaleString(locale(),{minimumFractionDigits:d,maximumFractionDigits:d});
-function isStale(dtStr){          // dt รูปแบบ "2026-07-03 18:30" (เวลาไทย)
+function isStale(dtStr, src){          // dt รูปแบบ "2026-07-03 18:30" (เวลาไทย)
   if(!dtStr) return false;
   const d = new Date(dtStr.replace(' ','T')+'+07:00');
-  return !isNaN(d) && (Date.now()-d.getTime()) > FC.CRIT.STALE_H*3600*1000;
+  return !isNaN(d) && (Date.now()-d.getTime()) > (src==='ddpm' ? 24 : FC.CRIT.STALE_H)*3600*1000;   // ปภ. คงเกณฑ์เดิม 24 ชม.
 }
 
 async function fetchJSON(url, timeout=25000){
@@ -916,17 +916,18 @@ let wlStations = [], rainSpots = [], damList = [], riskAreas = [];
 let markersById = {};
 /* สถานี ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป. นับในแถบสรุป/รายการด้วย ให้ตัวเลขตรงกับหน้าแรกซึ่งนับทุกแหล่ง
    (เดิมนับแค่ wlStations จึงขึ้น "ล้นตลิ่ง 0" ทั้งที่หน้าแรกบอกว่ามีสถานี ปภ. ล้นตลิ่ง)
-   เกณฑ์จาก FC.status ฟังก์ชันเดียวกับหน้าแรก */
+   เกณฑ์จาก FC.status ฟังก์ชันเดียวกับหน้าแรก ยกเว้น ปภ. ที่ใช้กติกาเดิม */
 const extraWl = {ddpm:[], tele:[], hyd:[], ews:[]};   // ews = เฉพาะสถานีที่ ทน. ประกาศเตือน (ไม่มีตลิ่ง บอกว่าปกติไม่ได้)
 const allWl = () => [...FC.withoutTele(wlStations, extraWl.tele), ...extraWl.ddpm, ...extraWl.tele, ...extraWl.hyd, ...ewsRows()];
 const ewsRows = () => FC.ewsUse(extraWl.ews, [...wlStations, ...extraWl.hyd]);
 const thDt = d => d && !isNaN(d) ? new Date(d.getTime() + 7*3600e3).toISOString().slice(0,16).replace('T',' ') : '';
 function extraRow(src, tag, o){
   const {cur, bank} = o;
-  const cls = statusClass(o);
+  // ปภ. ใช้กติกาเดิม: ถึงตลิ่ง = ล้นตลิ่ง ที่เหลือแบ่งตาม % ระดับ ÷ ตลิ่ง ไม่ดูระดับประกาศ
+  const cls = src!=='ddpm' ? statusClass(o) : cur==null ? 'unknown' : bank!=null && cur >= bank ? 'overflow' : o.pct!=null ? wlClass(o.pct) : bank!=null ? 'normal' : 'unknown';
   return {...o, id:`${src}:${o.code}`, src, tag, msl:cur, cls, diff: bank!=null && cur!=null ? bank - cur : null};
 }
-const extraColor = (s, base) => isStale(s.dt) ? 'var(--ink-3)' : ['overflow','near','watch'].includes(s.cls) ? WL_CLASSES[s.cls].color : base;
+const extraColor = (s, base) => isStale(s.dt, s.src) ? 'var(--ink-3)' : ['overflow','near','watch'].includes(s.cls) ? WL_CLASSES[s.cls].color : base;
 let filterProv = 'นราธิวาส';
 let filterClass = null;
 let lastGraphReq = 0;
@@ -937,7 +938,7 @@ const lazyLayers = [['ฝน 24 ชม.',gRain,()=>loadRain()], ['เขื่�
 lazyLayers.forEach(([,g,fn]) => g.on('add', () => { if(!loadingAll) fn().catch(()=>{}); }));   // เปิดชั้นแล้วค่อยขอ (มีแคชใช้แคช)
 let failedLayers = [], firstLoadDone = false;
 const missingSrc = () => { const p = a => a.filter(s => s.prov==='นราธิวาส');
-  return FC.missingSources({tw:p(twWl), ddpm:p(extraWl.ddpm), tele:p(extraWl.tele), hyd:p(extraWl.hyd)}); };
+  return FC.missingSources({tw:p(twWl), tele:p(extraWl.tele), hyd:p(extraWl.hyd)}); };
 function renderSrcWarn(){
   const el = document.getElementById('srcWarn');
   if(!el || !firstLoadDone) return;
@@ -1387,7 +1388,7 @@ function ddpmMarker(row){
   // row: extraRow ของ ปภ. หรือพิกัดสำรอง {code,name,lat,lon,prov} (ไม่มีค่าระดับน้ำ)
   const live = row.cur != null;
   const color = live ? extraColor(row, WL_CLASSES[row.cls].color) : 'var(--ink-3)';
-  const blink = live && !isStale(row.dt) && row.cls==='overflow';
+  const blink = live && !isStale(row.dt, row.src) && row.cls==='overflow';
   const m = L.marker([row.lat,row.lon], {icon: mkIcon('mk-ddpm', color, 20, '📹', blink), zIndexOffset:120})
     .bindPopup(()=>{
       const B = live ? wlBadge(row, 0, ' ') : null;
@@ -1591,8 +1592,8 @@ async function loadDdpm(pre){
       const row = extraRow('ddpm', 'ปภ.', {
         code:String(d.code).trim(), name:String(d.name||'').trim(), lat:num(d.latitude), lon:num(d.longitude),
         prov:ddpmProvOf(d.agency, d.code), amphoe:d.amphoeName||'', river:d.basin && d.basin!=='-' ? d.basin : '',
-        cur, bank, pct: cur!=null && bank > 0 ? cur / bank * 100 : null, approx:true,
-        alert: d.status===0 ? 0 : d.waterLevelStatus, lvNum:d.waterLevelStatus, tel:d.telephone||'', updated, dt:thDt(updated)});
+        cur, bank, pct: cur!=null && bank > 0 ? cur / bank * 100 : null,
+        lvNum:d.waterLevelStatus, tel:d.telephone||'', updated, dt:thDt(updated)});
       row.marker = ddpmMarker(row);
       return row;
     });
@@ -2192,7 +2193,7 @@ function renderSidebar(){
   document.getElementById('list').innerHTML = list.map(s=>{
     return `<div class="item" style="border-left-color:${wlBadge(s).color}" onclick="focusStation('${s.id}')">
       <div class="nm">${esc(s.name)} ${s.code?`<span style="color:var(--ink-3);font-weight:400">(${esc(s.code)})</span>`:''}</div>
-      <div class="sub">${esc(s.river||'')} · ${esc(s.amphoe)} · ${tProv(s.prov)}${s.tag?` · ${esc(s.tag)}`:''} ${isStale(s.dt)?`<span class="stale">${t('stale')}</span>`:''}</div>
+      <div class="sub">${esc(s.river||'')} · ${esc(s.amphoe)} · ${tProv(s.prov)}${s.tag?` · ${esc(s.tag)}`:''} ${isStale(s.dt, s.src)?`<span class="stale">${s.src==='ddpm' ? 'ข้อมูลเก่ากว่า 24 ชม.' : t('stale')}</span>`:''}</div>
       <div class="row2">
         <span class="badge" style="background:${wlBadge(s,0,' ').color}">${wlBadge(s,0,' ').text}</span>
         <span style="color:var(--ink-3)">${s.msl!=null?fmt(s.msl)+' m':''}${trendArrow(s)}</span>

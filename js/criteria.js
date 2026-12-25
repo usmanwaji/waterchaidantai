@@ -137,12 +137,12 @@ function withoutTele(tw, tele){
 
 /* แหล่งระดับน้ำที่ไม่มีค่าสดเลย → หน้าเว็บต้องบอกว่า "ข้อมูลไม่ครบ" และห้ามสรุปว่าปกติ
    ดูจากค่าที่ใช้ได้จริง ไม่ใช่ว่าคำขอสำเร็จไหม จึงจับได้ทั้งโหลดไม่ได้และต้นทางค้าง
+   ไม่นับ ปภ. (เจ้าของเว็บขอให้ส่วนโทรมาตร ปภ. ทำงานแบบเดิมทั้งหมด)
    อุทกวิทยา ชป. ซ้ำกับ thaiwater เกือบทุกสถานี นับว่าขาดเมื่อ thaiwater ไม่มีสถานีรหัส X. แทนให้ */
-function missingSources({tw, ddpm, tele, hyd}){
+function missingSources({tw, tele, hyd}){
   const has = (a, f) => (a||[]).some(s => (s.cur ?? s.msl)!=null && isFresh(s.dt) && (!f || f(s)));
   const out = [];
   if(!has(tw)) out.push('สสน. (thaiwater)');
-  if(!has(ddpm)) out.push('ปภ.');
   if(!has(tele)) out.push('โทรมาตร ชป.');
   if(!has(hyd) && !has(tw, s => /^X\./.test(s.code||''))) out.push('อุทกวิทยา ชป.');
   return out;
