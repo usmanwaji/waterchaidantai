@@ -5,12 +5,12 @@
  *   · เจอ 429 → พักทุกคำขอไป thaiwater 5 → 10 → 20 → 40 → 60 นาที (กดรีเฟรชก็ไม่ขอเพิ่ม)
  *   · ระหว่างพัก/ล่ม ตอบชุดล่าสุดที่ยังไม่เกิน max · แต่ละสถานีมีเวลาวัดของตัวเอง หน้าเว็บตัดค่าเก่าเกิน 6 ชม. ออกเอง
  *
- * PROXY: ที่อยู่ Worker thaiwater-proxy (thaiwater-proxy.worker.js) · ว่าง = ปิด ให้หน้าเว็บขอตรงแบบเดิม
- *        ใส่เมื่อ สสน. อนุญาตให้ดึงผ่านเซิร์ฟเวอร์กลางแล้วเท่านั้น
+ * PROXY: Worker thaiwater-proxy ดึงระดับน้ำ/ฝนนราธิวาสทุก 15 นาทีตามที่ตกลงกับ สสน. แล้วแจกทุกคน
+ *        Worker ยังไม่ deploy / ยังไม่เปิด (404, 503, ติดต่อไม่ได้) → ขอตรงแบบเดิม · Worker ตอบ 429 → พัก ไม่ขอตรงซ้ำ
  */
 (function(){
 'use strict';
-const PROXY = '';
+const PROXY = 'https://thaiwater-proxy.newusmanwaji.workers.dev';
 const MIN = 60e3, H = 60*MIN;
 /* ttl = ภายในนี้ไม่ขอใหม่ · max = เก่ากว่านี้ไม่ใช้แม้ขอใหม่ไม่ได้ */
 const RULES = [
@@ -64,7 +64,8 @@ async function load(url, timeout){
   const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), timeout);
   try{
     const viaProxy = PROXY && R.proxy && /province_code=96\b/.test(url);
-    const r = await fetch(viaProxy ? PROXY + R.proxy : url, {signal: ctrl.signal});
+    let r = viaProxy ? await fetch(PROXY + R.proxy, {signal: ctrl.signal}).catch(e => { if(ctrl.signal.aborted) throw e; return null; }) : null;
+    if(!r || r.status === 503 || r.status === 404) r = await fetch(url, {signal: ctrl.signal});
     if(r.status === 429){
       const L = limit(), n = Math.min(L.n + 1, STEPS.length);
       // หลายคำขอที่ยิงพร้อมกันแล้วโดนพร้อมกัน นับเป็นครั้งเดียว

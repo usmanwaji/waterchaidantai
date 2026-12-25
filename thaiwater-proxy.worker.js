@@ -12,12 +12,13 @@
 
   ตั้งค่า (Settings → Variables and Secrets) หลังได้รับอนุญาต:
     HII_APPROVED     = yes
-    HII_NOTE         = ผู้อนุญาต/วันที่ เช่น "คุณ... สสน. 28 ธ.ค. 69" (แสดงเฉพาะว่ามีหรือไม่มี ไม่แสดงเนื้อหา)
-    EVERY_MIN        = ความถี่ที่ตกลงกัน (นาที) ค่าเริ่มต้น 10 · ต่ำสุด 5
+    HII_NOTE         = บันทึกการอนุญาต เช่น "โทรศัพท์ ธ.ค. 69 ทุก 15 นาที ไม่ใช้ key" (หน้าสถานะบอกแค่ว่ามีหรือไม่มี)
+    EVERY_MIN        = ความถี่ (นาที) ค่าเริ่มต้นและต่ำสุด 15 ตามที่ตกลงกับ สสน. · ตั้งถี่กว่านี้ไม่ได้
     HII_KEY          = (Secret) key ที่ สสน. ให้ ถ้ามี
     HII_KEY_HEADER   = ชื่อ header ของ key ตามที่ สสน. แจ้ง ค่าเริ่มต้น x-api-key
-  Settings → Runtime → Placement → Region: AWS ap-southeast-7 ให้ทุกคนใช้แคชชุดเดียวกัน
-  แล้วใส่ URL ของ Worker ที่ PROXY ใน js/thaiwater.js
+  *** ต้องตั้ง *** Settings → Runtime → Placement → Region: AWS ap-southeast-7 ให้ทุกคนใช้แคชชุดเดียวกัน
+  ไม่ตั้ง แต่ละศูนย์ของ Cloudflare จะดึงแยกกัน รวมแล้วถี่กว่า 15 นาที
+  หน้าเว็บเรียกที่ PROXY ใน js/thaiwater.js
   ------------------------------------------------------------------
 */
 const BASE = 'https://api-v3.thaiwater.net/api/v1/thaiwater30';
@@ -68,7 +69,7 @@ export default {
     if (req.method !== 'GET') return json({ error: 'GET only' }, 405);
     const path = new URL(req.url).pathname;
     const on = env.HII_APPROVED === 'yes';
-    const every = Math.max(5, Number(env.EVERY_MIN) || 10);
+    const every = Math.max(15, Number(env.EVERY_MIN) || 15);
     const cache = caches.default;
     if (path === '/') {
       const L = await getState(cache);
