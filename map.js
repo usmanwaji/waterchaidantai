@@ -51,11 +51,11 @@ th:{
   ddpmModalTitle:'ระบบเฝ้าระวังภัยพิบัติ ปภ. (cctv.disaster.go.th)',
   ddpmNoteTxt:'หากหน้าต่างด้านบนว่างเปล่า แสดงว่าเว็บ ปภ. ไม่อนุญาตให้ฝังหน้า · กด "เปิดแท็บใหม่" แทน',
   report:'คัดลอกรายงานสถานการณ์', copied:'คัดลอกรายงานแล้ว · วางใน LINE/เอกสารได้เลย',
-  wl_overflow:'ล้นตลิ่ง', wl_near:'ใกล้ล้นตลิ่ง', wl_high:'น้ำมาก', wl_normal:'ปกติ', wl_low:'น้ำน้อย', wl_critlow:'น้อยวิกฤต', wl_unknown:'ไม่มีข้อมูล',
+  wl_overflow:'ล้นตลิ่ง', wl_near:'ใกล้ล้นตลิ่ง', wl_watch:'เฝ้าระวัง', wl_high:'น้ำมาก', wl_normal:'ปกติ', wl_low:'น้ำน้อย', wl_critlow:'น้อยวิกฤต', wl_unknown:'ไม่มีข้อมูล',
   rain_none:'ไม่มีฝน', rain_light:'ฝนเล็กน้อย', rain_mod:'ฝนปานกลาง', rain_heavy:'ฝนหนัก', rain_vheavy:'ฝนหนักมาก',
   dam_over:'เกินความจุ', dam_watch:'น้ำมาก เฝ้าระวัง', dam_much:'น้ำมาก', dam_normal:'ปกติ', dam_low:'น้ำน้อย', nodata:'ไม่มีข้อมูล',
   lv:'ระดับน้ำ (ม.รทก.)', bank:'ระดับตลิ่ง (ม.รทก.)', diffbank:'ห่างจากตลิ่ง (ม.)', flow:'อัตราการไหล (ม³/วิ)', time:'เวลาวัด',
-  up:'▲ เพิ่มขึ้น', down:'▼ ลดลง', steady:'▬ ทรงตัว', stale:'ข้อมูลเก่ากว่า 24 ชม.',
+  up:'▲ เพิ่มขึ้น', down:'▼ ลดลง', steady:'▬ ทรงตัว', stale:'ข้อมูลเก่ากว่า 6 ชม.',
   wl_nodata:'ไม่มีข้อมูลปัจจุบัน',
   lyRadar:'เรดาร์ฝน', radarPlay:'เล่น/หยุดภาพย้อนหลัง', radarNow:'ล่าสุด',
   radarLoading:'กำลังโหลดเรดาร์…', radarFail:'โหลดเรดาร์ไม่สำเร็จ',
@@ -99,7 +99,7 @@ th:{
   • ปุ่ม ◀ ข้างแผงรายการ = ซ่อน/แสดงแผง เพื่อดูแผนที่เต็มจอ
   <h4>เครื่องมือสำหรับเจ้าหน้าที่</h4>
   • 📋 คัดลอกรายงานสถานการณ์ = สรุปสถานีวิกฤต/ฝน/เขื่อน พร้อมวางส่ง LINE หรือรายงาน<br>
-  • ⏱ ป้ายเหลืองในรายการ = สถานีส่งข้อมูลเก่ากว่า 24 ชม. ใช้วิจารณญาณก่อนอ้างอิง<br>
+  • ⏱ ป้ายเหลืองในรายการ = สถานีส่งข้อมูลเก่ากว่า 6 ชม. ใช้วิจารณญาณก่อนอ้างอิง<br>
   • ข้อมูลรีเฟรชอัตโนมัติทุก 10 นาที หรือกดปุ่มรีเฟรชมุมขวาบน
   <h4>แหล่งข้อมูล</h4>
   รวบรวมจาก API สาธารณะ: สสน. (thaiwater.net) · กรมชลประทาน · HII · JPS มาเลเซีย (Public Infobanjir) · ลิงก์ CCTV ปภ. และโทรมาตรกรมชลฯ ในหมุดกล้อง`
@@ -108,27 +108,29 @@ const t = k => STR.th[k] ?? k;
 const tProv = p => STR.th.prov[p] || p;
 const locale = () => 'th-TH';
 
-/* ================= เกณฑ์สถานะ ================= */
+/* ================= เกณฑ์สถานะ (ตัวเลขเกณฑ์อยู่ใน js/criteria.js ใช้ร่วมกับหน้าแรก) ================= */
+const FC = window.FloodCriteria;
 /* near = ระดับน้ำถึง 90% ของความจุลำน้ำ (ใกล้ล้นตลิ่ง) ใช้สีส้มสด #ea580c ให้ต่างจากแดงล้นตลิ่งชัด ๆ
    น้อยวิกฤตเดิมใช้ส้มเดียวกัน จึงย้ายไปเป็นสีน้ำตาลเข้ม ไม่ให้สับสนกันบนแผนที่ */
 const WL_CLASSES = {
   overflow:{color:'var(--st-danger)', order:0},
   near:    {color:'#ea580c', order:1},
-  high:    {color:'var(--data)', order:2},
-  normal:  {color:'var(--st-normal)', order:3},
-  low:     {color:'var(--st-watch)', order:4},
-  critlow: {color:'#78350f', order:5},
-  unknown: {color:'var(--ink-3)', order:6}
+  watch:   {color:'var(--st-watch)', order:2},   // สีเดียวกับ "เฝ้าระวัง" ในหน้าแรก
+  high:    {color:'var(--data)', order:3},
+  normal:  {color:'var(--st-normal)', order:4},
+  low:     {color:'#0891b2', order:5},           // เดิมใช้สีเหลืองเดียวกับเฝ้าระวัง
+  critlow: {color:'#78350f', order:6},
+  unknown: {color:'var(--ink-3)', order:7}
 };
 /* ช่วง % ที่แสดงในคำอธิบายสัญลักษณ์ */
-const WL_RANGE = {overflow:'>100%', near:'90–100%', high:'70–90%'};
-const WL_URGENT = new Set(['overflow','near','high']);   // นับเป็นสถานีเฝ้าระวัง (≥70%)
+const WL_RANGE = {overflow:'>100%', near:'90–100%', watch:'≥85% หรือถึงเส้นเฝ้าระวัง', high:'≥70%'};
+const WL_URGENT = new Set(['overflow','near','watch','high']);   // ≥70% หรือถึงเส้นเฝ้าระวัง
 const wlLabel = cls => t('wl_'+cls);
-/* ป้ายสถานะสำหรับสถานีที่ข้อมูลเก่ากว่า 24 ชม.
+/* ป้ายสถานะสำหรับสถานีที่ข้อมูลเก่ากว่า 6 ชม. (FC.CRIT.STALE_H เท่ากับหน้าแรก)
    เดิมยังโชว์ "ล้นตลิ่ง 144%" สีแดงจากค่าที่วัดไว้เมื่อหลายวันก่อน ซึ่งอ่านแล้วเข้าใจผิดว่า
    กำลังท่วมอยู่ตอนนี้ ทั้งที่สถานีหยุดส่งข้อมูลไปแล้ว · เปลี่ยนเป็นสีเทา "ไม่มีข้อมูลปัจจุบัน"
    และไม่แสดงเปอร์เซ็นต์ เพราะค่านั้นไม่สะท้อนสถานการณ์จริง ณ ตอนนี้ */
-/* หมวดที่ใช้นับ/กรองในแถบสรุป: เฉพาะสถานีที่หยุดส่งข้อมูลเกิน 24 ชม. เท่านั้นที่นับเป็น
+/* หมวดที่ใช้นับ/กรองในแถบสรุป: เฉพาะสถานีที่หยุดส่งข้อมูลเกิน 6 ชม. เท่านั้นที่นับเป็น
    "ไม่มีข้อมูลปัจจุบัน" เพื่อไม่ให้ค่าที่ค้างอยู่ไปโป่งการ์ดล้นตลิ่ง/น้ำมาก
    หมายเหตุ: สถานีคลาส unknown ไม่ใช่พวกเดียวกัน · ส่วนใหญ่ส่งข้อมูลปกติ เพียงแต่ไม่มี
    ระดับตลิ่งอ้างอิงจึงคำนวณเปอร์เซ็นต์ไม่ได้ จึงคงพฤติกรรมเดิมไว้ (ไม่นับในการ์ด) */
@@ -136,7 +138,15 @@ const wlBucket = s => isStale(s.dt) ? 'nodata' : s.cls;
 const wlBadge = (s, dec=1, sep=' · ') => isStale(s.dt)
   ? { color: WL_CLASSES.unknown.color, text: t('wl_nodata') }
   : { color: WL_CLASSES[s.cls].color,
-      text: wlLabel(s.cls) + (s.pct!=null ? `${sep}${fmt(s.pct,dec)}%` : '') };
+      text: wlLabel(s.cls) + (s.pct!=null ? `${sep}${fmt(dec ? s.pct : Math.floor(s.pct),dec)}%` : '') };
+/* สถานะจาก FC.status (js/criteria.js) ชุดเดียวกับหน้าแรก · ต่ำกว่าเฝ้าระวังแบ่งย่อยตาม % ต่อ (น้ำมาก/ปกติ/น้ำน้อย) */
+function statusClass(o){
+  const v = FC.status(o);
+  if(v==='over') return 'overflow';
+  if(v==='near' || v==='watch') return v;
+  if(v==='na' || v==='unknown') return 'unknown';
+  return o.pct==null ? 'normal' : o.pct >= 70 ? 'high' : wlClass(o.pct);
+}
 function wlClass(pct){
   if(pct==null || isNaN(pct)) return 'unknown';
   if(pct>100) return 'overflow';
@@ -190,7 +200,7 @@ const fmt = (v,d=2) => v==null ? '…' : v.toLocaleString(locale(),{minimumFract
 function isStale(dtStr){          // dt รูปแบบ "2026-07-03 18:30" (เวลาไทย)
   if(!dtStr) return false;
   const d = new Date(dtStr.replace(' ','T')+'+07:00');
-  return !isNaN(d) && (Date.now()-d.getTime()) > 24*3600*1000;
+  return !isNaN(d) && (Date.now()-d.getTime()) > FC.CRIT.STALE_H*3600*1000;
 }
 
 async function fetchJSON(url, timeout=25000){
@@ -811,7 +821,7 @@ function applyWlFilter(){
     if(show){ if(!gWL.hasLayer(m)) m.addTo(gWL); } else if(gWL.hasLayer(m)) gWL.removeLayer(m); });
 }
 function shareSnapshot(){
-  const all=allWl(), over=all.filter(s=>wlBucket(s)==='overflow'), high=all.filter(s=>wlBucket(s)==='near'||wlBucket(s)==='high');
+  const all=allWl(), over=all.filter(s=>wlBucket(s)==='overflow'), high=all.filter(s=>['near','watch','high'].includes(wlBucket(s)));
   const top=[...over,...high].sort((a,b)=>(b.pct??-1)-(a.pct??-1)).slice(0,6);
   const W=720,H=210+top.length*28+40, c=document.createElement('canvas'); c.width=W; c.height=H;
   const x=c.getContext('2d');
@@ -823,7 +833,8 @@ function shareSnapshot(){
   x.font='bold 38px sans-serif'; x.fillStyle='#f87171'; x.fillText(String(over.length), 40, 142);
   x.fillStyle='#fbbf24'; x.fillText(String(high.length), 240, 142);
   x.font='13px sans-serif'; x.fillStyle='#cbd5e1';
-  x.fillText('สถานีล้นตลิ่ง', 40, 166); x.fillText('เฝ้าระวังสูง (≥70%)', 240, 166);
+  x.fillText('สถานีล้นตลิ่ง', 40, 166); x.fillText('น้ำมากถึงใกล้ตลิ่ง', 240, 166);
+  const miss=missingSrc(); if(miss.length){ x.fillStyle='#fbbf24'; x.fillText(('ข้อมูลไม่ครบ: ขาด '+miss.join(' · ')).slice(0,60), 240, 84); }
   let yy=208; x.font='14px sans-serif';
   top.forEach(s=>{ x.fillStyle=(WL_CLASSES[s.cls]||{color:'#888'}).color; x.fillRect(20,yy-12,10,10);
     x.fillStyle='#e2e8f0'; x.fillText(`${s.code||''} ${s.name} (อ.${s.amphoe}) ${s.pct!=null?Math.round(s.pct)+'%':''}`.slice(0,58), 38, yy); yy+=28; });
@@ -862,7 +873,7 @@ function buildLegend(){
     const d = L.DomUtil.create('div','legend'+(legendOpen?' open':''));
     d.innerHTML = `<div class="lg-body">
       <h4>${t('legWL')}</h4>
-      ${['overflow','near','high'].map(k=>`<div class="lg"><span class="sw" style="background:${WL_CLASSES[k].color}"></span>${wlLabel(k)} <span style="color:var(--ink-3);font-size:.9em">${WL_RANGE[k]}</span></div>`).join('')}
+      ${['overflow','near','watch','high'].map(k=>`<div class="lg"><span class="sw" style="background:${WL_CLASSES[k].color}"></span>${wlLabel(k)} <span style="color:var(--ink-3);font-size:.9em">${WL_RANGE[k]}</span></div>`).join('')}
       ${map.hasLayer(gRain) ? rainLegendHTML() : ''}
       ${map.hasLayer(gJps) ? jpsLegendHTML() : ''}
       ${zoneLegendHTML()}
@@ -886,23 +897,37 @@ let wlStations = [], rainSpots = [], damList = [], riskAreas = [];
 let markersById = {};
 /* สถานี ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป. นับในแถบสรุป/รายการด้วย ให้ตัวเลขตรงกับหน้าแรกซึ่งนับทุกแหล่ง
    (เดิมนับแค่ wlStations จึงขึ้น "ล้นตลิ่ง 0" ทั้งที่หน้าแรกบอกว่ามีสถานี ปภ. ล้นตลิ่ง)
-   เกณฑ์เดียวกับหน้าแรก: ล้นตลิ่ง = ระดับ ≥ ตลิ่ง · ไม่มี % → ถึงเส้นเฝ้าระวังของหน่วยงานนับเป็น "ใกล้ล้นตลิ่ง" */
+   เกณฑ์จาก FC.status ฟังก์ชันเดียวกับหน้าแรก */
 const extraWl = {ddpm:[], tele:[], hyd:[]};
-const allWl = () => [...wlStations, ...extraWl.ddpm, ...extraWl.tele, ...extraWl.hyd];
+const allWl = () => [...FC.withoutTele(wlStations, extraWl.tele), ...extraWl.ddpm, ...extraWl.tele, ...extraWl.hyd];
 const thDt = d => d && !isNaN(d) ? new Date(d.getTime() + 7*3600e3).toISOString().slice(0,16).replace('T',' ') : '';
 function extraRow(src, tag, o){
-  const {cur, bank, warn, pct} = o;
-  const cls = cur==null ? 'unknown' : bank!=null && cur >= bank ? 'overflow'
-    : pct!=null ? wlClass(pct)
-    : warn!=null && warn < (bank ?? Infinity) && cur >= warn ? 'near'
-    : bank!=null ? 'normal' : 'unknown';
+  const {cur, bank} = o;
+  const cls = statusClass(o);
   return {...o, id:`${src}:${o.code}`, src, tag, msl:cur, cls, diff: bank!=null && cur!=null ? bank - cur : null};
 }
-const extraColor = (s, base) => isStale(s.dt) ? 'var(--ink-3)' : s.cls==='overflow' || s.cls==='near' ? WL_CLASSES[s.cls].color : base;
+const extraColor = (s, base) => isStale(s.dt) ? 'var(--ink-3)' : ['overflow','near','watch'].includes(s.cls) ? WL_CLASSES[s.cls].color : base;
 let filterProv = 'นราธิวาส';
 let filterClass = null;
 let lastGraphReq = 0;
 /* ================= โหลดข้อมูลทั้งหมด ================= */
+/* แถบ "ข้อมูลไม่ครบ" ใต้หัวเว็บ แสดงทุกขนาดจอ (ข้อความใน #updated ถูกซ่อนบนมือถือ)
+   แหล่งระดับน้ำดูจากค่าสดที่มีจริงด้วย FC.missingSources เหมือนหน้าแรก · ชั้นอื่นบอกชื่อที่โหลดไม่ได้ */
+let failedLayers = [], firstLoadDone = false;
+const missingSrc = () => { const p = a => a.filter(s => s.prov==='นราธิวาส');
+  return FC.missingSources({tw:p(twWl), ddpm:p(extraWl.ddpm), tele:p(extraWl.tele), hyd:p(extraWl.hyd)}); };
+function renderSrcWarn(){
+  const el = document.getElementById('srcWarn');
+  if(!el || !firstLoadDone) return;
+  const miss = missingSrc();
+  const other = failedLayers.filter(n => !['ระดับน้ำ สสน.','ปภ.','โทรมาตร ชป.','อุทกวิทยา ชป.'].includes(n));
+  // ขึ้นเฉพาะเมื่อขาดแหล่งระดับน้ำ · ชั้นอื่นโหลดไม่ได้อย่างเดียวบอกใน #updated ไม่งั้นแถบขึ้นตลอดจนคนเลิกอ่าน
+  const html = miss.length ? `<b>ข้อมูลไม่ครบ</b> ไม่มีระดับน้ำล่าสุดจาก ${esc(miss.join(' · '))} จำนวนสถานีอาจต่ำกว่าจริง`
+    + (other.length ? ` · ชั้นที่โหลดไม่ได้: ${esc(other.join(', '))}` : '') : '';
+  if(el.innerHTML === html) return;
+  el.innerHTML = html; el.hidden = !html;
+  map.invalidateSize();   // แถบขึ้น/หายเปลี่ยนความสูงแผนที่
+}
 let loadingAll = false;
 async function loadAll(){
   if(loadingAll) return;   // ตัวตั้งเวลา/กลับมาที่แอปชนกันระหว่างโหลด → ใช้รอบที่กำลังโหลดอยู่
@@ -911,10 +936,17 @@ async function loadAll(){
     const btn = document.getElementById('btnRefresh');
     btn.classList.add('loading'); btn.disabled = true;
     document.getElementById('updated').textContent = t('loading');
-    const results = await Promise.allSettled([loadWaterLevel(), loadDwr(), loadRain(), loadDam(), loadSea(), loadCctv(), loadDdpm(), loadViCam(), loadTelerid(), loadFlashFlood(), loadOnwrActive(), loadHyd(), loadEws(), loadJps()]);
+    const jobs = [['ระดับน้ำ สสน.',loadWaterLevel], ['โทรมาตร ทน.',loadDwr], ['ฝน 24 ชม.',loadRain], ['เขื่อน',loadDam], ['คลื่นพายุ',loadSea], ['CCTV',loadCctv],
+      ['ปภ.',loadDdpm], ['CCTV เทศบาล',loadViCam], ['โทรมาตร ชป.',loadTelerid], ['จุดเสี่ยงฉับพลัน',loadFlashFlood], ['เรดาร์ สทนช.',loadOnwrActive],
+      ['อุทกวิทยา ชป.',loadHyd], ['เตือนภัย ทน.',loadEws], ['JPS มาเลเซีย',loadJps]];
+    const results = await Promise.allSettled(jobs.map(([,fn]) => fn()));
+    failedLayers = jobs.filter((_, i) => results[i].status==='rejected').map(([n]) => n);
+    firstLoadDone = true;
+    drawWL();      // โทรมาตร ชป. อาจมาทีหลัง thaiwater → ตัดสถานีที่ซ้ำออก
     renderHyd();   // thaiwater โหลดเสร็จทีหลังก็ตัดสถานีที่ซ้ำออก
     const fails = results.filter(r=>r.status==='rejected').length;
     const now = new Date().toLocaleString(locale(),{dateStyle:'medium', timeStyle:'short'});
+    document.getElementById('updated').title = fails ? 'โหลดไม่ได้: ' + failedLayers.join(', ') : '';
     document.getElementById('updated').innerHTML =
       `${t('updated')} ${now}` + (fails ? `<br><span style="color:var(--st-watch)">${t('partial')} (${fails})</span>` : '');
     btn.classList.remove('loading'); btn.disabled = false;
@@ -934,7 +966,10 @@ async function loadWaterLevel(){
     const st = d.station || {};
     const lat = num(st.tele_station_lat), lon = num(st.tele_station_long);
     if(lat==null || lon==null) return null;
-    const pct = num(d.storage_percent);
+    // ตลิ่ง/% แบบเดียวกับหน้าแรก · สถานีโทรมาตร ชป. ส่ง min_bank = 0 เดิมจึงขึ้น "ล้นตลิ่ง" ผิดใน popup
+    const bank = FC.validBank(st.min_bank, st.left_bank, st.right_bank), msl = num(d.waterlevel_msl);
+    const pct = FC.fillPct({pct:num(d.storage_percent), msl, bank, ground:num(st.ground_level)});
+    const gap = msl!=null && bank!=null ? bank - msl : null;
     return {
       id: 'wl'+(st.id ?? Math.random()),
       stationId: st.id,
@@ -946,15 +981,14 @@ async function loadWaterLevel(){
       prov: thName(d.geocode?.province_name),
       agency: thName(d.agency?.agency_shortname),
       dt: d.waterlevel_datetime || '',
-      msl: num(d.waterlevel_msl),
-      prev: num(d.waterlevel_msl_previous),
-      bank: num(st.min_bank),
-      diff: num(d.diff_wl_bank),
-      diffText: d.diff_wl_bank_text || '',
+      msl, prev: num(d.waterlevel_msl_previous), bank, sit: num(d.situation_level),
+      diff: gap!=null ? Math.abs(gap) : null,
+      diffText: gap==null ? '' : gap > 0 ? 'ต่ำกว่าตลิ่ง (ม.)' : gap < 0 ? 'ล้นตลิ่ง (ม.)' : 'เท่าระดับตลิ่ง',
       discharge: num(d.discharge),
-      pct, cls: wlClass(pct), lat, lon
+      pct, cls: statusClass({cur:msl, bank, pct}), lat, lon
     };
   }).filter(Boolean);
+  twWl = FC.dedupe(twWl);
   drawWL();
 }
 
@@ -963,14 +997,14 @@ async function loadWaterLevel(){
 let twWl = [], dwrWl = [];
 function drawWL(){
   gWL.clearLayers(); markersById = {}; wlStations = [];
-  [...twWl, ...dwrWl].forEach(s => {
+  [...FC.withoutTele(twWl, extraWl.tele), ...dwrWl].forEach(s => {
     const cls = s.cls, C = WL_CLASSES[cls];
-    /* สถานีที่หยุดส่งข้อมูลเกิน 24 ชม. ต้องไม่แสดงเป็นหมุดแดงกะพริบเหมือนกำลังล้นตลิ่งจริง
+    /* สถานีที่หยุดส่งข้อมูลเกิน 6 ชม. ต้องไม่แสดงเป็นหมุดแดงกะพริบเหมือนกำลังล้นตลิ่งจริง
        ใช้สีเทา ขนาดปกติ ไม่กะพริบ และดันลงไปอยู่ชั้นล่างสุดของหมุด */
     const stale = isStale(s.dt);
     const mColor = stale ? WL_CLASSES.unknown.color : C.color;
     const size = (!stale && WL_URGENT.has(cls)) ? 22 : 16;
-    const m = L.marker([s.lat,s.lon], {icon: mkIcon('mk-wl', mColor, size, '', !stale && cls==='overflow'), zIndexOffset:(stale?0:(6-C.order))*100})
+    const m = L.marker([s.lat,s.lon], {icon: mkIcon('mk-wl', mColor, size, '', !stale && cls==='overflow'), zIndexOffset:(stale?0:(7-C.order))*100})
       .bindPopup(()=>wlPopup(s), {maxWidth:300});
     m._sid = s.id;
     m.addTo(gWL);
@@ -1031,7 +1065,7 @@ function dwrStation(v){
     warn: num(e.wlFw), crit: num(e.wlFc),
     graph: past.slice(-72),   // 3 วันล่าสุด รายชั่วโมง (ช่วงเดียวกับกราฟสถานี thaiwater)
     cam: e.cctvEnabled && e.cctvLatestSnapshotPath ? {path: e.cctvLatestSnapshotPath, at: dwrDt(cur.lastUpdateCctv)} : null,
-    pct, cls: wlClass(pct), lat, lon
+    pct, cls: statusClass({cur:msl, bank, pct, warn:num(e.wlFw)}), lat, lon
   };
 }
 /* ภาพกล้องล่าสุดของสถานี ทน. · ระบบส่งภาพผ่าน POST เท่านั้น (ไม่มี URL ภาพตรง) → แปลงเป็น blob URL
@@ -1569,8 +1603,8 @@ async function loadDdpm(pre){
       const row = extraRow('ddpm', 'ปภ.', {
         code:String(d.code).trim(), name:String(d.name||'').trim(), lat:num(d.latitude), lon:num(d.longitude),
         prov:ddpmProvOf(d.agency, d.code), amphoe:d.amphoeName||'', river:d.basin && d.basin!=='-' ? d.basin : '',
-        cur, bank, pct: cur!=null && bank > 0 ? cur / bank * 100 : null,
-        lvNum:d.waterLevelStatus, tel:d.telephone||'', updated, dt:thDt(updated)});
+        cur, bank, pct: cur!=null && bank > 0 ? cur / bank * 100 : null, approx:true,
+        alert: d.status===0 ? 0 : d.waterLevelStatus, lvNum:d.waterLevelStatus, tel:d.telephone||'', updated, dt:thDt(updated)});
       row.marker = ddpmMarker(row);
       return row;
     });
@@ -2140,9 +2174,10 @@ function renderSidebar(){
   const counts = {};
   Object.keys(WL_CLASSES).forEach(k=>counts[k]=0);
   counts.nodata = 0;
+  renderSrcWarn();
   inProv.forEach(s=>counts[wlBucket(s)]++);
 
-  document.getElementById('summary').innerHTML = ['overflow','near','high','normal','low','critlow'].map(k=>{
+  document.getElementById('summary').innerHTML = ['overflow','near','watch','high','normal','low','critlow'].map(k=>{
     const C = WL_CLASSES[k];
     return `<div class="sumcard ${filterClass===k?'active':''}" style="background:${C.color}" onclick="toggleClass('${k}')">
       <b>${counts[k]}</b><span>${wlLabel(k)}</span></div>`;
@@ -2221,16 +2256,18 @@ function copyReport(){
   PROVINCES.forEach(p=>{
     const st = allWl().filter(s=>s.prov===p.name);
     if(!st.length) return;
-    const o = st.filter(s=>wlBucket(s)==='overflow').length, n = st.filter(s=>wlBucket(s)==='near').length, h = st.filter(s=>wlBucket(s)==='high').length;
-    lines.push(`• ${tProv(p.name)}: ${wlLabel('overflow')} ${o} · ${wlLabel('near')} ${n} · ${wlLabel('high')} ${h} / ${st.length} ${t('rpStations')}`);
+    const o = st.filter(s=>wlBucket(s)==='overflow').length, n = st.filter(s=>wlBucket(s)==='near').length, w = st.filter(s=>wlBucket(s)==='watch').length, h = st.filter(s=>wlBucket(s)==='high').length;
+    lines.push(`• ${tProv(p.name)}: ${wlLabel('overflow')} ${o} · ${wlLabel('near')} ${n} · ${wlLabel('watch')} ${w} · ${wlLabel('high')} ${h} / ${st.length} ${t('rpStations')}`);
   });
   const crit = allWl().filter(s=>WL_URGENT.has(wlBucket(s)))
-    .sort((a,b)=>(b.pct??0)-(a.pct??0)).slice(0,10);
+    .sort((a,b)=>WL_CLASSES[a.cls].order-WL_CLASSES[b.cls].order || (b.pct??0)-(a.pct??0)).slice(0,10);
+  const miss = missingSrc();
+  if(miss.length) lines.push('', `⚠ ข้อมูลไม่ครบ: ไม่มีค่าล่าสุดจาก ${miss.join(' · ')} จำนวนสถานีอาจต่ำกว่าจริง`);
   lines.push('');
   if(crit.length){
     lines.push(t('rpCrit'));
     crit.forEach(s=>lines.push(`  - ${s.name}${s.code?` (${s.code})`:''} ${s.amphoe}·${tProv(s.prov)} · ${wlLabel(s.cls)} ${s.pct!=null?fmt(s.pct,0)+'%':''} (${fmt(s.diff)} m)`));
-  } else lines.push(t('rpNoCrit'));
+  } else lines.push(miss.length ? 'ยังไม่พบสถานีเฝ้าระวังในข้อมูลที่อ่านได้' : t('rpNoCrit'));
   const topRain = [...rainSpots].sort((a,b)=>b.mm-a.mm).slice(0,3);
   if(topRain.length){
     lines.push('', t('rpRainMax'));

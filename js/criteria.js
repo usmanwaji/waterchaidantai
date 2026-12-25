@@ -19,7 +19,8 @@ const CRIT = {
   PCT_HIGH:   85,     // % ของตลิ่ง · น้ำมากใกล้ตลิ่ง แม้ทรงตัวก็เฝ้าระวัง
   PCT_RISE:   70,     // % ของตลิ่ง · "น้ำมาก" (เกณฑ์ สสน.) ใช้ร่วมกับน้ำกำลังขึ้น
   PCT_MID:    50,     // % ของตลิ่ง · ใช้ร่วมกับน้ำขึ้นเร็ว
-  STALE_H:    6,      // ชม. · ข้อมูลเก่ากว่านี้ไม่ใช้คาดการณ์
+  PCT_NEAR:   90,     // % ของตลิ่ง · "ใกล้ล้นตลิ่ง"
+  STALE_H:    6,      // ชม. · ข้อมูลเก่ากว่านี้ไม่ใช้คาดการณ์ และไม่นับเป็น "ตอนนี้"
 
   /* ---- ฝนพยากรณ์รายวัน (เกณฑ์กรมอุตุนิยมวิทยา) ---- */
   RAIN1_HEAVY: 35,    // มม./วัน · "ฝนตกหนัก"
@@ -95,6 +96,50 @@ function stationLevel(s){
   return 'normal';
 }
 
+/* ---------- สถานะระดับน้ำที่หน้าแรกและหน้าแผนที่ใช้ร่วมกัน (ทุกแหล่ง) ----------
+   s = {cur, bank, pct, approx, warn, alert}
+     pct    % ของตลิ่ง · approx = true เมื่อเป็นค่าประมาณ (ปภ. ระดับ ÷ ตลิ่ง ไม่รู้ท้องน้ำ) จึงไม่ใช้เกณฑ์ 85%
+     warn   เส้นเฝ้าระวังของหน่วยงาน (โทรมาตร/อุทกวิทยา ชป. · ทน.)
+     alert  ระดับเตือนของ ปภ. 1 ปกติ · 2 เฝ้าระวัง · 3 เตรียมรับมือ · 4-5 อพยพ
+   over    ถึงตลิ่ง
+   near    ≥ 90% ของตลิ่ง หรือ ปภ. ประกาศเตรียมรับมือขึ้นไป
+   watch   ≥ 85% ของตลิ่ง หรือถึงเส้นเฝ้าระวังของหน่วยงาน
+   normal  ต่ำกว่าทั้งหมด · unknown มีค่าแต่ไม่มีเกณฑ์ให้เทียบ · na ไม่มีค่า */
+function status(s){
+  const {cur, bank, pct, warn, alert} = s;
+  if(cur==null) return 'na';
+  if(bank!=null ? cur >= bank && (pct==null || pct >= 100) : pct!=null && pct > 100) return 'over';
+  if((pct!=null && pct >= CRIT.PCT_NEAR) || alert >= 3) return 'near';
+  if((pct!=null && !s.approx && pct >= CRIT.PCT_HIGH) || alert === 2) return 'watch';
+  if(warn!=null && (bank==null || warn < bank) && cur >= warn) return 'watch';
+  return bank==null && pct==null && warn==null && !alert ? 'unknown' : 'normal';
+}
+
+const codeKey = c => String(c||'').replace(/\s+/g,'').toUpperCase();
+/* รหัสเวลา: รับ Date หรือ "YYYY-MM-DD HH:mm" (เวลาไทย) */
+const timeOf = dt => !dt ? NaN : dt instanceof Date ? +dt : +new Date(String(dt).replace(' ','T')+'+07:00');
+const isFresh = (dt, now) => { const t = timeOf(dt); return !isNaN(t) && (now || Date.now()) - t <= CRIT.STALE_H*3600e3; };
+
+/* โทรมาตร ชป. อยู่ทั้งใน telerid และ thaiwater (รหัสเดียวกัน) · ใช้ค่าจาก telerid ซึ่งใหม่กว่าและมีเส้นเฝ้าระวัง
+   ตัดออกเฉพาะเมื่อ telerid มีค่าสด ถ้า telerid ล่มยังเหลือ thaiwater */
+function withoutTele(tw, tele){
+  const have = new Set(tele.filter(s => isFresh(s.dt)).map(s => codeKey(s.code)));
+  return tw.filter(s => !have.has(codeKey(s.code)));
+}
+
+/* แหล่งระดับน้ำที่ไม่มีค่าสดเลย → หน้าเว็บต้องบอกว่า "ข้อมูลไม่ครบ" และห้ามสรุปว่าปกติ
+   ดูจากค่าที่ใช้ได้จริง ไม่ใช่ว่าคำขอสำเร็จไหม จึงจับได้ทั้งโหลดไม่ได้และต้นทางค้าง
+   อุทกวิทยา ชป. ซ้ำกับ thaiwater เกือบทุกสถานี นับว่าขาดเมื่อ thaiwater ไม่มีสถานีรหัส X. แทนให้ */
+function missingSources({tw, ddpm, tele, hyd}){
+  const has = (a, f) => (a||[]).some(s => (s.cur ?? s.msl)!=null && isFresh(s.dt) && (!f || f(s)));
+  const out = [];
+  if(!has(tw)) out.push('สสน. (thaiwater)');
+  if(!has(ddpm)) out.push('ปภ.');
+  if(!has(tele)) out.push('โทรมาตร ชป.');
+  if(!has(hyd) && !has(tw, s => /^X\./.test(s.code||''))) out.push('อุทกวิทยา ชป.');
+  return out;
+}
+
 /* ตัดสถานีซ้ำ (ชื่อเดียวกัน จังหวัดเดียวกัน จากคนละหน่วยงาน)
    เก็บตัวที่มีข้อมูลตลิ่ง/สถานะครบกว่า ไม่งั้นสถานีเดียวถูกนับสองครั้ง */
 function dedupe(list){
@@ -160,5 +205,5 @@ function amphoeRisk(x){
   return {lv, ...AMP_LV[lv], why: why.join(' · '), bar};
 }
 
-window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, dedupe, maxRoll3, amphoeRisk, AMP_LV};
+window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, isFresh, withoutTele, missingSources, dedupe, maxRoll3, amphoeRisk, AMP_LV};
 })();

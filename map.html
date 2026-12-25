@@ -42,6 +42,7 @@ header h1 small{display:block;font-size:11px;font-weight:400;opacity:.85}
 /* ===== Warning banner ===== */
 #banner{display:none;background:var(--st-danger);color:#fff;padding:6px 14px;font-size:13px;font-weight:500}
 #banner.show{display:block}
+#srcWarn{background:var(--st-watch-wash);color:var(--ink);border-bottom:1px solid var(--line);padding:6px 14px;font-size:13px;line-height:1.5}
 
 /* ===== Layout ===== */
 #wrap{flex:1;display:flex;min-height:0;position:relative}
@@ -316,6 +317,7 @@ footer a:hover{text-decoration:underline}
 </header>
 
 <div id="banner"></div>
+<div id="srcWarn" role="status" hidden></div>
 
 <div id="wrap">
   <aside id="sidebar" class="hidden"><!-- จอคอม: ซ่อนเป็นค่าเริ่มต้น กดปุ่ม ▶ เพื่อแสดง -->
@@ -413,7 +415,8 @@ footer a:hover{text-decoration:underline}
 </footer>
 
 <script src="js/rivers.js?v=5"></script>
-<script src="map.js?v=49"></script>
+<script src="js/criteria.js?v=3"></script>
+<script src="map.js?v=50"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script src="js/supabase-client.js?v=3" defer></script>
 <script src="js/auth-ui.js?v=3" defer></script>

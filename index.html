@@ -288,6 +288,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
 /* ระดับน้ำเทียบตลิ่งในประโยคใต้หัวข้อ ใช้สีและแถบไฮไลต์เดียวกับหัวข้อ (.hero-word) */
 .hero-sub .hero-fb{font-weight:700;margin:0 .1em}
 .hero-sub .hero-note{display:block;margin-top:.5em}
+.hero-sub .hero-miss{border-left:3px solid var(--st-watch);padding-left:.6em;color:var(--ink-2)}
 .hero-sub .hero-note a{color:var(--signal);font-weight:700;text-decoration:underline;text-underline-offset:2px}
 
 /* js/motion.js ซ่อนการ์ดใต้จอไว้รอเลื่อนถึง · ตอนพิมพ์ต้องเห็นทุกใบ */
@@ -589,11 +590,11 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
   </div>
 
   <div class="card full" id="stCard">
-    <h2>มาตรวัดน้ำต้องระวังเป็นพิเศษ (ระดับน้ำ ≥ 90% ของตลิ่ง) <span class="where" id="whereSt"></span></h2>
+    <h2>มาตรวัดน้ำต้องระวังเป็นพิเศษ (ถึงเกณฑ์เฝ้าระวังขึ้นไป) <span class="where" id="whereSt"></span></h2>
     <div id="stList"><span class="spin"></span></div>
     <details class="fold fold-note">
     <summary>คำอธิบาย</summary>
-    <div class="note">มาตรวัดน้ำที่ระดับน้ำถึง 90% ของตลิ่งขึ้นไป (รวมล้นตลิ่ง) เรียงจากล้นตลิ่ง แล้วตาม % · รวมทุกแหล่งชุดเดียวกับการ์ดน้ำท่า: สสน./ชป. (thaiwater) · ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป. · % ของตลิ่ง = ความลึกน้ำเทียบความลึกลำน้ำจากท้องน้ำถึงตลิ่ง (สถานี ปภ. วัดจากศูนย์ไม้วัด ใช้ ระดับ ÷ ตลิ่ง) · โทรมาตร/อุทกวิทยา ชป. รายงานเป็น ม.รทก. ไม่มีระดับท้องน้ำ คิด % ไม่ได้ จึงใช้เส้นเฝ้าระวังของ ชป. (ส่วนใหญ่ต่ำกว่าตลิ่ง 1 ม.) แทน · ไม่นับค่าที่เก่ากว่า 6 ชม. · เลือกอำเภอที่การ์ดพยากรณ์อากาศเพื่อดูเฉพาะอำเภอนั้น · คลิกเพื่อดูบนแผนที่</div>
+    <div class="note">ใช้เกณฑ์เดียวกับประโยคบนสุดและหน้าแผนที่ · <b>ล้นตลิ่ง</b> = ถึงระดับตลิ่ง · <b>ใกล้ตลิ่ง</b> = ตั้งแต่ 90% ของตลิ่ง หรือ ปภ. ประกาศเตรียมรับมือขึ้นไป · <b>เฝ้าระวัง</b> = ตั้งแต่ 85% ของตลิ่ง หรือถึงเส้นเฝ้าระวังของหน่วยงานเจ้าของสถานี · รวม สสน./ชป. (thaiwater) · ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป. เฉพาะค่าที่วัดใน 6 ชม. · สถานี ปภ. ไม่มีระดับท้องน้ำ % จึงเป็นค่าประมาณ (ระดับ ÷ ตลิ่ง)</div>
     </details>
   </div>
 
@@ -673,7 +674,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
   <span style="margin-left:auto"><a href="privacy.html">ความเป็นส่วนตัว</a> · อยู่ระหว่างการทดลองปรับปรุง · <a href="mailto:naraflood@gmail.com">naraflood@gmail.com</a></span>
 </footer>
 
-<script src="js/criteria.js?v=2"></script>
+<script src="js/criteria.js?v=3"></script>
 <script src="js/tide.js?v=3"></script>
 <script>
 'use strict';
@@ -1512,41 +1513,14 @@ function renderRain7(met, sel){
   document.getElementById('stripRain').textContent = fmt1(sum);
   document.getElementById('stripSoil').textContent = fmt1(soil);
 }
-/* ---------- มาตรวัดน้ำต้องระวังเป็นพิเศษ: ระดับน้ำถึง 90% ของตลิ่งขึ้นไป ----------
-   รวมทุกแหล่งชุดเดียวกับการ์ดน้ำท่า (เดิมใช้แค่ thaiwater พอ thaiwater ล่มการ์ดขึ้น "โหลดไม่สำเร็จ" ทั้งที่แหล่งอื่นมีข้อมูล)
-   % ของตลิ่ง = ความลึกน้ำเทียบความลึกลำน้ำ (ระดับน้ำ − ท้องน้ำ) ÷ (ตลิ่ง − ท้องน้ำ) แบบเดียวกับ thaiwater
-   · สสน./ชป. (thaiwater): มีท้องน้ำ (ground_level) คำนวณได้ตรง (FC.fillPct)
-   · ปภ.: ระดับวัดจากศูนย์ไม้วัด (ไม่ต่ำกว่า 0) จึงใช้ ระดับ ÷ ตลิ่ง
-   · โทรมาตร ชป. (telerid) / อุทกวิทยา ชป.: ระดับเป็น ม.รทก. ไม่มีท้องน้ำ คิด % ไม่ได้ (บ้านกาวะ 19.48 / ตลิ่ง 38
-     ไม่ได้แปลว่าน้ำครึ่งตลิ่ง) จึงใช้เส้นเฝ้าระวังของ ชป. เอง (ส่วนใหญ่ต่ำกว่าตลิ่ง 1 ม.) แทน
-     ยกเว้นสถานีหลักใน WTA ที่รู้พื้นท้องน้ำ
-   ล้นตลิ่งนับทุกแหล่ง · ค่าที่เก่ากว่า WTA_STALE_H ชม. ไม่นับ · เลือกอำเภอแล้วเหลือเฉพาะอำเภอนั้น */
-const ST_PCT = 90;
+/* ---------- มาตรวัดน้ำต้องระวังเป็นพิเศษ: สถานีที่ถึงเกณฑ์เฝ้าระวังขึ้นไป ----------
+   ใช้ชุดเดียวกับประโยคบนสุด (heroPool → FC.status) จำนวนจึงตรงกับฮีโร่และหน้าแผนที่เสมอ */
 const ST_MAX = 12;
+const ST_ORD = {over:0, high:1, watch:2};
 function stWatchList(){
-  const now = Date.now();
-  const ok = s => s.cur!=null && s.bank!=null && (!amp || wtaAmpName(s.amphoe)===amp) &&
-    !(s.dt && !isNaN(s.dt) && now - s.dt > WTA_STALE_H*3600e3);
-  const out = [];
-  const add = (s, pct, warnOnly) => {
-    const over = s.cur >= s.bank && (pct==null || pct >= 100);
-    if(over || (pct!=null ? pct >= ST_PCT : warnOnly && s.warn!=null && s.cur >= s.warn))
-      out.push({name:s.name, river:s.river, amphoe:wtaAmpName(s.amphoe), tag:s.tag, over, pct, gap:s.bank - s.cur});
-  };
-  wlAll.filter(s=>s.prov===prov).forEach(s=>{
-    const x = {...s, cur:s.msl, tag:''};
-    if(ok(x)) add(x, x.pct, false);
-  });
-  ddpmAll.forEach(s=>{
-    const x = {...s, tag:'ปภ.'};
-    if(ok(x) && x.bank > 0) add(x, x.cur / x.bank * 100, false);
-  });
-  ridAll.concat(hydExtra()).forEach(s=>{
-    const x = {...s, tag:WTA_TAG[s.src]||''}, g = WTA.find(w=>w.code===s.code)?.ground;
-    if(ok(x)) add(x, g!=null && x.bank > g ? (x.cur - g) / (x.bank - g) * 100 : null, true);
-  });
-  // ล้นตลิ่งก่อน แล้วตาม % (สถานีที่ใช้เส้นเฝ้าระวังแทน % ถือเป็น 90) เสมอกันดูว่าห่างตลิ่งน้อยกว่า
-  return out.sort((a,b)=> b.over-a.over || (b.pct ?? ST_PCT) - (a.pct ?? ST_PCT) || a.gap-b.gap);
+  return heroPool().filter(s=>s.prov===prov && s.lvl in ST_ORD && (!amp || wtaAmpName(s.amphoe)===amp))
+    .map(s=>({name:s.name, river:s.river, amphoe:wtaAmpName(s.amphoe), tag:s.src, lvl:s.lvl, over:s.lvl==='over', pct:s.pct ?? s.pctEst ?? null, gap:fbOf(s)}))
+    .sort((a,b)=> ST_ORD[a.lvl]-ST_ORD[b.lvl] || (b.pct ?? 0)-(a.pct ?? 0) || (a.gap ?? 99)-(b.gap ?? 99));
 }
 function renderStations(){
   const el = document.getElementById('stList');
@@ -1557,15 +1531,17 @@ function renderStations(){
      ถ้าโหลดสถานีไม่สำเร็จต้องบอกว่าไม่รู้ ไม่ใช่แสดงเลข 0
      ซึ่งจะอ่านได้ว่า "ปลอดภัย" ทั้งที่ความจริงคือไม่มีข้อมูล */
   const stripSt = document.getElementById('stripSt');
-  if(stripSt) stripSt.textContent = any ? String(hot.length) : 'ไม่มีข้อมูล';
+  if(stripSt) stripSt.textContent = any ? String(hot.length) + (missingSrc().length ? '+' : '') : 'ไม่มีข้อมูล';
 
   if(!any){ el.innerHTML = 'โหลดข้อมูลสถานีไม่สำเร็จ'; return; }
-  if(!hot.length){ el.innerHTML = `<div style="color:var(--st-normal);font-size:12.5px">${amp?`อ.${amp}`:`จ.${prov}`} ไม่มีมาตรวัดน้ำที่ระดับน้ำถึง ${ST_PCT}% ของตลิ่งขณะนี้</div>`; return; }
-  el.innerHTML = hot.slice(0, ST_MAX).map(s=>{
-    const c = s.over ? 'var(--st-danger)' : 'var(--st-warn)';
-    const t = s.over ? `ล้นตลิ่ง${s.gap < 0 ? ` +${(-s.gap).toFixed(2)} ม.` : ''}`
-      : s.pct!=null ? `${Math.round(s.pct)}% ของตลิ่ง`
-      : `ถึงเกณฑ์เฝ้าระวัง · ต่ำกว่าตลิ่ง ${s.gap.toFixed(2)} ม.`;
+  const miss = missingSrc(), where = amp?`อ.${amp}`:`จ.${prov}`;
+  const warn = miss.length ? `<div style="color:var(--st-watch);font-size:12.5px;margin-bottom:6px">ข้อมูลไม่ครบ · ไม่มีค่าล่าสุดจาก ${esc(miss.join(' · '))} รายการนี้อาจขาดสถานีที่น้ำสูง</div>` : '';
+  if(!hot.length){ el.innerHTML = warn || `<div style="color:var(--st-normal);font-size:12.5px">${where} ไม่มีมาตรวัดน้ำที่ถึงเกณฑ์เฝ้าระวังขณะนี้</div>`; return; }
+  el.innerHTML = warn + hot.slice(0, ST_MAX).map(s=>{
+    const c = s.over ? 'var(--st-danger)' : s.lvl==='high' ? 'var(--st-warn)' : 'var(--st-watch)';
+    const t = s.over ? `ล้นตลิ่ง${s.gap!=null && s.gap < 0 ? ` +${(-s.gap).toFixed(2)} ม.` : ''}`
+      : s.pct!=null ? `${Math.floor(s.pct)}% ของตลิ่ง`
+      : `ถึงเกณฑ์เฝ้าระวัง${s.gap!=null ? ` · ต่ำกว่าตลิ่ง ${s.gap.toFixed(2)} ม.` : ''}`;
     const sub = [s.river, s.amphoe && `อ.${s.amphoe}`, s.tag].filter(Boolean).map(esc).join(' · ');
     return `<a class="st" style="border-left-color:${c};text-decoration:none;color:inherit" href="map.html">
       <span><span class="nm">${esc(s.name)}</span> <span class="sub">${sub}</span></span>
@@ -1644,40 +1620,37 @@ function rerenderHero(){
 }
 const kmBetween = (a,b,c,d) => { const R=6371, r=Math.PI/180, x=Math.sin((c-a)*r/2)**2 + Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const fmtKm = k => k<1 ? Math.round(k*1000)+' ม.' : (k<10 ? k.toFixed(1) : Math.round(k))+' กม.';
-/* รวมสถานีทุกแหล่งเป็นรูปเดียวกัน · lvl: over | high | watch | normal
-   ประโยคบนสุดใช้เกณฑ์เดียวกับ "สถานีเฝ้าระวัง" ในหน้าคาดการณ์ (forecast.html) ให้สองหน้าตอบตรงกัน:
-   · over  = ระดับน้ำถึงตลิ่ง (ทุกแหล่ง)
-   · watch = สสน./ชป. ≥85% ของตลิ่งและน้ำไม่ลด (🟡 ในหน้าคาดการณ์)
-   · high  = ปภ. ประกาศระดับ "เตรียมรับมือ" ขึ้นไป
-   ป้าย "เฝ้าระวัง" ของ ปภ. (ระดับ 2) และเส้นเตือนของโทรมาตร ชป. ตั้งไว้ต่ำกว่าตลิ่งมาก
-   จึงไม่นับเป็นสถานการณ์ของทั้งจังหวัด (ยังแสดงป้ายของหน่วยงานในชิปสถานีใกล้และการ์ดมาตรวัดน้ำ) */
+/* รวมสถานีทุกแหล่งเป็นรูปเดียวกัน · lvl จาก FC.status (js/criteria.js) ฟังก์ชันเดียวกับหน้าแผนที่
+   over ล้นตลิ่ง | high ใกล้ตลิ่ง (FC 'near') | watch เฝ้าระวัง | normal | unknown มีค่าแต่ไม่มีเกณฑ์เทียบ
+   เดิมหน้านี้ไม่นับเส้นเฝ้าระวังของ ปภ./ชป. จึงขึ้น "ทุกสถานีต่ำกว่าเกณฑ์" ขณะที่หน้าแผนที่ขึ้นว่ามีสถานีใกล้ล้นตลิ่ง */
+const heroLvl = o => { const v = FC.status(o); return v==='near' ? 'high' : v==='na' ? 'normal' : v; };
+const missingSrc = () => FC.missingSources({tw:wlAll.filter(s=>s.prov===prov), ddpm:ddpmAll, tele:ridAll, hyd:hydAll});
 function heroPool(all){
   /* all = true: ทุกสถานีที่มีพิกัด (ชุดเดียวกับหน้าแผนที่) รวมที่ไม่มีค่าล่าสุด · ใช้กับชิป "สถานีใกล้"
      ไม่ใส่ all: เฉพาะค่าสดใน HERO_FRESH_H ชม. · ใช้ตัดสินประโยคบนสุด */
   const out = [];
-  wlAll.forEach(s=>{
+  FC.withoutTele(wlAll, ridAll).forEach(s=>{
     if(s.lat==null || s.lng==null || (s.msl==null && !all)) return;
-    const L = FC.stationLevel(s);
-    const falling = s.prev!=null && s.msl - s.prev <= FC.CRIT.FALL_MIN;
     out.push({name:s.name, code:s.code, src:'สสน./ชป.', lat:s.lat, lng:s.lng, cur:s.msl, prev:s.prev, thr:0.01, bank:s.bank,
       pct:s.pct, dt:s.dt, prov:s.prov, amphoe:s.amphoe, river:s.river,
-      lvl: L==='over' ? 'over' : (L==='high' && !falling) ? 'watch' : 'normal', stText:null});
+      lvl: heroLvl({cur:s.msl, bank:s.bank, pct:s.pct}), stText:null});
   });
   ddpmAll.forEach(s=>{
     if(s.lat==null || s.lng==null || (s.cur==null && !all)) return;
-    const lvl = s.bank!=null && s.cur!=null && s.cur>=s.bank ? 'over' : s.lvNum>=3 ? 'high' : 'normal';
+    const pct = s.cur!=null && s.bank > 0 ? s.cur / s.bank * 100 : null;   // ค่าประมาณ ไม่รู้ท้องน้ำ
+    const lvl = heroLvl({cur:s.cur, bank:s.bank, pct, approx:true, alert:s.lvNum});
     out.push({name:s.name, code:s.code, src:'ปภ.', lat:s.lat, lng:s.lng, cur:s.cur, prev:s.prev??null, trendCur:s.trendCur, thr:0.02, bank:s.bank,
-      pct:null, dt:s.dt, prov:s.prov, amphoe:s.amphoe, river:s.river, lvl, stText:s.st.l});
+      pct:null, pctEst:pct, dt:s.dt, prov:s.prov, amphoe:s.amphoe, river:s.river, lvl, stText:s.st.l});
   });
   ridAll.forEach(s=>{
     if(s.lat==null || s.lng==null || (s.cur==null && !all)) return;
-    const lvl = s.rank===3 ? 'over' : 'normal';
+    const lvl = heroLvl({cur:s.cur, bank:s.bank, warn:s.warn});
     out.push({name:s.name, code:s.code, src:'ชป. โทรมาตร', lat:s.lat, lng:s.lng, cur:s.cur, prev:s.prev??null, trendCur:s.trendCur, thr:0.02, bank:s.bank, warn:s.warn,
       pct:null, dt:s.dt, prov:s.prov, amphoe:s.amphoe, river:'', lvl, stText:s.st.l});
   });
   hydExtra().forEach(s=>{
     if(s.lat==null || s.lng==null || (s.cur==null && !all)) return;
-    const lvl = s.rank===3 ? 'over' : s.rank===2 && !(s.prev!=null && s.cur - s.prev <= FC.CRIT.FALL_MIN) ? 'watch' : 'normal';
+    const lvl = heroLvl({cur:s.cur, bank:s.bank, warn:s.warn});
     out.push({name:s.name, code:s.code, src:'ชป. อุทกวิทยา', lat:s.lat, lng:s.lng, cur:s.cur, prev:s.prev, thr:0.02, bank:s.bank, warn:s.warn,
       pct:null, dt:s.dt, prov:s.prov, amphoe:s.amphoe, river:s.river, lvl, stText:s.st.l});
   });
@@ -1719,6 +1692,9 @@ function renderHero(met, sel){
   const flat = withPrev.length - rise.length - fall.length;
 
   const placeName = amp ? 'อ.'+amp : prov;
+  /* แหล่งไหนไม่มีค่าสดเลย: ห้ามขึ้นว่าปกติ/ทุกสถานีต่ำกว่าเกณฑ์ (สถานีที่น้ำสูงอาจอยู่ในแหล่งที่ขาด)
+     มีสถานีเข้าเกณฑ์อยู่แล้วยังขึ้นตามจริง แล้วบอกต่อท้ายว่าจำนวนอาจมากกว่านี้ */
+  const miss = missingSrc(), missTxt = miss.join(' · ');
   document.getElementById('heroPlace').textContent = useNear ? 'ใกล้คุณ' : placeName;
 
   // ---- ประโยคบนสุด ----
@@ -1736,9 +1712,12 @@ function renderHero(met, sel){
   else if(over.length) W = {t:`น้ำล้นตลิ่ง ${over.length} สถานี`, k:'danger'};
   else if(high.length) W = {t:`น้ำใกล้ตลิ่ง ${high.length} สถานี`, k:'warn'};
   else if(watch.length) W = {t:`น้ำถึงระดับเฝ้าระวัง ${watch.length} สถานี`, k:'watch'};
-  else if(rise.length > fall.length && rise.length >= 2) W = {t:'น้ำกำลังเพิ่มระดับ', k:'watch'};
-  else if(fall.length > rise.length) W = {t:'น้ำกำลังลด', k:'normal'};
+  // ต้องมีอย่างน้อย 1 ใน 3 ของสถานีไปทางเดียวกัน · เดิมขึ้น 4 จาก 25 สถานี (ที่เหลือทรงตัว) ก็พาดหัวว่าน้ำกำลังเพิ่ม
+  else if(rise.length > fall.length && rise.length >= Math.max(2, withPrev.length/3)) W = {t:'น้ำกำลังเพิ่มระดับ', k:'watch'};
+  else if(fall.length > rise.length && fall.length >= Math.max(2, withPrev.length/3)) W = {t:'น้ำกำลังลด', k:'normal'};
   else W = {t:'น้ำยังปกติ', k:'normal'};
+  const hotNow = useNear ? nearest.lvl!=='normal' && nearest.lvl!=='unknown' : over.length + high.length + watch.length > 0;
+  if(miss.length && !hotNow && area.length) W = {t:'ข้อมูลไม่ครบ', k:'na'};
   word.textContent = W.t; word.dataset.lv = W.k;
 
   const sum = met?.daily ? met.daily.precipitation_sum.reduce((a,b)=>a+(b||0),0) : null;
@@ -1746,31 +1725,36 @@ function renderHero(met, sel){
   let s1;
   if(useNear){
     const s = nearest;
-    s1 = `สถานีที่ใกล้คุณที่สุด <b>${esc(s.name)}</b> (${s.src}) ห่าง ${fmtKm(s.km)} · ระดับน้ำ<span class="hero-word hero-fb" data-lv="${W.k}">${fbText(s)}</span>` +
+    s1 = `สถานีที่ใกล้คุณที่สุด <b>${esc(s.name)}</b> (${s.src}) ห่าง ${fmtKm(s.km)} · ระดับน้ำ<span class="hero-word hero-fb" data-lv="${LVL_K[s.lvl]||'na'}">${fbText(s)}</span>` +
          (s.stText ? ` · ${esc(s.stText)}` : '');
   } else if(!area.length){
     s1 = 'เชื่อมต่อสถานีวัดน้ำไม่ได้ขณะนี้ (สสน. · ปภ. · ชป.) ลองกดรีเฟรชอีกครั้ง';
   } else {
     const hot = over.length + high.length + watch.length;
+    const judged = area.filter(s=>s.lvl!=='unknown');   // มีเกณฑ์ให้เทียบจริง
+    const srcs = [...new Set(judged.map(s=>s.src))].join(' · ');
     const parts = [[over,'ล้นตลิ่ง'],[high,'ใกล้ตลิ่ง'],[watch,'ถึงระดับเฝ้าระวัง']].filter(([a])=>a.length).map(([a,t])=>`<b>${a.length}</b> สถานี${t}`);
     s1 = hot ? `${parts.join(' · ')} จาก ${area.length} สถานีที่ส่งค่าใน ${HERO_FRESH_H} ชม.`
-             : `ทุกสถานีต่ำกว่าเกณฑ์เฝ้าระวัง จาก ${area.length} สถานีที่ส่งค่าใน ${HERO_FRESH_H} ชม. (สสน. · ปภ. · ชป.)`;
+      : miss.length ? `อ่านได้ ${judged.length} สถานี ต่ำกว่าเกณฑ์เฝ้าระวัง (${srcs})`
+             : `ทุกสถานีต่ำกว่าเกณฑ์เฝ้าระวัง จาก ${judged.length} สถานีที่ส่งค่าใน ${HERO_FRESH_H} ชม. (${srcs})`;
     if(outside) s1 += ` · ตำแหน่งของคุณอยู่นอกพื้นที่ (สถานีใกล้สุดห่าง ${nearest?fmtKm(nearest.km):'เกิน '+HERO_NEAR_KM+' กม.'})`;
   }
   /* น้ำล้นตลิ่ง ≠ น้ำท่วมเสมอไป · เตือนให้ดูสภาพจริงจากหน่วยงานในพื้นที่และกล้องสดบนหน้าแผนที่ */
   const overNote = W.k==='danger'
     ? `<span class="hero-note">กรณีน้ำล้นตลิ่งอาจยังไม่ท่วม ขึ้นกับสภาพจริงพื้นที่ ให้ติดตามข้อมูลจากหน่วยงานในพื้นที่ และ<a href="/map">ดูกล้องสดที่นี่</a></span>`
     : '';
-  sub.innerHTML = s1 + (R ? ` · ฝนพยากรณ์ 7 วัน <b>${fmt1(sum)} มม.</b> (${R.n})` : '') + overNote;
+  const missNote = miss.length && area.length
+    ? `<span class="hero-note hero-miss" role="status"><b>ไม่มีค่าล่าสุดจาก ${esc(missTxt)}</b> ${hotNow ? 'จำนวนสถานีจริงอาจมากกว่านี้' : 'ยังสรุปไม่ได้ว่าทั้งพื้นที่ปกติ'}${miss[0].startsWith('สสน.') ? ' · ดูตรงจาก <a href="https://www.thaiwater.net/water/wl" target="_blank" rel="noopener">thaiwater.net</a>' : ''}</span>` : '';
+  sub.innerHTML = s1 + (R ? ` · ฝนพยากรณ์ 7 วัน <b>${fmt1(sum)} มม.</b> (${R.n})` : '') + missNote + overNote;
 
   // ---- เวลาข้อมูล ----
   const tSrc = useNear ? [nearest] : area;
   const lt = tSrc.reduce((m,s)=> s.dt && (!m || s.dt>m) ? s.dt : m, null);
   const liveEl = document.getElementById('heroLive');
   const stale = !lt || (Date.now()-lt) > 3*3600e3;
-  if(stale) liveEl.setAttribute('data-stale',''); else liveEl.removeAttribute('data-stale');
+  if(stale || miss.length) liveEl.setAttribute('data-stale',''); else liveEl.removeAttribute('data-stale');
   document.getElementById('heroLiveTxt').innerHTML = lt
-    ? `${stale?'ข้อมูลล่าสุด':'ข้อมูลสด'} · <b>${lt.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} น.</b>`
+    ? `${stale?'ข้อมูลล่าสุด':miss.length?'ข้อมูลบางส่วน':'ข้อมูลสด'} · <b>${lt.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} น.</b>`
     : (locState==='asking' ? 'กำลังหาตำแหน่งของคุณ…' : 'ยังไม่มีเวลาข้อมูล');
 
   // ---- แถวทางลัด ----
@@ -1798,7 +1782,8 @@ function renderHero(met, sel){
     if(over.length) stChips += chip('#stCard','wave',`ล้นตลิ่ง <b>${over.length}</b>`,'danger');
     if(high.length) stChips += chip('#stCard','wave',`ใกล้ตลิ่ง <b>${high.length}</b>`,'warn');
     if(watch.length) stChips += chip('#stCard','wave',`เฝ้าระวัง <b>${watch.length}</b>`,'watch');
-    if(!over.length && !high.length && !watch.length) stChips += chip('map.html','ok',`${placeName} ไม่มีสถานีเข้าเกณฑ์`,'normal');
+    if(miss.length) stChips += chip('map.html','wave',`ขาดข้อมูล <b>${esc(missTxt)}</b>`,'na');
+    else if(!over.length && !high.length && !watch.length) stChips += chip('map.html','ok',`${placeName} ไม่มีสถานีเข้าเกณฑ์`,'normal');
     if(withPrev.length){
       stChips += chip('#dirCard','up',`กำลังขึ้น <b>${rise.length}</b>`);
       stChips += chip('#dirCard','down',`กำลังลด <b>${fall.length}</b>`);
@@ -1857,7 +1842,7 @@ function renderHero(met, sel){
     return `<li><b>${esc(s.name)}</b><span>${s.src}</span><em class="${v>0?'up':'dn'}">${v>0?'▲ +':'▼ '}${v.toFixed(2)} ม.</em></li>`; }).join('');
 }
 document.getElementById('heroShare').addEventListener('click', async ()=>{
-  const data = {title: document.title, text: document.getElementById('heroH').textContent.trim() + ' · naraflood.com', url: location.href.split('#')[0]};
+  const data = {title: document.title, text: document.getElementById('heroH').textContent.trim() + (missingSrc().length && document.getElementById('heroWord').dataset.lv!=='na' ? ' (ข้อมูลไม่ครบ)' : '') + ' · naraflood.com', url: location.href.split('#')[0]};
   try{
     if(navigator.share) await navigator.share(data);
     else { await navigator.clipboard.writeText(data.text + ' ' + data.url); const b=document.getElementById('heroShare'); const o=b.innerHTML; b.textContent='คัดลอกลิงก์แล้ว'; setTimeout(()=>b.innerHTML=o,1800); }
