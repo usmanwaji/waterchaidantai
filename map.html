@@ -95,7 +95,7 @@ header h1 small{display:block;font-size:11px;font-weight:400;opacity:.85}
 .rdbar .rdtime.fc{color:var(--signal)}
 .rdbar .rdnote{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.4}
 .rdbar .rdnote a{color:var(--signal)}
-/* ชั้นข้อมูล สทนช. (wam.onwr.go.th/radar): หัวข้อกลุ่ม + ปุ่มสลับย่อยข้างชื่อชั้น */
+/* ชั้นข้อมูล สทนช. (clpp-radar.onwr.go.th): หัวข้อกลุ่ม + ปุ่มสลับย่อยข้างชื่อชั้น */
 .laycap{flex-basis:100%;font-size:10.5px;font-weight:600;color:var(--muted);margin-top:4px;padding-top:6px;border-top:1px dashed var(--outline)}
 .layitem{display:inline-flex;align-items:center;gap:5px}
 .seg{display:inline-flex;border:1px solid var(--outline-strong);border-radius:6px;overflow:hidden;background:#fff}
@@ -344,12 +344,12 @@ footer a:hover{text-decoration:underline}
         <label><input type="checkbox" id="lyRadar"> <span id="tRadar">เรดาร์ฝน</span></label>
       </div>
       <div id="radarBar" class="rdbar"></div>
-      <!-- ชั้นข้อมูลจากหน้าเรดาร์ สทนช. (wam.onwr.go.th/radar) เฉพาะนราธิวาส · JSON ผ่าน onwr-proxy.worker.js -->
+      <!-- ชั้นข้อมูลจากหน้าเรดาร์ สทนช. (clpp-radar.onwr.go.th) เฉพาะนราธิวาส · JSON ผ่าน onwr-proxy.worker.js -->
       <div class="layerrow" id="onwrRow">
-        <div class="laycap" id="tOnwrCap">ข้อมูลเรดาร์ สทนช. · wam.onwr.go.th</div>
+        <div class="laycap" id="tOnwrCap">ข้อมูลเรดาร์ สทนช. · clpp-radar.onwr.go.th</div>
         <label><input type="checkbox" id="lyOnwrRadar"> <span id="tOnwrRadar">เรดาร์ TMD + คาดการณ์ 3 ชม.</span></label>
         <span class="layitem">
-          <label><input type="checkbox" id="lyOnwrAccum"> <span id="tOnwrAccum">ฝนสะสม 3 ชม. ล่วงหน้า</span></label>
+          <label><input type="checkbox" id="lyOnwrAccum"> <span id="tOnwrAccum">คาดการณ์ฝนสะสม 3 ชม. ล่วงหน้า</span></label>
           <span class="seg" id="onwrLevelSeg"><button type="button" class="active" data-level="district" id="sgDist">อำเภอ</button><button type="button" data-level="subdistrict" id="sgSub">ตำบล</button></span>
         </span>
         <span class="layitem">
@@ -404,7 +404,7 @@ footer a:hover{text-decoration:underline}
   <span id="fSrc">แหล่งข้อมูล:</span>
   <a href="https://www.thaiwater.net" target="_blank">thaiwater.net (สสน.)</a>
   <a href="https://nationalthaiwater.onwr.go.th/waterlevel" target="_blank">สทนช.</a>
-  <a href="https://wam.onwr.go.th/radar" target="_blank">เรดาร์ สทนช./TMD</a>
+  <a href="https://clpp-radar.onwr.go.th/" target="_blank">เรดาร์ สทนช./TMD</a>
   <a href="https://telerid.rid.go.th/#/" target="_blank">โทรมาตร กรมชลฯ</a>
   <a href="https://cctv.disaster.go.th" target="_blank">CCTV ปภ.</a>
   <a href="https://tiwrm.hii.or.th/thaiwater_l5/public/sealevel" target="_blank">ระดับน้ำชายฝั่ง</a>
@@ -417,7 +417,8 @@ footer a:hover{text-decoration:underline}
 <script src="js/rivers.js?v=5"></script>
 <script src="js/criteria.js?v=3"></script>
 <script src="js/thaiwater.js?v=1"></script>
-<script src="map.js?v=50"></script>
+<script src="js/dwr.js?v=1"></script>
+<script src="map.js?v=51"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script src="js/supabase-client.js?v=3" defer></script>
 <script src="js/auth-ui.js?v=3" defer></script>

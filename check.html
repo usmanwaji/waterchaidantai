@@ -152,6 +152,7 @@ footer a{color:var(--st-watch);text-decoration:none}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script src="js/thaiwater.js?v=1"></script>
+<script src="js/dwr.js?v=1"></script>
 <script src="js/supabase-client.js?v=3" defer></script>
 <script src="js/auth-ui.js?v=3" defer></script>
 <script src="js/views.js?v=4" defer></script>
@@ -278,8 +279,14 @@ async function getStation(prov, pos, amp){
       return [...ddpmStations(ddpm, prov), ...ridStations(rid, prov, 'ชป. โทรมาตร'), ...ridStations(h.hyd?.d, prov, 'ชป. อุทกวิทยา', HYD_COORDS)];
     })().catch(()=>[]));
   }
+  if(prov==='นราธิวาส') tasks.push(DWR.load().then(a=>a.filter(s=>s.msl!=null).map(s=>({name:s.name, code:s.code, amphoe:ampKey(s.amphoe), src:'ทน.',
+    lat:s.lat, lon:s.lon, cur:s.msl, bank:s.bank, warn:s.warn, pct:s.pct, eq: s.bank!=null && s.msl>=s.bank ? 100 : Math.max(s.pct||0, s.warn!=null && s.msl>=s.warn ? 60 : 0), dt:s.dt}))).catch(()=>[]));
   const now = Date.now();
-  const all = (await Promise.all(tasks)).flat();
+  const got = await Promise.all(tasks), all = got.flat();
+  /* สถานี สสน. ทั้งหมดอยู่ อ.สุคิริน · ไม่มีค่าสดเลย → พื้นที่ที่ครอบคลุมสุคิรินห้ามตอบ "ปกติ" จากสถานีที่เหลือ */
+  const noHii = prov==='นราธิวาส' && !got[0].some(r=>r.dt && now - r.dt <= STATION_FRESH_H*3600e3);
+  const nearAmp = pos ? Object.keys(AMP_CENTER_NARA).sort((a,b)=>haversine(pos[0],pos[1],...AMP_CENTER_NARA[a])-haversine(pos[0],pos[1],...AMP_CENTER_NARA[b]))[0] : null;
+  const gap = noHii && ((amp || nearAmp || 'สุคิริน')==='สุคิริน');
   // ตัดรหัสซ้ำ (อุทกวิทยา ชป. ส่วนใหญ่ซ้ำกับ สสน.) · เก็บตัวแรก = สสน.
   const seen = new Set();
   const rows = all.filter(r=>{
@@ -295,7 +302,7 @@ async function getStation(prov, pos, amp){
   if(!pool.length) return null;
   // ระดับสูงสุดในพื้นที่เป็นตัวตัดสิน · เท่ากันเอาสถานีที่ใกล้กว่า
   pool.sort((a,b)=> (b.eq-a.eq) || ((a._d??1e9)-(b._d??1e9)));
-  return Object.assign(pool[0], {count:pool.length, area: near ? `รัศมี ${NEAR_KM} กม.` : amp ? `อ.${amp}` : `จ.${prov}`});
+  return Object.assign(pool[0], {gap, count:pool.length, area: near ? `รัศมี ${NEAR_KM} กม.` : amp ? `อ.${amp}` : `จ.${prov}`});
 }
 async function getShelter(prov, pos){
   const code=PROV_CODE[prov]; if(!code) return null;
@@ -371,7 +378,10 @@ function renderRisk(rain, st){
     {lv:'🟠 เตรียมพร้อม',    c:'var(--st-warn)',   ds:'ยกของขึ้นที่สูง เตรียมกระเป๋าฉุกเฉิน และดูเส้นทาง/ศูนย์พักพิงไว้'},
     {lv:'🔴 เสี่ยงสูงมาก',    c:'var(--st-danger)', ds:'ควรเตรียมอพยพ ติดตามประกาศทางการ และเก็บของสำคัญขึ้นที่สูง'}];
   let out, note = '';
-  if(stLv < 0 && rainLv <= 0){
+  if(st?.gap && stLv===0 && rainLv <= 0){
+    out = {lv:'⚪ ข้อมูลไม่ครบ', c:'var(--ink-3)', ds:'สถานีที่อ่านได้อยู่ในระดับปกติ แต่ไม่มีค่าล่าสุดจากสถานีของ สสน. ในพื้นที่นี้ จึงยังสรุปไม่ได้ว่าน้ำปกติ'};
+    note = ' · <a href="https://www.thaiwater.net/water/wl" target="_blank" rel="noopener">ดูที่ thaiwater.net</a>';
+  } else if(stLv < 0 && rainLv <= 0){
     /* ไม่มีค่าระดับน้ำ และฝนไม่ได้บอกว่าเสี่ยง → ห้ามตอบ "ปกติ" เพราะคนจะอ่านว่าปลอดภัยทั้งที่ระบบไม่รู้ */
     out = {lv:'⚪ ยังประเมินไม่ได้', c:'var(--ink-3)',
       ds: rainLv < 0 ? 'ดึงค่าระดับน้ำและพยากรณ์ฝนไม่ได้ในขณะนี้ ลองใหม่อีกครั้ง หรือติดตามประกาศจากหน่วยงานในพื้นที่'

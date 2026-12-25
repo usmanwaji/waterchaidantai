@@ -59,7 +59,7 @@ th:{
   wl_nodata:'ไม่มีข้อมูลปัจจุบัน',
   lyRadar:'เรดาร์ฝน', radarPlay:'เล่น/หยุดภาพย้อนหลัง', radarNow:'ล่าสุด',
   radarLoading:'กำลังโหลดเรดาร์…', radarFail:'โหลดเรดาร์ไม่สำเร็จ',
-  onwrCap:'ข้อมูลเรดาร์ สทนช. · wam.onwr.go.th', lyOnwrRadar:'เรดาร์ TMD + คาดการณ์ 3 ชม.', lyOnwrAccum:'ฝนสะสม 3 ชม. ล่วงหน้า',
+  onwrCap:'ข้อมูลเรดาร์ สทนช. · clpp-radar.onwr.go.th', lyOnwrRadar:'เรดาร์ TMD + คาดการณ์ 3 ชม.', lyOnwrAccum:'คาดการณ์ฝนสะสม 3 ชม. ล่วงหน้า',
   lyOnwrRain:'ฝนสถานีรายชั่วโมง', lyOnwrSites:'สถานีเรดาร์', lyOnwrLabels:'ป้าย',
   sgDist:'อำเภอ', sgSub:'ตำบล', sgDots:'จุด', sgHeat:'Heat', sgW1:'1 ชม.', sgW24:'24 ชม.',
   onwrObs:'ตรวจวัด', onwrFc:'คาดการณ์', onwrBase:'เวลาฐาน', onwrStale:'ข้อมูลเก่า', onwrMin:'นาที', onwrMm:'มม.', onwrKm:'กม.',
@@ -355,18 +355,18 @@ every(5*60*1000, async ()=>{
   st.textContent='.maptools{display:flex;flex-direction:column;gap:4px}.maptools button{width:34px;height:34px;border:none;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.28);font-size:16px;cursor:pointer;line-height:1}.maptools button.on{background:var(--signal);color:#fff}';
   document.head.appendChild(st);
 })();
-/* ================= ชั้นข้อมูล สทนช. (wam.onwr.go.th/radar) =================
+/* ================= ชั้นข้อมูล สทนช. (clpp-radar.onwr.go.th) =================
  * 4 ชั้นจากหน้าเรดาร์ สทนช. ตัดเฉพาะจังหวัดนราธิวาส:
  *   1) เรดาร์คอมโพสิต TMD ย้อนหลัง 1 ชม. + คาดการณ์ (nowcast) 3 ชม. · PNG ทั้งประเทศ วางด้วย imageOverlay ตาม bounds ที่ API บอก
  *   2) ประมาณการฝนสะสม 3 ชม. ล่วงหน้า รายอำเภอ/ตำบล · choropleth จากสถิติของ สทนช. + ขอบเขตใน js/onwr-nara-*.geojson
  *   3) ฝนสถานีรายชั่วโมง (จุด / Heat · หน้าต่าง 1 ชม. / 24 ชม.)
  *   4) สถานีเรดาร์ที่รัศมี 240 กม. ครอบคลุมนราธิวาส (ตากใบ · หาดใหญ่ · สทิงพระ)
  * JSON ต้องผ่าน ONWR_PROXY (Cloudflare Worker · ดู onwr-proxy.worker.js) เพราะต้นทางไม่เปิด CORS
- * และ proxy กรองให้เหลือแค่นราธิวาสก่อนส่ง (ไฟล์ต้นทางใหญ่ถึง 8 MB) · ส่วนภาพ PNG โหลดตรงจาก wam.onwr.go.th ได้
+ * และ proxy กรองให้เหลือแค่นราธิวาสก่อนส่ง (ไฟล์ต้นทางใหญ่ถึง 8 MB) · ส่วนภาพ PNG โหลดตรงจาก clpp-radar.onwr.go.th ได้
  * dev: ตั้ง localStorage.onwr_proxy = 'http://localhost:8787' เพื่อชี้ไป worker ที่รันในเครื่อง */
 const ONWR_PROXY = (()=>{ let o=null; try{ o = localStorage.getItem('onwr_proxy'); }catch(e){} return o || 'https://onwr-proxy.newusmanwaji.workers.dev'; })();
-const ONWR_IMG = 'https://wam.onwr.go.th';
-const ONWR_SRC = 'https://wam.onwr.go.th/radar';
+const ONWR_IMG = 'https://clpp-radar.onwr.go.th';
+const ONWR_SRC = 'https://clpp-radar.onwr.go.th/';
 map.createPane('onwrRadar'); map.getPane('onwrRadar').style.zIndex = 252;   // เหนือเรดาร์ Longdo (250) ใต้ขอบจังหวัด (350)
 map.createPane('onwrHeat');  map.getPane('onwrHeat').style.zIndex  = 254;
 map.createPane('onwrAccum'); map.getPane('onwrAccum').style.zIndex = 260;
@@ -384,7 +384,7 @@ const onwrOn = id => { const cb = onwrEl(id); return !!(cb && cb.checked); };
 const onwrFetch = path => fetchJSON(`${ONWR_PROXY}/${path}`, 30000);
 const onwrHHMM = ts => new Date(ts*1000).toLocaleTimeString(locale(), {hour:'2-digit', minute:'2-digit', timeZone:'Asia/Bangkok'});
 const onwrISO  = s => s ? new Date(s).toLocaleString(locale(), {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Bangkok'}) : '…';
-const onwrLink = `<a href="${ONWR_SRC}" target="_blank" style="color:var(--signal)">wam.onwr.go.th ↗</a>`;
+const onwrLink = `<a href="${ONWR_SRC}" target="_blank" style="color:var(--signal)">clpp-radar.onwr.go.th ↗</a>`;
 const onwrRGB  = a => `rgb(${a.join(',')})`;
 /* หาชั้นสีแบบเดียวกับ backend ของ สทนช. (searchsorted ด้านขวา): ชั้น 0 = ต่ำกว่าเกณฑ์แรก ไม่ระบายสี */
 const onwrClass = (v, breaks) => { let k=0; while(k<breaks.length && v>=breaks[k]) k++; return k; };
@@ -565,11 +565,27 @@ async function onwrBuildAccum(){
     }}).addTo(map);
   return true;
 }
+/* สรุปใต้ปุ่ม: พื้นที่ที่คาดว่าฝนมากสุด + เวลาฐาน · ฝนต่ำกว่าเกณฑ์สีแรก (1 มม.) แผนที่จะไม่มีสี ต้องบอกไว้ ไม่งั้นดูเหมือนโหลดไม่ขึ้น */
+function onwrAccumNote(){
+  const st = ONWR.zones[ONWR.level], A = st?.accum;
+  if(!A) return t('onwrNoNowcast');
+  const base = (st.frames||[]).find(f => f.kind==='present')?.time ?? st.generated;
+  const age = base ? Math.round((Date.now()/1000 - base)/60) : null;
+  const from = base ? ` · จากเรดาร์ ${onwrHHMM(base)} น.${age > 90 ? ` <b style="color:var(--st-warn)">ข้อมูลเก่า ${age} นาที ไม่ควรใช้คาดการณ์</b>` : ''}` : '';
+  const top = (A.zones||[]).filter(z => z.covered_px && z.max_mm!=null).sort((a,b) => b.max_mm - a.max_mm)[0];
+  if(!top) return t('onwrNoRadar') + from;
+  const f = ONWR.geo[ONWR.level]?.features?.find(x => x.properties.pcode===top.pcode)?.properties;
+  const pre = ONWR.level==='district' ? 'อ.' : 'ต.', where = f ? `${pre}${esc(onwrZoneName(f))}` : '';
+  const min = A.breaks_mm?.[0] ?? 1;
+  return top.max_mm < min
+    ? `3 ชม.ข้างหน้าคาดฝนน้อยกว่า ${min} มม. ทุกพื้นที่ (แผนที่จึงไม่มีสี)${from}`
+    : `3 ชม.ข้างหน้าคาดฝนมากสุด <b>${where} ${fmt(top.max_mm,1)} มม.</b>${from}`;
+}
 async function onwrSetAccum(on){
   if(on){
     onwrMsg(t('onwrLoading'));
     const ok = await onwrBuildAccum();
-    onwrMsg(!ok ? `${t('lyOnwrAccum')}: ${t('onwrFail')}` : (ONWR.zones[ONWR.level]?.accum ? '' : t('onwrNoNowcast')));
+    onwrMsg(!ok ? `${t('lyOnwrAccum')}: ${t('onwrFail')}` : onwrAccumNote());
   }else{
     if(ONWR.accumLayer){ map.removeLayer(ONWR.accumLayer); ONWR.accumLayer=null; }
     onwrMsg('');                                             // ล้างข้อความค้าง (รวมกรณีโหลดไม่สำเร็จ) เมื่อปิดชั้น
@@ -725,7 +741,7 @@ async function loadOnwrActive(){
   const jobs = [];
   if(onwrOn('lyOnwrRain') && ONWR.rain) jobs.push(onwrLoadRain().then(()=>{ if(ONWR.rainLayer) onwrBuildRain(); }));
   if(onwrOn('lyOnwrAccum') && ONWR.zones[ONWR.level])
-    jobs.push(onwrLoadZones(ONWR.level).then(()=>{ if(ONWR.accumLayer) ONWR.accumLayer.setStyle(onwrAccumStyle); }));
+    jobs.push(onwrLoadZones(ONWR.level).then(()=>{ if(ONWR.accumLayer){ ONWR.accumLayer.setStyle(onwrAccumStyle); onwrMsg(onwrAccumNote()); } }));
   if(!jobs.length) return;
   await Promise.all(jobs);
   buildLegend();
@@ -899,9 +915,9 @@ let markersById = {};
 /* สถานี ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป. นับในแถบสรุป/รายการด้วย ให้ตัวเลขตรงกับหน้าแรกซึ่งนับทุกแหล่ง
    (เดิมนับแค่ wlStations จึงขึ้น "ล้นตลิ่ง 0" ทั้งที่หน้าแรกบอกว่ามีสถานี ปภ. ล้นตลิ่ง)
    เกณฑ์จาก FC.status ฟังก์ชันเดียวกับหน้าแรก */
-const extraWl = {ddpm:[], tele:[], hyd:[], ews:[]};   // ews = สถานีแทน สสน. เฉพาะตอนที่ ทน. ประกาศเตือน
+const extraWl = {ddpm:[], tele:[], hyd:[], ews:[]};   // ews = เฉพาะสถานีที่ ทน. ประกาศเตือน (ไม่มีตลิ่ง บอกว่าปกติไม่ได้)
 const allWl = () => [...FC.withoutTele(wlStations, extraWl.tele), ...extraWl.ddpm, ...extraWl.tele, ...extraWl.hyd, ...ewsRows()];
-const ewsRows = () => wlStations.some(s=>s.code===FC.EWS_BACKUP.hii && s.msl!=null && !isStale(s.dt)) ? [] : extraWl.ews;
+const ewsRows = () => FC.ewsUse(extraWl.ews, [...wlStations, ...extraWl.hyd]);
 const thDt = d => d && !isNaN(d) ? new Date(d.getTime() + 7*3600e3).toISOString().slice(0,16).replace('T',' ') : '';
 function extraRow(src, tag, o){
   const {cur, bank} = o;
@@ -1022,57 +1038,19 @@ function drawWL(){
 }
 
 /* ---------- 1.1) โทรมาตร กรมทรัพยากรน้ำ (telemetry.dwr.go.th) ----------
-   สถานีระดับน้ำของ ทน. ในนราธิวาสที่ thaiwater ไม่มี · API สาธารณะของระบบเปิด CORS ให้หน้าเว็บเรียกได้ตรง (ไม่ต้องผ่าน Worker)
-   ค่าวัดล่าสุด + ตลิ่ง/ท้องน้ำ + เกณฑ์เฝ้าระวัง/วิกฤตของ ทน. + กราฟรายชั่วโมง 5 วัน + ภาพกล้องล่าสุด ในคำขอเดียว
-   รายชื่อสถานีเทียบจาก faonam.com/p/96 (ต.ค. 2569) · มีสถานีใหม่เพิ่มรหัสใน DWR_CODES */
+   ครบทุกสถานีในนราธิวาส รายชื่อ/การแปลงค่า/ตัดค่าเซนเซอร์ผิดพลาดอยู่ใน js/dwr.js (ใช้ร่วมกับหน้าแรก) */
 const DWR_API = 'https://telemetry.dwr.go.th/api';
-const DWR_CODES = ['TA210506'];   // สะพานแม่น้ำสายบุรี ต.ซากอ อ.ศรีสาคร
-// เวลาจาก ทน. เป็น ISO มีโซนเวลา → "YYYY-MM-DD HH:mm" เวลาไทย แบบเดียวกับ thaiwater (isStale ใช้รูปแบบนี้)
-const dwrDt = iso => { const d = new Date(iso); return iso && !isNaN(d) ? new Date(d.getTime()+7*3600e3).toISOString().slice(0,16).replace('T',' ') : ''; };
+const dwrDt = iso => iso ? thDt(new Date(iso)) : '';
 async function loadDwr(){
-  const res = await Promise.allSettled(DWR_CODES.map(c => fetchJSON(`${DWR_API}/public/station/getByCode/${encodeURIComponent(c)}`, 30000)));
-  const got = res.map(r => r.status==='fulfilled' ? dwrStation(r.value?.value) : null).filter(Boolean);
-  if(!got.length) throw new Error('no dwr data');
-  dwrWl = got;
+  dwrWl = (await DWR.load()).filter(s => !PROV_SET.size || PROV_SET.has(s.prov)).map(s => {
+    const gap = s.msl!=null && s.bank!=null ? s.bank - s.msl : null;
+    return {...s, id:'dwr'+s.code, src:'dwr', agency:'ทน.', dt:thDt(s.dt), discharge:s.q,
+      diff: gap!=null ? Math.abs(gap) : null,
+      diffText: gap==null ? '' : gap > 0 ? 'ต่ำกว่าตลิ่ง (ม.)' : gap < 0 ? 'ล้นตลิ่ง (ม.)' : 'เท่าระดับตลิ่ง',
+      graph: s.past.slice(-72), cam: s.cam ? {path:s.cam.path, at:dwrDt(s.cam.at)} : null,
+      cls: statusClass({cur:s.msl, bank:s.bank, pct:s.pct, warn:s.warn})};
+  });
   drawWL();
-}
-function dwrStation(v){
-  const e = v?.fullCon?.entity, cur = v?.stationCurrentData || {};
-  const lat = num(e?.point?.lat), lon = num(e?.point?.lon);
-  if(!e || lat==null || lon==null) return null;
-  const prov = v.fullCon.provinceLabel?.label || '';
-  if(PROV_SET.size && !PROV_SET.has(prov)) return null;
-  /* ค่าที่สูงกว่าระดับติดตั้งเซนเซอร์ (datumMsl) วัดไม่ได้จริง = ค่าผิดพลาด ตัดทิ้ง
-     (เช่น TA210506 15 ต.ค. 69 02:00 กระโดดเป็น 36.49 ม. ชั่วโมงเดียวแล้วกลับ 24.2 ทำกราฟแบน) */
-  const top = num(e.datumMsl);
-  const ok = x => x!=null && (top==null || x < top);
-  const msl = ok(num(cur.wl)) ? num(cur.wl) : null, bed = num(e.bbMsl);
-  const banks = [num(e.lbMsl), num(e.rbMsl)].filter(x => x!=null);
-  const bank = banks.length ? Math.min(...banks) : null;
-  // % ความจุลำน้ำ สูตรเดียวกับ storage_percent ของ thaiwater: (ระดับน้ำ − ท้องน้ำ) / (ตลิ่งต่ำสุด − ท้องน้ำ)
-  const pct = msl!=null && bank!=null && bed!=null && bank > bed ? (msl - bed) / (bank - bed) * 100 : null;
-  const diff = msl!=null && bank!=null ? bank - msl : null;
-  // ค่าก่อนหน้า (ลูกศรแนวโน้ม) = ค่ารายชั่วโมงล่าสุดในกราฟที่วัดก่อนค่าปัจจุบัน
-  const at = new Date(cur.wlTimeStamp).getTime();
-  const past = (v.wlChart?.past || []).map(p => ({t:new Date(p.date).getTime(), v:num(p.value)})).filter(p => ok(p.v));
-  const prev = past.filter(p => p.t < at).pop();
-  return {
-    id: 'dwr'+e.stationCode, src: 'dwr',
-    name: (e.stnNameTh || e.stationCode).trim(),
-    code: e.stationCode,
-    river: e.stream || v.fullCon.subBasin?.label || '',
-    amphoe: v.fullCon.districtLabel?.label || '',
-    prov,
-    agency: 'ทน.',
-    dt: dwrDt(cur.wlTimeStamp),
-    msl, prev: prev ? prev.v : null, bank, diff: diff!=null ? Math.abs(diff) : null,
-    diffText: diff==null ? '' : diff > 0 ? 'ต่ำกว่าตลิ่ง (ม.)' : diff < 0 ? 'ล้นตลิ่ง (ม.)' : 'เท่าระดับตลิ่ง',
-    discharge: num(cur.fr),
-    warn: num(e.wlFw), crit: num(e.wlFc),
-    graph: past.slice(-72),   // 3 วันล่าสุด รายชั่วโมง (ช่วงเดียวกับกราฟสถานี thaiwater)
-    cam: e.cctvEnabled && e.cctvLatestSnapshotPath ? {path: e.cctvLatestSnapshotPath, at: dwrDt(cur.lastUpdateCctv)} : null,
-    pct, cls: statusClass({cur:msl, bank, pct, warn:num(e.wlFw)}), lat, lon
-  };
 }
 /* ภาพกล้องล่าสุดของสถานี ทน. · ระบบส่งภาพผ่าน POST เท่านั้น (ไม่มี URL ภาพตรง) → แปลงเป็น blob URL
    เก็บไว้ใช้ซ้ำต่อสถานีจนกว่าภาพจะเปลี่ยน (เปลี่ยนแล้วคืนหน่วยความจำของภาพเก่า)
@@ -1112,6 +1090,8 @@ function wlPopup(s){
   <div class="pp-sub">${esc(s.river||'')} · ${esc(s.amphoe)} · ${tProv(s.prov)} · ${esc(s.agency)}</div>
   <div class="pp-status"><span class="badge" style="background:${wlBadge(s).color};font-size:12px;padding:3px 14px">${wlBadge(s).text}</span></div>
   ${isStale(s.dt)?`<div class="pp-stale">${t('stale')}</div>`:''}
+  ${s.note?`<div class="pp-stale">${esc(s.note)}</div>`:''}
+  ${s.src==='dwr'&&s.msl==null?'<div class="pp-stale">สถานีนี้ไม่ส่งค่าระดับน้ำขณะนี้</div>':''}
   <dl class="pp-grid">
     <dt>${t('lv')}</dt><dd>${fmt(s.msl)}${trendArrow(s)}</dd>
     <dt>${t('bank')}</dt><dd>${fmt(s.bank)}</dd>
@@ -1892,7 +1872,7 @@ async function loadEws(){
     const mk = L.marker([d.lat,d.lon], {icon: mkIcon('mk-ews', old ? 'var(--ink-3)' : EWS_COLOR[st], 17, '', st===3), zIndexOffset: old ? 60 : 90 + st*10})
       .bindPopup(()=>ewsPopup(d, old), {maxWidth:300})
       .addTo(gEws);
-    if(d.code===FC.EWS_BACKUP.ews && st >= 1 && d.level!=null)
+    if(st >= 1 && d.level!=null)
       extraWl.ews.push(Object.assign(extraRow('ews', 'เตือนภัย ทน.', {code:d.code, name:d.name, lat:d.lat, lon:d.lon, prov:String(d.province||'').trim(), amphoe:d.amphoe, river:'',
         cur:num(d.level), bank:null, pct:null, alert:FC.ewsAlert(st), dt:thDt(new Date(d.at))}), {marker:mk}));
   });

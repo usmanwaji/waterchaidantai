@@ -1,14 +1,17 @@
 /*
   ONWR radar proxy — Cloudflare Worker
   ------------------------------------------------------------------
-  แก้ปัญหา CORS ของ API หน้าเรดาร์ สทนช. (https://wam.onwr.go.th/radar)
+  แก้ปัญหา CORS ของ API หน้าเรดาร์ สทนช. (https://clpp-radar.onwr.go.th)
+  26 ธ.ค. 69: ที่อยู่เดิม wam.onwr.go.th ใช้ไม่ได้แล้ว (530) ย้ายมา clpp-radar.onwr.go.th · รูปแบบข้อมูลเหมือนเดิม
+  *** ต้องตั้ง Settings → Runtime → Placement → Region: AWS ap-southeast-7 ***
+  ทดสอบแล้วเปิดจากในไทยได้ แต่จากต่างประเทศเชื่อมต่อไม่ได้ (timeout)
   เพื่อให้ map.html แสดง 4 ชั้นข้อมูลนี้ได้:
     • เรดาร์ฝนคอมโพสิต TMD (ย้อนหลัง 1 ชม. + คาดการณ์ 3 ชม.)
     • ประมาณการฝนสะสม 3 ชม. ล่วงหน้า รายอำเภอ/ตำบล
     • ฝนสถานีรายชั่วโมง (จุด / Heat)
     • สถานีเรดาร์ (ข้อมูลนิ่ง อยู่ใน map.js ไม่ผ่าน proxy)
 
-  ภาพ PNG (เฟรมเรดาร์ / heat) โหลดตรงจาก wam.onwr.go.th ได้อยู่แล้ว (img ไม่ติด CORS)
+  ภาพ PNG (เฟรมเรดาร์ / heat) โหลดตรงจาก clpp-radar.onwr.go.th ได้อยู่แล้ว (img ไม่ติด CORS)
   proxy นี้จึงส่งเฉพาะ JSON และ "กรองให้เหลือแค่จังหวัดนราธิวาส" ก่อนส่งกลับ
   เพราะไฟล์ต้นทางใหญ่มาก (rain_stations ~1 MB · zones ตำบล ~8.7 MB)
   → กรองด้วยการค้นข้อความ ไม่ JSON.parse ทั้งก้อน เพื่อให้อยู่ใน CPU limit ของ Worker แผนฟรี
@@ -27,7 +30,7 @@
   ------------------------------------------------------------------
 */
 
-const UPSTREAM = 'https://wam.onwr.go.th';
+const UPSTREAM = 'https://clpp-radar.onwr.go.th';
 const ALLOW_ORIGIN = '*';
 const PROV_PCODE = 'TH96';          // รหัสจังหวัดนราธิวาสของ สทนช.
 const PROV_NAME = 'นราธิวาส';

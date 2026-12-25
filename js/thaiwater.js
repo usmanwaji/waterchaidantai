@@ -1,4 +1,4 @@
-/* js/thaiwater.js · ตัวกลางเรียก API thaiwater (สสน.) ของทุกหน้า
+/* js/thaiwater.js · ตัวกลางเรียก API thaiwater (สสน.) และโทรมาตร ทน. ของทุกหน้า
  * thaiwater จำกัดจำนวนคำขอ (HTTP 429 client_ratelimit) ไฟล์นี้ทำให้เว็บเราขอน้อยลงและหยุดเมื่อถูกบอกให้หยุด:
  *   · เก็บคำตอบไว้ในเครื่องผู้ใช้ (Cache API) ใช้ร่วมกันทุกหน้า/ทุกแท็บ ขอใหม่เมื่อครบอายุของข้อมูลชนิดนั้น
  *   · คำขอซ้ำที่กำลังรออยู่ใช้ผลเดียวกัน
@@ -22,15 +22,23 @@ const RULES = [
   [/\/analyst\/dam/,               {ttl: 3*H,    max: 24*H}],
   [/\/analyst\/cctv/,              {ttl: 24*H,   max: 7*24*H}],
 ];
+/* โทรมาตร ทน. (js/dwr.js): สถานีวัดทุกนาที แต่คำตอบใหญ่ ~70 KB จึงขอใหม่ทุก 10 นาที · สถานีที่ไม่มีค่าวัดน้ำขอใหม่ทุก 6 ชม.
+   slim = เก็บเฉพาะส่วนที่ใช้ · ตัดลิงก์กล้องของ ทน. ซึ่งมีรหัสเข้ากล้องติดมา ไม่ให้เก็บไว้ในเครื่องผู้ใช้ */
+const slimDwr = j => { const v = j?.value; if(!v?.fullCon) return j; const f = v.fullCon, e = {...f.entity};
+  Object.keys(e).forEach(k => { if(/link/i.test(k)) delete e[k]; });
+  return {value:{fullCon:{entity:e, provinceLabel:f.provinceLabel, districtLabel:f.districtLabel, subBasin:f.subBasin}, stationCurrentData:v.stationCurrentData, wlChart:{past:(v.wlChart?.past||[]).slice(-73)}}}; };
+RULES.push([/telemetry\.dwr\.go\.th/, {ttl: 10*MIN, idle: 6*H, isIdle: d => d?.value?.stationCurrentData?.wl==null, max: 6*H, slim: slimDwr}]);
 const DEF = {ttl: 5*MIN, max: 1*H};
-const STORE = 'thaiwater-data', KEY = 'nf_tw_limit';
+const STORE = 'thaiwater-data', KEYS = 'nf_tw_limit';
+const keyOf = url => /dwr\.go\.th/.test(url) ? KEYS + '_dwr' : KEYS;   // แต่ละหน่วยงานพักแยกกัน
 const STEPS = [5, 10, 20, 40, 60];
 const mem = new Map(), inflight = new Map();
 
-const is = url => /^https:\/\/api-v3\.thaiwater\.net\/api\//.test(url);
+const is = url => /^https:\/\/(api-v3\.thaiwater\.net\/api|telemetry\.dwr\.go\.th\/api\/public\/station)\//.test(url);
 const rule = url => (RULES.find(([re]) => re.test(url)) || [0, DEF])[1];
-function limit(){ try{ return JSON.parse(localStorage.getItem(KEY) || 'null') || {n:0, until:0}; }catch(e){ return limit.m || {n:0, until:0}; } }
-function setLimit(v){ limit.m = v; try{ v.n ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); }catch(e){} }
+const lm = {};
+function limit(url){ const K = keyOf(url); try{ return JSON.parse(localStorage.getItem(K) || 'null') || {n:0, until:0}; }catch(e){ return lm[K] || {n:0, until:0}; } }
+function setLimit(url, v){ const K = keyOf(url); lm[K] = v; try{ v.n ? localStorage.setItem(K, JSON.stringify(v)) : localStorage.removeItem(K); }catch(e){} }
 
 async function read(url){
   if(mem.has(url)) return mem.get(url);
@@ -58,24 +66,25 @@ const err429 = () => Object.assign(new Error('HTTP 429'), {status:429});
 
 async function load(url, timeout){
   const R = rule(url), old = await read(url), age = old ? Date.now() - old.at : Infinity;
-  if(age < R.ttl) return old.data;
+  if(age < (R.idle && old && R.isIdle(old.data) ? R.idle : R.ttl)) return old.data;
   const spare = () => age <= R.max ? old.data : null;
-  if(Date.now() < limit().until){ const d = spare(); if(d) return d; throw err429(); }
+  if(Date.now() < limit(url).until){ const d = spare(); if(d) return d; throw err429(); }
   const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), timeout);
   try{
     const viaProxy = PROXY && R.proxy && /province_code=96\b/.test(url);
     let r = viaProxy ? await fetch(PROXY + R.proxy, {signal: ctrl.signal}).catch(e => { if(ctrl.signal.aborted) throw e; return null; }) : null;
     if(!r || r.status === 503 || r.status === 404) r = await fetch(url, {signal: ctrl.signal});
     if(r.status === 429){
-      const L = limit(), n = Math.min(L.n + 1, STEPS.length);
+      const L = limit(url), n = Math.min(L.n + 1, STEPS.length);
       // หลายคำขอที่ยิงพร้อมกันแล้วโดนพร้อมกัน นับเป็นครั้งเดียว
-      if(Date.now() >= L.until) setLimit({n, until: Date.now() + STEPS[n-1]*MIN});
+      if(Date.now() >= L.until) setLimit(url, {n, until: Date.now() + STEPS[n-1]*MIN});
       throw err429();
     }
     if(!r.ok) throw Object.assign(new Error('HTTP '+r.status), {status:r.status});
-    const data = await r.json();
+    let data = await r.json();
+    if(R.slim) data = R.slim(data);
     if(data?.offline) throw new Error('offline');
-    if(limit().n) setLimit({n:0, until:0});
+    if(limit(url).n) setLimit(url, {n:0, until:0});
     write(url, data);
     return data;
   }catch(e){
@@ -87,5 +96,5 @@ function get(url, timeout){
   if(!inflight.has(url)) inflight.set(url, load(url, timeout || 20000).finally(() => inflight.delete(url)));
   return inflight.get(url);
 }
-window.ThaiWater = {is, get, limitedUntil: () => limit().until};
+window.ThaiWater = {is, get, limitedUntil: url => limit(url || '').until};
 })();

@@ -115,8 +115,11 @@ function status(s){
   return bank==null && pct==null && warn==null && !alert ? 'unknown' : 'normal';
 }
 
-/* สถานี ทน. (EWS) ที่ใช้แทนสถานี สสน. จุดเดียวกันเมื่อ thaiwater ใช้ไม่ได้ · พิกัดห่างกันราว 10 ม. */
-const EWS_BACKUP = {ews:'STN2155', hii:'SKN001'};
+/* สถานีเตือนภัย ทน. (EWS) ที่อยู่จุดเดียวกับสถานีอื่น · มีค่าสดของสถานีหลักแล้วไม่นับซ้ำ
+   STN2155 บ้านไอปาโจ = SKN001 สะพานไอร์ปาโจ (ห่างราว 10 ม.) · STN1798 บ้านท่าเรือ = X.199 */
+const EWS_SAME = {STN2155:'SKN001', STN1798:'X.199'};
+const ewsUse = (rows, main) => { const have = new Set(main.filter(s => (s.cur ?? s.msl)!=null && isFresh(s.dt)).map(s => String(s.code||'').trim()));
+  return rows.filter(s => !have.has(EWS_SAME[s.code])); };
 // สถานะ EWS 1 เฝ้าระวัง · 2 เตรียมพร้อม · 3 วิกฤติ → alert ของ status() · 0 = null (ไม่มีตลิ่ง ไม่ถือว่ายืนยันว่าปกติ)
 const ewsAlert = st => st >= 1 ? st + 1 : null;
 
@@ -210,5 +213,5 @@ function amphoeRisk(x){
   return {lv, ...AMP_LV[lv], why: why.join(' · '), bar};
 }
 
-window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, isFresh, withoutTele, missingSources, EWS_BACKUP, ewsAlert, dedupe, maxRoll3, amphoeRisk, AMP_LV};
+window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, isFresh, withoutTele, missingSources, ewsUse, ewsAlert, dedupe, maxRoll3, amphoeRisk, AMP_LV};
 })();
