@@ -70,7 +70,7 @@ header h1 small{display:block;font-size:11px;font-weight:400;opacity:.9}
   /* มือถือ: ยกการ์ดเรดาร์ขึ้นบนสุดของหน้า (จอใหญ่คงลำดับเดิมใน HTML) */
   /* มือถือ: เรียงการ์ดฝนบนสุด — เรดาร์ (ตอนนี้) → คาดการณ์ฝน (Windy/กรมอุตุฯ) → ฝนสะสมจริง (วันนี้/เมื่อวาน) → คาดการณ์ (ล่วงหน้า) → ข้อมูลทางการ (เมื่อวาน) */
   #radarCard{order:-5}
-  #ncCard{order:-4}
+  #ncCard,#n3Card{order:-4}
   #rainObsCard{order:-3}
   #drCard{order:-2}
   #tmdCard{order:-1}
@@ -254,7 +254,27 @@ footer a{color:var(--orange-warm);text-decoration:none}
 #roFailWhy{margin-top:8px;font-size:11px;color:var(--ink-3);word-break:break-all}
 #roFail{padding:28px 16px;text-align:center;font-size:13.5px;color:var(--ink-2);background:var(--card-2);border:1px dashed var(--outline-strong);border-radius:10px}
 
+/* คาดการณ์ฝน 3 ชม. รายอำเภอ/ตำบล (สทนช.) */
+@media(min-width:769px){.n3Grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}.n3Grid .drTopHead{margin-top:0}}
+#n3Sum{font-size:15px;line-height:1.6;color:var(--ink);margin-bottom:10px}
+#n3Map{background:var(--card-2);border-radius:10px;min-height:260px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-2)}
+#n3Map .n3Msg{padding:20px;text-align:center;line-height:1.6}
+#n3Map svg{display:block;width:100%;max-height:460px;font-family:inherit}
+#n3Map path[data-pc]{cursor:pointer;stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke}
+#n3Map path[data-pc].sub{stroke-width:.6}
+#n3Map path.n3Line{fill:none;stroke:#59626c;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+#n3Map path.n3Sel{fill:none;stroke:#16191d;stroke-width:2.6;vector-effect:non-scaling-stroke;pointer-events:none}
+#n3Map text{pointer-events:none;text-anchor:middle;fill:#16191d;stroke:#fff;stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+#n3Info{font-size:13.5px;line-height:1.6;color:var(--ink-2);margin-top:8px;min-height:22px}
+.n3Row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;padding:9px 0;border:0;border-top:1px solid var(--outline);background:none;font:inherit;font-size:14px;text-align:left;color:var(--ink);cursor:pointer}
+.n3Row small{font-size:12.5px;color:var(--ink-2);grid-column:1 / -1}
+.n3Row i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;border:1px solid rgba(0,0,0,.15)}
+#n3Amp{font:inherit;font-size:14px;padding:8px 10px;min-height:40px;margin-bottom:10px;border:1px solid var(--outline-strong);border-radius:10px;background:var(--elevated);color:var(--ink);max-width:100%}
+#n3Amp[hidden]{display:none}
+
 /* ฝนคาดการณ์รายอำเภอ 7 วัน (แผนที่เสี่ยงภัยรายอำเภอ กรมอุตุฯ) */
+#drCard[hidden]{display:none!important}
+#tmdCard:has(+ #drCard[hidden]){grid-column:1 / -1}   /* จอคอม: คู่ข้างกันหายไป ให้การ์ดกรมอุตุฯ กว้างเต็มแถว */
 #drDays{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 #drMap{height:340px;border-radius:10px;border:1px solid var(--outline);overflow:hidden;background:var(--card-2);font-family:'Noto Sans Thai',Tahoma,sans-serif}
 .drNum{display:flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 4px;border-radius:6px;color:#fff;font-weight:800;font-size:11.5px;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}
@@ -519,6 +539,34 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     </details>
   </div>
 
+
+  <!-- คาดการณ์ฝนสะสม 3 ชม. ข้างหน้า รายอำเภอ/ตำบล · ข้อมูลชุดเดียวกับชั้น "คาดการณ์ฝนสะสม 3 ชม. ล่วงหน้า" ในหน้าแผนที่ -->
+  <div class="card full" id="n3Card">
+    <h2><span class="t-desk">คาดการณ์ฝน 3 ชั่วโมงข้างหน้า รายอำเภอ/ตำบล (สทนช.)</span><span class="t-mob">อีก 3 ชั่วโมงฝนตกที่ไหน ? (สทนช.)</span> <span class="where" id="n3Upd"></span></h2>
+    <div class="ncTabs" id="n3Tabs" role="group" aria-label="เลือกระดับพื้นที่">
+      <button type="button" class="chip on" data-lv="district" aria-pressed="true">รายอำเภอ</button>
+      <button type="button" class="chip" data-lv="subdistrict" aria-pressed="false">รายตำบล</button>
+    </div>
+    <select id="n3Amp" aria-label="เลือกอำเภอ" hidden></select>
+    <div id="n3Stale" class="ncStale" role="status" hidden></div>
+    <div id="n3Sum"></div>
+    <div class="n3Grid"><div>
+    <div id="n3Map"><div class="n3Msg"><span class="spin"></span> กำลังโหลดคาดการณ์ฝน 3 ชั่วโมง…</div></div>
+    <div class="drLegend" id="n3Legend"></div>
+    <div id="n3Info" role="status"></div>
+    </div><div>
+    <div id="n3Top"></div>
+    <details class="fold" id="n3AllBox" hidden>
+    <summary id="n3AllSum"></summary>
+    <div class="fold-body" id="n3All"></div>
+    </details>
+    </div></div>
+    <details class="fold fold-note">
+    <summary>คำอธิบาย</summary>
+    <div class="note">ตัวเลขคือฝนสะสม 3 ชั่วโมงของจุดที่ฝนมากที่สุดในอำเภอ/ตำบลนั้น ไม่ใช่ค่าเฉลี่ยทั้งพื้นที่ · คำนวณจากการเคลื่อนตัวของกลุ่มฝนในภาพเรดาร์กรมอุตุฯ โดย สทนช. ฝนที่ก่อตัวใหม่อาจไม่อยู่ในคาดการณ์ · ที่มา <a href="https://clpp-radar.onwr.go.th/" target="_blank" rel="noopener">clpp-radar.onwr.go.th</a> · ดูบนแผนที่เต็มได้ที่<a href="/map">หน้าแผนที่น้ำ</a></div>
+    </details>
+  </div>
+
   <!-- ขอความช่วยเหลือ: 3 ช่องทางเดียวกับแผ่น SOS ใน js/tabbar.js (ยามยาก · พ้นภัย · 1784) เป็นแท็บ
        ยามยาก: ฝังตัวแอปจริงใน iframe กรอกได้ในหน้านี้เลย · loading="lazy" เพราะอยู่ท้ายหน้า
        allow: ตำแหน่ง (ส่งพิกัดให้เจ้าหน้าที่) · กล้อง (แนบรูป) · สแกนหน้า/ลายนิ้วมือ (เข้าใช้งาน)
@@ -577,7 +625,9 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     </details>
   </div>
 
-  <div class="card" id="drCard">
+  <!-- ปิดการแสดงผลไว้ (26 ธ.ค. 2569) โค้ดยังอยู่ครบ · เอากลับมา: ลบคำว่า hidden ในบรรทัดถัดไป
+       แล้วการ์ดกับการโหลดข้อมูลจะกลับมาทำงานเอง (ดู loadDistRain) -->
+  <div class="card" id="drCard" hidden>
     <h2><span class="t-desk">คาดการณ์ปริมาณฝนรายอำเภอ 3 วัน (กรมอุตุนิยมวิทยา)</span><span class="t-mob">คาดการณ์ปริมาณฝนล่วงหน้า (กรมอุตุฯ)</span> <span class="where">13 อำเภอ จ.นราธิวาส</span></h2>
     <div id="drDays"><span class="spin"></span></div>
     <div id="drMap"><div style="padding:14px;font-size:12.5px;color:var(--muted)"><span class="spin"></span> กำลังโหลดฝนคาดการณ์รายอำเภอ…</div></div>
@@ -2770,6 +2820,7 @@ let distRain, distDistrictGeo, distRainDayIdx = 0, drMap, drLayer, drLabels = []
 /* ต้นทางอาจส่งมาน้อยกว่า 5 วัน จึงยึดตามจำนวนที่ได้จริง ไม่ให้ขึ้นช่องว่าง */
 const drDayCount = () => distRain ? Math.min(DR_MAX_DAYS, distRain.days.length) : 0;
 async function loadDistRain(){
+  if(document.getElementById('drCard')?.hidden) return;   // การ์ดปิดไว้ ไม่ต้องโหลดข้อมูล
   let j;
   try{ j = homeData(await homeGet(['riskmap']), 'riskmap') || await fetchJSON(TMD_PROXY+'/riskmap'); }
   catch(e){ if(distRain) return; }   // รอบรีเฟรชล้มเหลว → คงแผนที่ชุดเดิมที่แสดงอยู่
@@ -2988,6 +3039,142 @@ function drFly(i){
 }
 window.drFly = drFly;
 
+/* ---------- คาดการณ์ฝน 3 ชม. รายอำเภอ/ตำบล (สทนช. ผ่าน onwr-proxy) ----------
+   ข้อมูลชุดเดียวกับชั้น lyOnwrAccum ในหน้าแผนที่ (map.js) · วาดแผนที่เป็น SVG จาก js/onwr-nara-*.geojson ไม่ต้องใช้ Leaflet
+   ช่วงคาดการณ์นับจากเวลาภาพเรดาร์ (เฟรม present) ไม่ใช่เวลาที่เปิดหน้า จึงแสดงเป็นเวลานาฬิกาเสมอ */
+const N3_PROXY = 'https://onwr-proxy.newusmanwaji.workers.dev';
+const N3_WET = 0.21;            // มม./ชม. ขึ้นไป = มีฝน (ระดับแรกของสเกลเรดาร์ สทนช.)
+const N3_OLD_MIN = 90;          // ภาพฐานเก่ากว่านี้ เตือน · ครบ 180 นาที = พ้นช่วงคาดการณ์แล้ว ไม่แสดงตัวเลข
+const N3 = {lv:'district', amp:'', sel:'', geo:{}, st:{}, fail:{}, busy:{}};
+const n3El = id => document.getElementById(id);
+async function n3Load(lv = N3.lv){
+  if(N3.busy[lv]) return;
+  N3.busy[lv] = true;
+  try{
+    const geo = l => N3.geo[l] ? null : fetchJSON(`js/onwr-nara-${l}s.geojson`).then(g => { N3.geo[l] = g; });
+    const [st] = await Promise.all([fetchJSON(`${N3_PROXY}/zones?level=${lv}`, 30000), geo('district'), geo(lv)]);
+    N3.st[lv] = st; N3.fail[lv] = false;
+  }catch(e){ N3.fail[lv] = true; console.warn('n3', lv, e); }
+  finally{ N3.busy[lv] = false; }
+  n3Render();
+}
+/* รวมค่าต่อพื้นที่ · mm = null เมื่อเรดาร์ไม่ครอบคลุม */
+function n3Rows(){
+  const st = N3.st[N3.lv], acc = new Map((st.accum?.zones || []).map(z => [z.pcode, z]));
+  return N3.geo[N3.lv].features.map(f => {
+    const p = f.properties, z = acc.get(p.pcode), ok = z && z.covered_px && z.max_mm != null;
+    let wet = null, now = false;
+    for(const fr of st.frames || []){
+      if(fr.kind === 'past') continue;
+      const v = (fr.zones || []).find(x => x.pcode === p.pcode)?.max_mm_hr;
+      if(v == null || v < N3_WET) continue;
+      if(fr.kind === 'present') now = true;
+      wet = fr.time; break;
+    }
+    return {pc:p.pcode, f, amp:p.district_th || p.name_th, name:(N3.lv==='district' ? 'อ.' : 'ต.') + p.name_th,
+      mm: ok ? z.max_mm : null, mean: ok ? z.mean_mm : null, wet, now,
+      low: ok && z.total_px ? z.covered_px / z.total_px < (st.accum.low_coverage_frac || 0) : false};
+  });
+}
+const n3Color = (mm, A) => {
+  if(mm == null) return '#c9cdd2';
+  let k = 0; while(k < A.breaks_mm.length && mm >= A.breaks_mm[k]) k++;
+  return k ? `rgb(${A.breaks_rgb[k].join(',')})` : '#eef1f0';
+};
+const n3Mm = (mm, A) => mm == null ? 'ไม่มีข้อมูล' : mm < A.breaks_mm[0] ? `น้อยกว่า ${A.breaks_mm[0]} มม.` : `${fmt1(mm)} มม.`;
+const n3When = r => r.mm == null ? 'เรดาร์ไม่ครอบคลุมพื้นที่นี้' : r.now ? 'มีฝนอยู่แล้วในบางจุด' : r.wet ? `คาดเริ่มมีฝนราว ${hhmm(new Date(r.wet*1000))} น.` : 'คาดว่าไม่มีฝน';
+/* lon/lat → พิกัดภาพ (กว้าง 360) */
+const N3_BOX = (() => {
+  const x0 = 101.33, x1 = 102.12, y0 = 5.68, y1 = 6.68, k = Math.cos(6.2*Math.PI/180), sc = 360/((x1-x0)*k);
+  return {h: Math.round((y1-y0)*sc), xy: (lon, lat) => [(lon-x0)*k*sc, (y1-lat)*sc]};
+})();
+function n3Path(f){
+  if(f._d) return f._d;
+  const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  return f._d = polys.map(po => po.map(ring => 'M' + ring.map(c => N3_BOX.xy(c[0], c[1]).map(v => v.toFixed(1)).join(',')).join('L') + 'Z').join('')).join('');
+}
+function n3Select(pc){ N3.sel = N3.sel === pc ? '' : pc; n3Render(); }
+function n3Render(){
+  if(!n3El('n3Card')) return;
+  const lv = N3.lv, st = N3.st[lv], geo = N3.geo[lv], unit = lv === 'district' ? 'อำเภอ' : 'ตำบล';
+  document.querySelectorAll('#n3Tabs [data-lv]').forEach(b => { const on = b.dataset.lv === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const clear = msg => {
+    ['n3Sum','n3Legend','n3Info','n3Top','n3All','n3Upd'].forEach(id => { n3El(id).innerHTML = ''; });
+    n3El('n3Amp').hidden = n3El('n3AllBox').hidden = n3El('n3Stale').hidden = true;
+    n3El('n3Map').innerHTML = `<div class="n3Msg">${msg}</div>`;
+  };
+  const link = ' · ดูที่ <a href="https://clpp-radar.onwr.go.th/" target="_blank" rel="noopener">clpp-radar.onwr.go.th</a>';
+  if(!st || !geo){
+    if(!N3.fail[lv] || N3.busy[lv]) return clear(`<span class="spin"></span> กำลังโหลดคาดการณ์ฝนราย${unit}…`);
+    clear(`โหลดคาดการณ์ฝนราย${unit}ไม่สำเร็จ${link}<br><button type="button" class="chip" id="n3Retry" style="margin-top:10px">ลองใหม่</button>`);
+    n3El('n3Retry').onclick = () => { n3Load(); n3Render(); };
+    return;
+  }
+  const A = st.accum, base = (st.frames || []).find(f => f.kind === 'present')?.time ?? st.generated;
+  if(!A || !A.breaks_mm || !base) return clear('ขณะนี้ สทนช. ยังไม่มีคาดการณ์ฝน 3 ชั่วโมง' + link);
+  const age = Math.round((Date.now()/1000 - base)/60), t0 = new Date(base*1000), t1 = new Date((base + (A.window_min || 180)*60)*1000);
+  if(age >= (A.window_min || 180)) return clear(`คาดการณ์ล่าสุดที่ได้เป็นของเวลา ${radarWhen(base*1000)} ซึ่งผ่านไปแล้ว จึงไม่แสดงตัวเลข${link}`);
+  n3El('n3Upd').textContent = `ช่วงเวลา ${hhmm(t0)}–${hhmm(t1)} น.`;
+  const stale = n3El('n3Stale');
+  stale.hidden = age <= N3_OLD_MIN;
+  stale.textContent = `ข้อมูลล่าช้า คำนวณจากภาพเรดาร์เมื่อ ${radarAge(base*1000)} ไม่ควรใช้ตัดสินใจ`;
+
+  const all = n3Rows(), ampSel = n3El('n3Amp');
+  ampSel.hidden = lv === 'district';
+  if(lv === 'subdistrict' && !ampSel.options.length)
+    ampSel.innerHTML = '<option value="">ทุกอำเภอ</option>' + [...new Set(all.map(r => r.amp))].map(a => `<option value="${esc(a)}">อ.${esc(a)}</option>`).join('');
+  ampSel.value = N3.amp;
+  const inAmp = r => lv === 'district' || !N3.amp || r.amp === N3.amp;
+  const rows = all.filter(inAmp).sort((a, b) => (b.mm ?? -1) - (a.mm ?? -1));
+  const top = rows[0], min = A.breaks_mm[0], full = r => esc(r.name) + (lv === 'district' ? '' : ` อ.${esc(r.amp)}`);
+  const wetRows = rows.filter(r => r.mm != null && r.mm >= min);
+  n3El('n3Sum').innerHTML = !top || top.mm == null ? 'ไม่มีข้อมูลเรดาร์ในพื้นที่นี้'
+    : !wetRows.length ? `คาดฝนน้อยกว่า ${min} มม. ทุก${unit}${rows.some(r => r.mm == null) ? 'ที่มีข้อมูล' : ''}`
+    : `ฝนมากสุดที่ <b>${full(top)}</b> ราว <b>${fmt1(top.mm)} มม.</b> · ฝนตั้งแต่ ${min} มม. ขึ้นไป ${wetRows.length} จาก ${rows.length} ${unit}`;
+
+  // แผนที่ · ตำบล: ตีเส้นขอบอำเภอทับให้รู้ว่าอยู่อำเภอไหน
+  const sel = all.find(r => r.pc === N3.sel && inAmp(r)), sub = lv !== 'district';
+  const dist = N3.geo.district.features;
+  const label = dist.map(f => {
+    const p = f.properties, [x, y] = N3_BOX.xy(p.center_lon, p.center_lat), r = sub ? null : all.find(z => z.pc === p.pcode);
+    if(sub && N3.amp && p.name_th !== N3.amp) return '';
+    const nm = p.name_th === 'เมืองนราธิวาส' ? 'เมือง' : p.name_th;
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="11.5">${esc(nm)}</text>` +
+      (r ? `<text x="${x.toFixed(1)}" y="${(y+14).toFixed(1)}" font-size="13" font-weight="700">${r.mm == null ? '–' : r.mm < min ? '&lt;'+min : fmt1(r.mm)}</text>` : '');
+  }).join('');
+  n3El('n3Map').innerHTML = `<svg viewBox="0 0 360 ${N3_BOX.h}" role="img" aria-label="แผนที่คาดการณ์ฝนสะสม 3 ชั่วโมง ราย${unit} จังหวัดนราธิวาส">` +
+    all.map(r => `<path data-pc="${r.pc}"${sub ? ' class="sub"' : ''} d="${n3Path(r.f)}" fill="${n3Color(r.mm, A)}"${inAmp(r) ? '' : ' opacity=".25"'}><title>${full(r)} ${n3Mm(r.mm, A)}</title></path>`).join('') +
+    (sub ? dist.map(f => `<path class="n3Line" d="${n3Path(f)}"/>`).join('') : '') +
+    (sel ? `<path class="n3Sel" d="${n3Path(sel.f)}"/>` : '') + label + '</svg>';
+  const B = A.breaks_mm;
+  n3El('n3Legend').innerHTML = [[0, `น้อยกว่า ${B[0]}`], ...B.map((b, i) => [b, B[i+1] == null ? `${b} ขึ้นไป` : `${b}–${B[i+1]}`])]
+    .map(([v, l]) => `<span class="lg"><span class="sw" style="background:${n3Color(v, A)};outline:1px solid rgba(0,0,0,.15)"></span>${l}</span>`).join('') + '<span>มม. ใน 3 ชม.</span>' +
+    (all.some(r => r.mm == null) ? `<span class="lg"><span class="sw" style="background:${n3Color(null, A)}"></span>ไม่มีข้อมูล</span>` : '');
+  n3El('n3Info').innerHTML = !sel ? `แตะ${unit}บนแผนที่เพื่อดูรายละเอียด`
+    : `<b>${full(sel)}</b> · ${sel.mm == null ? '' : `จุดที่มากสุด <b>${n3Mm(sel.mm, A)}</b>${sel.mean == null || sel.mm < min ? '' : ` เฉลี่ยทั้ง${unit} ${n3Mm(sel.mean, A)}`} · `}${n3When(sel)}${sel.low ? ' · เรดาร์ครอบคลุมไม่เต็มพื้นที่' : ''}`;
+  const row = r => `<button type="button" class="n3Row" data-pc="${r.pc}"><span><i style="background:${n3Color(r.mm, A)}"></i>${full(r)}</span><b>${n3Mm(r.mm, A)}</b><small>${n3When(r)}</small></button>`;
+  n3El('n3Top').innerHTML = wetRows.length ? `<div class="drTopHead">${unit}ที่คาดว่าฝนมากที่สุด</div>` + wetRows.slice(0, 3).map(row).join('') : '';
+  n3El('n3AllBox').hidden = false;
+  n3El('n3AllSum').textContent = `ดูครบทั้ง ${rows.length} ${unit}${N3.amp && sub ? ' ใน อ.' + N3.amp : ''}`;
+  n3El('n3All').innerHTML = rows.map(row).join('');
+}
+(function initN3(){
+  const card = n3El('n3Card');
+  if(!card) return;
+  document.querySelectorAll('#n3Tabs [data-lv]').forEach(b => b.onclick = () => {
+    N3.lv = b.dataset.lv; N3.sel = '';
+    if(!N3.st[N3.lv]) n3Load();
+    n3Render();
+  });
+  n3El('n3Amp').onchange = e => { N3.amp = e.target.value; N3.sel = ''; n3Render(); };
+  card.addEventListener('click', e => {
+    const el = e.target.closest('[data-pc]');
+    if(!el) return;
+    n3Select(el.dataset.pc);
+    if(el.classList.contains('n3Row') && N3.sel) n3El('n3Map').scrollIntoView({block:'center', behavior:'smooth'});
+  });
+})();
+
 /* ---------- ตัวเลือกจังหวัด/อำเภอ ---------- */
 /* เลือกอำเภอผ่านปุ่มในการ์ดพยากรณ์ (renderAmpChips) เท่านั้น
    เดิมมี #ampSel เป็นช่องเลือกอำเภอแยกอยู่ด้านบนสุดของหน้า ถูกลบไปแล้วเพราะซ้ำกับปุ่ม */
@@ -3017,6 +3204,7 @@ loadAll();
 if(!loadManualLoc()) askLocation();   // พิกัดที่ผู้ใช้ตั้งเองมาก่อน · ไม่มีจึงขอตำแหน่งอัตโนมัติ · ไม่อนุญาตก็ใช้ศูนย์กลางอำเภอแทน
 loadTmd();
 loadDistRain();
+n3Load();
 /* รอบรีเฟรช + ตามทันเมื่อกลับมาที่แอป
    มือถือหยุดตัวตั้งเวลาทั้งหมดระหว่างแอปอยู่พื้นหลัง และแตะไอคอน PWA = เปิดหน้าเดิมที่ค้างไว้ ไม่โหลดใหม่
    → กลับมาแล้ว ตัวโหลดไหนไม่ได้รันมานานเกิน min(รอบของมัน, RESUME_STALE_MS) สั่งรันทันที ให้สดเท่าเปิด URL ใหม่
@@ -3036,6 +3224,7 @@ every(30*60*1000, loadAll);   // ลงทะเบียนก่อน: loadAl
 every(60*60*1000, loadTmd);
 every(10*60*1000, loadRadarImg);
 every(60*60*1000, loadDistRain);
+every(10*60*1000, () => n3Load());   // คาดการณ์ฝน 3 ชม. เฉพาะระดับที่เปิดดูอยู่
 every(10*60*1000, loadTide);       // ข้ามวันหรือกลับมาที่แอป: ได้ตารางน้ำของวันใหม่โดยไม่ต้องรอ loadAll
 setInterval(pollHome, FAST_POLL_MS);   // ปภ. · ชป. · hyd · ทิศทางน้ำ · nowcast · ระดับน้ำ thaiwater ตั้งรอบเองใน loadWater
 // กลับมาที่แท็บ: ตัวโหลดที่ค้างเกินรอบรันทันที + ขอชุดล่าสุดจาก home-proxy + ระดับน้ำ thaiwater · ระหว่างซ่อนแท็บรอบ poll ข้ามไป
