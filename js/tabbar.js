@@ -93,6 +93,9 @@
     ]}
   ];
 
+  /* ปุ่มลอยมุมขวาล่าง · SOS และ LINE ปิดไว้ (26 ธ.ค. 2569) เอากลับมา: เปลี่ยนเป็น true
+     เปิด LINE ต้องแก้ #btnTgRain ใน shared.css ให้ยกขึ้นเหนือปุ่ม LINE ด้วย */
+  var FAB_SOS = false, FAB_LINE = false;
   /* LINE OA ของ naraflood.com (ตอบเมื่อผู้ใช้ถาม · DEPLOY.md ข้อ 4) */
   var LINE_OA = '@192olpfc';
   /* กลุ่ม Telegram แจ้งเตือนฝนหนัก จ.นราธิวาส (บอทส่งเตือนเข้ากลุ่มนี้) */
@@ -222,18 +225,18 @@
        ใส่ด้วย JS ที่เดียวแทนการแก้ทุกหน้า
        มุมซ้ายล่างเป็นของปุ่มติดตั้งแอป (js/install.js) สองปุ่มจึงไม่ทับกัน */
     document.body.insertAdjacentHTML('beforeend',
-      HELP_LINK.replace('class="help-link"', 'class="help-link" id="btnSos" title="ขอความช่วยเหลือ: โทร 1784 แอปพ้นภัย หรือยามยาก" aria-label="ขอความช่วยเหลือ"') +
-      '<b class="sos-mark" aria-hidden="true">SOS</b><span class="sos-long">ขอความช่วยเหลือ</span></a>' +
+      (!FAB_SOS ? '' : HELP_LINK.replace('class="help-link"', 'class="help-link" id="btnSos" title="ขอความช่วยเหลือ: โทร 1784 แอปพ้นภัย หรือยามยาก" aria-label="ขอความช่วยเหลือ"') +
+      '<b class="sos-mark" aria-hidden="true">SOS</b><span class="sos-long">ขอความช่วยเหลือ</span></a>') +
       /* ปุ่มเข้ากลุ่ม Telegram เตือนฝนหนักล่วงหน้า ลอยใต้ปุ่ม SOS เหนือปุ่ม LINE · ป้ายแสดงทุกขนาดจอ */
       '<a id="btnTgRain" href="' + TG_RAIN + '" target="_blank" rel="noopener"' +
         ' title="เข้ากลุ่ม Telegram เตือนฝนหนักล่วงหน้า จ.นราธิวาส" aria-label="เข้ากลุ่ม Telegram เตือนฝนหนักล่วงหน้า จ.นราธิวาส">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + TG_PLANE + '"/></svg>' +
         '<span class="tg-long">เตือนฝนหนักล่วงหน้า</span></a>' +
       /* ปุ่มแชท LINE ลอยล่างสุด: ถามระดับน้ำ ศูนย์พักพิงใกล้ตัว ผ่านบอทของ NaraFlood */
-      '<a id="btnLineOa" href="https://line.me/R/ti/p/' + encodeURIComponent(LINE_OA) + '" target="_blank" rel="noopener"' +
+      (!FAB_LINE ? '' : '<a id="btnLineOa" href="https://line.me/R/ti/p/' + encodeURIComponent(LINE_OA) + '" target="_blank" rel="noopener"' +
         ' title="แชทกับ NaraFlood ทาง LINE ' + LINE_OA + '" aria-label="แชทกับ NaraFlood ทาง LINE ' + LINE_OA + '">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + LINE_BUBBLE + '"/></svg>' +
-        '<span class="line-long">แชท LINE</span></a>');
+        '<span class="line-long">แชท LINE</span></a>'));
     liftMapControls();
     var here = currentPage();
 

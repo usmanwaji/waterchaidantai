@@ -661,8 +661,8 @@ body{padding-bottom:calc(var(--tabbar-h) + var(--dock-gap) * 2 + env(safe-area-i
   position:fixed;z-index:var(--z-fab);
   right:var(--s3);
   right:max(var(--s3),env(safe-area-inset-right));
-  bottom:calc(var(--tabbar-h) + var(--s3) + var(--line-fab-h) + var(--s2));
-  bottom:calc(var(--tabbar-h) + var(--dock-gap) + env(safe-area-inset-bottom) + var(--s3) + var(--line-fab-h) + var(--s2));
+  bottom:calc(var(--tabbar-h) + var(--s3));   /* ปุ่ม LINE ปิดไว้ จึงอยู่ล่างสุด · เปิดกลับให้บวก var(--line-fab-h) + var(--s2) */
+  bottom:calc(var(--tabbar-h) + var(--dock-gap) + env(safe-area-inset-bottom) + var(--s3));
   display:inline-flex;align-items:center;gap:6px;
   height:var(--tg-fab-h);padding:0 var(--s4) 0 var(--s3);
   border-radius:var(--r-commit);background:#1d8fcc;color:#fff;
@@ -675,8 +675,7 @@ body{padding-bottom:calc(var(--tabbar-h) + var(--dock-gap) * 2 + env(safe-area-i
 #btnTgRain:focus-visible{outline:2px solid #1d8fcc;outline-offset:3px}
 #btnTgRain svg{width:20px;height:20px;flex:none;fill:currentColor}
 @media(min-width:769px){
-  #btnTgRain{bottom:calc(var(--s4) + var(--line-fab-h) + var(--s2));
-    bottom:calc(var(--s4) + env(safe-area-inset-bottom) + var(--line-fab-h) + var(--s2))}
+  #btnTgRain{bottom:var(--s4);bottom:calc(var(--s4) + env(safe-area-inset-bottom))}
 }
 /* จอแคบมาก เหลือแค่ SOS ไม่ให้ชนปุ่มติดตั้งแอปที่มุมซ้าย (มี aria-label ให้โปรแกรมอ่านหน้าจอ)
    ยกเว้นปุ่ม Telegram: ป้าย "เตือนฝนหนักล่วงหน้า" แสดงในมือถือด้วย (ตัวเล็กลง ช่องไฟแคบลง) */
