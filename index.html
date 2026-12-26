@@ -132,6 +132,11 @@ footer a{color:var(--orange-warm);text-decoration:none}
 
 .radarWrap{display:flex;flex-direction:column;gap:10px}
 .radarImgBox{position:relative;max-width:100%;line-height:0}
+/* ยังไม่มีภาพของแท็บนี้: ซ่อน <img> (อาจเป็นภาพของแท็บก่อน) · กำลังโหลด = วงหมุนกลางกรอบ */
+.radarImgBox.noimg #radarImg,.radarImgBox.noimg #radarFreeze{display:none!important}
+.radarLoad{display:none}
+.radarImgBox.loading .radarLoad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:260px;line-height:1.5;font-size:14px;color:var(--ink-2);background:var(--card-2)}
+.radarLoad .spin{width:44px;height:44px;border-width:4px}
 #radarFreeze{position:absolute;inset:0;width:100%;height:100%;display:none;border-radius:8px;border:1px solid var(--line);cursor:pointer}
 /* แท็บมุมกว้าง: ชี้เมาส์/แตะค้าง แสดงภาพเฟรมนั้นขนาดใหญ่กลางจอ · pointer-events:none ให้เมาส์/นิ้วยังอยู่บนภาพเดิม ปล่อยแล้วปิดเอง */
 #radarPop{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;background:rgba(10,14,22,.72);pointer-events:none;padding:2vmin}
@@ -471,9 +476,10 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
       <button type="button" role="tab" class="chip" data-rtab="windy" aria-selected="false" aria-controls="radarWindyBox">Windy<span class="ncTabWarn" id="radarWarn_windy" hidden>ล่าช้า</span></button>
     </div>
     <div class="radarWrap">
-      <div class="radarImgBox" id="radarImgBox">
+      <div class="radarImgBox noimg loading" id="radarImgBox">
         <img id="radarImg" alt="เรดาร์ฝนนราธิวาส ล่าสุด" style="max-width:100%;max-height:936px;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:var(--card-2);display:block" onclick="openRadarLink()">
         <canvas id="radarFreeze" onclick="openRadarLink()"></canvas>
+        <div class="radarLoad" role="status"><span class="spin" aria-hidden="true"></span>กำลังโหลดภาพเรดาร์…</div>
       </div>
       <div id="radarWindyBox" style="display:none"></div>
       <div class="note" id="radarNote" hidden></div>
@@ -1996,12 +2002,22 @@ const RADAR_NRT_TIME_BAND = { x0:.505, x1:.99, y0:.013, y1:.072 };
 const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js';
 const GIFUCT_URL = 'https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm';
 let radarLink = RADAR_GIF_LINK, radarAltFrame, radarAltTimer, radarBusy = false;
-/* ดึง GIF เป็น bytes · ล้มเหลว/ไม่ใช่ภาพ/ช้าเกิน RADAR_FETCH_MS → null */
+/* ดึง GIF เป็น bytes · ล้มเหลว/ไม่ใช่ภาพ/ไม่มีข้อมูลเข้ามาเลยนาน RADAR_FETCH_MS → null
+   นับเวลาใหม่ทุกครั้งที่มีข้อมูลเข้ามา เน็ตช้าตอนเปิดเว็บใหม่ ๆ จึงไม่ถูกตัดกลางทาง */
 async function radarFetchGif(url){
+  const ac = new AbortController();
+  let timer;
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => ac.abort(), RADAR_FETCH_MS); };
   try{
-    const r = await fetch(url, {cache:'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(RADAR_FETCH_MS) : undefined});
-    if(r.ok && /^image\//.test(r.headers.get('content-type') || '')) return await r.arrayBuffer();
+    wait();
+    const r = await fetch(url, {cache:'no-store', signal: ac.signal});
+    if(r.ok && /^image\//.test(r.headers.get('content-type') || '')){
+      const rd = r.body.getReader(), parts = [];
+      for(;;){ wait(); const {done, value} = await rd.read(); if(done) break; parts.push(value); }
+      return await new Blob(parts).arrayBuffer();
+    }
   }catch(e){}
+  finally{ clearTimeout(timer); }
   return null;
 }
 function openRadarLink(){ window.open(radarLink, '_blank', 'noopener'); }
@@ -2238,6 +2254,12 @@ function radarAutoTab(){
   if(a.t != null && b.t != null) return b.t > a.t ? 'nrt' : 'ntw';
   return 'nrt';   // ภาพนราธิวาสค้าง ภาพมุมกว้างไม่รู้เวลา → ใช้ภาพมุมกว้าง (แบบเดิม)
 }
+/* เริ่มโหลดรอบใหม่: ยังไม่เคยมีภาพ → ล้างผล "โหลดไม่ได้" ของรอบก่อน ให้ขึ้นวงหมุนระหว่างรอ */
+function radarBegin(tab){
+  const s = radarSt[tab];
+  if(!s.src) Object.assign(s, { failed:false, why:'' });
+  if(radarTab === tab) radarRender();
+}
 function radarRender(){
   const img = document.getElementById('radarImg'), upd = document.getElementById('radarUpdated'), n = document.getElementById('radarNote');
   if(!img) return;
@@ -2255,10 +2277,14 @@ function radarRender(){
     return;
   }
   if(s.src && img.getAttribute('src') !== s.src) img.src = s.src;
-  img.style.opacity = s.src ? '' : '.35';
+  // blob อยู่ในเครื่องแล้ว ขึ้นทันที · URL ตรงต้องรอ <img> โหลดเอง (จบที่ load/error ใน initRadarTabs)
+  const waiting = s.src ? !s.src.startsWith('blob:') && !(img.complete && img.naturalWidth) : !s.failed;
+  const box = document.getElementById('radarImgBox');
+  box.classList.toggle('loading', waiting); box.classList.toggle('noimg', waiting || !s.src);
   radarLink = s.link;
   const stale = radarStale(s);
-  if(upd) upd.textContent = !s.src ? (s.failed ? 'โหลดภาพไม่ได้' : 'กำลังโหลด…')
+  if(upd && waiting) upd.innerHTML = '<span class="spin" aria-hidden="true"></span> กำลังโหลด…';
+  else if(upd) upd.textContent = !s.src ? 'โหลดภาพไม่ได้'
     : (stale ? 'ล่าช้า · ' : '') + (s.t ? 'ภาพเวลา ' + radarWhen(s.t) + ' · ' : '') + 'โหลด ' + hhmm(s.at || new Date());
   const nm = RADAR_TAB_NAME[tab], onm = RADAR_TAB_NAME[other];
   const oNewer = o.src && !o.failed && o.t != null && (s.t == null ? stale : o.t > s.t);
@@ -2314,12 +2340,14 @@ function radarLoadNrt(){
   if(radarNrtP) return radarNrtP;
   radarNrtP = (async () => {
     const s = radarSt.nrt, now = new Date();
+    radarBegin('nrt');
     const nb = await radarFetchGif(`${RADAR_NRT}?v=${now.getTime()}`);
     if(nb){
       radarAltCleanup();
       if(s.blob) URL.revokeObjectURL(s.blob);
       s.blob = URL.createObjectURL(new Blob([radarHoldLast(nb)], {type:'image/gif'}));
       Object.assign(s, { src:s.blob, buf:nb, last:null, alt:false, at:now, failed:false, why:'', link:RADAR_NRT_LINK });
+      if(radarTab === 'nrt') radarRender();   // แสดงภาพไปก่อน ระหว่างอ่านเวลา
       try{ s.t = await radarFrameTime(nb.slice(0), RADAR_NRT_TIME_BAND); }catch(e){ s.t = null; console.warn('radar NRT OCR', e); }
     }else{
       await radarLoadAlt();
@@ -2332,11 +2360,13 @@ function radarLoadMys(){
   if(radarMysP) return radarMysP;
   radarMysP = (async () => {
     const s = radarSt.mys, now = new Date(), url = `${RADAR_MYS}?v=${now.getTime()}`;
+    radarBegin('mys');
     const b = await radarFetchGif(url);
     if(b){
       if(s.blob) URL.revokeObjectURL(s.blob);
       s.blob = URL.createObjectURL(new Blob([radarHoldLast(b)], {type:'image/gif'}));
       Object.assign(s, { src:s.blob, buf:b, last:null, at:now, failed:false, why:'' });
+      if(radarTab === 'mys') radarRender();
       try{ s.t = await radarFrameTime(b.slice(0), RADAR_MYS_TIME_BAND); }catch(e){ s.t = null; console.warn('radar MYS OCR', e); }
     }else if(!s.blob){
       Object.assign(s, { src:url, t:null, at:now, failed:false, why:'' });   // ให้ <img> โหลดเอง อ่านเวลาไม่ได้
@@ -2345,6 +2375,17 @@ function radarLoadMys(){
   return radarMysP;
 }
 (function initRadarTabs(){
+  const img = document.getElementById('radarImg');
+  if(img){
+    img.addEventListener('load', radarRender);
+    img.addEventListener('error', () => {
+      const src = img.getAttribute('src'), s = src && Object.values(radarSt).find(x => x.src === src);
+      if(!s) return;
+      img.removeAttribute('src');
+      Object.assign(s, { src:'', failed:true });
+      radarRender();
+    });
+  }
   document.querySelectorAll('#radarTabs [data-rtab]').forEach(b => b.onclick = async () => {
     radarTab = b.dataset.rtab; radarTabPicked = true;
     radarRender();
@@ -2359,6 +2400,7 @@ async function loadRadarImg(){
   radarBusy = true;
   try{
     const now = new Date(), direct = `${RADAR_GIF}?v=${now.getTime()}`, a = radarSt.ntw;
+    radarBegin('ntw');
     const buf = await radarFetchGif(direct);
     if(buf){
       if(a.blob) URL.revokeObjectURL(a.blob);
@@ -2371,6 +2413,7 @@ async function loadRadarImg(){
       // เคยได้ภาพแล้ว → คงภาพเดิมไว้ ติดป้ายว่ารอบนี้โหลดไม่ได้
       if(a.blob) a.failed = true;
       else Object.assign(a, { src:direct, direct:true, at:now, t:null, failed:false });
+      if(radarTab === 'ntw') radarRender();
     }
     if(!buf || radarStale(a) || radarTab === 'nrt') await radarLoadNrt();
     if(radarTab === 'mys') await radarLoadMys();
