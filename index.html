@@ -1653,13 +1653,6 @@ const fmtKm = k => k<1 ? Math.round(k*1000)+' ม.' : (k<10 ? k.toFixed(1) : Mat
    เดิมหน้านี้ไม่นับเส้นเฝ้าระวังของ ชป. จึงขึ้น "ทุกสถานีต่ำกว่าเกณฑ์" ขณะที่หน้าแผนที่ขึ้นว่ามีสถานีใกล้ล้นตลิ่ง */
 const EWS_ST = ['ปกติตาม ทน.', 'เฝ้าระวัง', 'เตรียมพร้อม', 'วิกฤติ'];
 const heroLvl = o => { const v = FC.status(o); return v==='near' ? 'high' : v==='na' ? 'normal' : v; };
-/* สถานี สสน. ทั้ง 4 แห่งอยู่ อ.สุคิริน · ขาดแล้วบอกค่าของ ทน. ในอำเภอเดียวกันแทน */
-function subTxt(){
-  const hm = d => d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
-  const t = [...dwrAll, ...ewsAll].filter(s=>s.amphoe==='สุคิริน' && s.cur!=null && FC.isFresh(s.dt))
-    .map(s=>`${esc(s.name)} <b>${s.bank!=null ? fbText(s) : s.cur.toFixed(2)+' ม.'}</b>${s.bank!=null ? '' : ' (ไม่มีระดับตลิ่งให้เทียบ)'} ณ ${hm(s.dt)} น.`);
-  return t.length ? `<br>ดูค่าของ ทน. ใน อ.สุคิริน แทนได้บางจุด: ${t.join(' · ')}` : '';
-}
 const missingSrc = () => FC.missingSources({tw:wlAll.filter(s=>s.prov===prov), tele:ridAll, hyd:hydAll});
 function heroPool(all){
   /* all = true: ทุกสถานีที่มีพิกัด (ชุดเดียวกับหน้าแผนที่) รวมที่ไม่มีค่าล่าสุด · ใช้กับชิป "สถานีใกล้"
@@ -1763,8 +1756,9 @@ function renderHero(met, sel){
   else if(fall.length > rise.length && fall.length >= Math.max(2, withPrev.length/3)) W = {t:'น้ำกำลังลด', k:'normal'};
   else W = {t:'น้ำยังปกติ', k:'normal'};
   const hotNow = useNear ? nearest.lvl!=='normal' && nearest.lvl!=='unknown' : over.length + high.length + watch.length > 0;
-  if(miss.length && !hotNow && area.length) W = {t:'ข้อมูลไม่ครบ', k:'na'};
-  word.textContent = W.t; word.dataset.lv = W.k;
+  /* โหมด "ใกล้คุณ" พาดหัวตามสถานีที่ใกล้ที่สุดซึ่งมีค่าสดอยู่แล้ว · แหล่งอื่นขาดไม่ทับพาดหัว (ยังบอกที่แถวทั้งจังหวัด) */
+  if(miss.length && !hotNow && !useNear && area.length) W = {t:'ข้อมูลไม่ครบ', k:'na'};
+  word.textContent = W.t; word.dataset.lv = W.k; word.dataset.near = useNear ? '1' : '';
 
   const sum = met?.daily ? met.daily.precipitation_sum.reduce((a,b)=>a+(b||0),0) : null;
   const R = sum!=null ? heroRainLv(sum) : null;
@@ -1789,9 +1783,12 @@ function renderHero(met, sel){
   const overNote = W.k==='danger'
     ? `<span class="hero-note">กรณีน้ำล้นตลิ่งอาจยังไม่ท่วม ขึ้นกับสภาพจริงพื้นที่ ให้ติดตามข้อมูลจากหน่วยงานในพื้นที่ และ<a href="/map">ดูกล้องสดที่นี่</a></span>`
     : '';
-  const missNote = miss.length && area.length
-    ? `<span class="hero-note hero-miss" role="status"><b>ไม่มีค่าล่าสุดจาก ${esc(missTxt)}</b> ${hotNow ? 'จำนวนสถานีจริงอาจมากกว่านี้' : 'ยังสรุปไม่ได้ว่าทั้งพื้นที่ปกติ'}${miss[0].startsWith('สสน.') ? ' · ดูตรงจาก <a href="https://www.thaiwater.net/water/wl" target="_blank" rel="noopener">thaiwater.net</a>' : ''}`
-      + (miss[0].startsWith('สสน.') ? subTxt() : '') + '</span>' : '';
+  /* สถานี สสน. ของนราธิวาสอยู่ อ.สุคิริน ทั้งหมด · คนที่อยู่ใกล้สถานีอำเภออื่นไม่ต้องเห็นหมายเหตุนี้ */
+  const hiiMiss = miss.some(m=>m.startsWith('สสน.')), hiiOnly = hiiMiss && miss.length===1;
+  const showMiss = miss.length && area.length && !(useNear && hiiOnly && nearest.prov==='นราธิวาส' && !(nearest.amphoe||'').includes('สุคิริน'));
+  const missWho = miss.map(m => m.startsWith('สสน.') ? 'สสน.'+(prov==='นราธิวาส' ? ' (อ.สุคิริน)' : '') : m).join(' และ ');
+  const missNote = showMiss
+    ? `<span class="hero-note hero-miss" role="status">สถานีของ ${esc(missWho)} ยังไม่ส่งค่าล่าสุด${hiiMiss ? ' · <a href="https://www.thaiwater.net/water/wl" target="_blank" rel="noopener">ดูที่ thaiwater.net</a>' : ''}</span>` : '';
   sub.innerHTML = s1 + (R ? ` · ฝนพยากรณ์ 7 วัน <b>${fmt1(sum)} มม.</b> (${R.n})` : '') + missNote + overNote;
 
   // ---- เวลาข้อมูล ----
@@ -1799,9 +1796,10 @@ function renderHero(met, sel){
   const lt = tSrc.reduce((m,s)=> s.dt && (!m || s.dt>m) ? s.dt : m, null);
   const liveEl = document.getElementById('heroLive');
   const stale = !lt || (Date.now()-lt) > 3*3600e3;
-  if(stale || miss.length) liveEl.setAttribute('data-stale',''); else liveEl.removeAttribute('data-stale');
+  const part = miss.length && !useNear;   // ใกล้คุณ = เวลาของสถานีเดียวที่มีค่าสด
+  if(stale || part) liveEl.setAttribute('data-stale',''); else liveEl.removeAttribute('data-stale');
   document.getElementById('heroLiveTxt').innerHTML = lt
-    ? `${stale?'ข้อมูลล่าสุด':miss.length?'ข้อมูลบางส่วน':'ข้อมูลสด'} · <b>${lt.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} น.</b>`
+    ? `${stale?'ข้อมูลล่าสุด':part?'ข้อมูลบางส่วน':'ข้อมูลสด'} · <b>${lt.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} น.</b>`
     : (locState==='asking' ? 'กำลังหาตำแหน่งของคุณ…' : 'ยังไม่มีเวลาข้อมูล');
 
   // ---- แถวทางลัด ----
@@ -1889,7 +1887,7 @@ function renderHero(met, sel){
     return `<li><b>${esc(s.name)}</b><span>${s.src}</span><em class="${v>0?'up':'dn'}">${v>0?'▲ +':'▼ '}${v.toFixed(2)} ม.</em></li>`; }).join('');
 }
 document.getElementById('heroShare').addEventListener('click', async ()=>{
-  const data = {title: document.title, text: document.getElementById('heroH').textContent.trim() + (missingSrc().length && document.getElementById('heroWord').dataset.lv!=='na' ? ' (ข้อมูลไม่ครบ)' : '') + ' · naraflood.com', url: location.href.split('#')[0]};
+  const data = {title: document.title, text: document.getElementById('heroH').textContent.trim() + (missingSrc().length && document.getElementById('heroWord').dataset.lv!=='na' && !document.getElementById('heroWord').dataset.near ? ' (ข้อมูลไม่ครบ)' : '') + ' · naraflood.com', url: location.href.split('#')[0]};
   try{
     if(navigator.share) await navigator.share(data);
     else { await navigator.clipboard.writeText(data.text + ' ' + data.url); const b=document.getElementById('heroShare'); const o=b.innerHTML; b.textContent='คัดลอกลิงก์แล้ว'; setTimeout(()=>b.innerHTML=o,1800); }
