@@ -151,7 +151,8 @@ footer a{color:var(--st-watch);text-decoration:none}
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-<script src="js/thaiwater.js?v=2"></script>
+<script src="js/criteria.js?v=4"></script>
+<script src="js/thaiwater.js?v=3"></script>
 <script src="js/dwr.js?v=1"></script>
 <script src="js/supabase-client.js?v=3" defer></script>
 <script src="js/auth-ui.js?v=3" defer></script>
@@ -221,7 +222,9 @@ async function getRain(lat,lon){
    เดิมดึงเฉพาะ thaiwater และถ้าไม่ได้ค่าเลย หน้านี้ใช้ 0% แล้วตอบ "ปกติ" ทั้งที่ไม่มีข้อมูล
    ตอนนี้ (นราธิวาส) รวมสถานีชุดเดียวกับหน้าแรก: สสน. (thaiwater) · ปภ. · โทรมาตร ชป. · อุทกวิทยา ชป.
    ใช้เฉพาะค่าที่วัดภายใน STATION_FRESH_H ชม. · ไม่มีสถานีที่ใช้ได้ → คืน null แล้ว renderRisk ตอบว่า "ยังประเมินไม่ได้"
-   ระดับของแต่ละสถานีแปลงเป็น eq (% เทียบเกณฑ์เดิมของหน้านี้: 100 ล้นตลิ่ง · 80 เตรียมพร้อม · 60 เฝ้าระวัง) */
+   สถานะมาจากเกณฑ์กลาง FC.status (js/criteria.js) ชุดเดียวกับหน้าแรกและแผนที่ · แปลงเป็น eq เพื่อจัดอันดับ:
+   100 ล้นตลิ่ง · 80 ใกล้ล้นตลิ่ง (≥ 90%) · 60 เฝ้าระวัง (≥ 85% หรือถึงเส้นของหน่วยงาน) · 0 ปกติ */
+const eqOf = o => ({over:100, near:80, watch:60})[FloodCriteria.status(o)] || 0;
 const STATION_FRESH_H = 6, NEAR_KM = 10;
 const HOME_PROXY = 'https://home-proxy.newusmanwaji.workers.dev';
 const DDPM_PROXY = 'https://ddpm-proxy.newusmanwaji.workers.dev';
@@ -239,10 +242,12 @@ async function getJSON(url, ms=10000){
 }
 function twStations(j){
   return (j?.data||[]).map(d=>{ const st=d.station||{};
-    const pct = num(d.storage_percent);
+    const cur = num(d.waterlevel_msl), code = st.tele_station_oldcode||'';
+    const bank = FloodCriteria.validBank(st.min_bank, st.left_bank, st.right_bank);
+    const pct = FloodCriteria.fillPct({pct:num(d.storage_percent), msl:cur, bank, ground:num(st.ground_level)});
     return { name:thName(st.tele_station_name).trim(), code:st.tele_station_oldcode||'', amphoe:ampKey(thName(d.geocode?.amphoe_name)),
       src:'สสน.', lat:num(st.tele_station_lat||st.lat||d.lat), lon:num(st.tele_station_long||st.lon||d.long), pct,
-      eq: pct, dt: d.waterlevel_datetime ? new Date(String(d.waterlevel_datetime).replace(' ','T')+'+07:00') : null };
+      eq: eqOf({code, cur, bank, pct}), dt: d.waterlevel_datetime ? new Date(String(d.waterlevel_datetime).replace(' ','T')+'+07:00') : null };
   }).filter(r=>r.pct!=null);
 }
 function ddpmStations(j, prov){
@@ -259,9 +264,9 @@ function ridStations(j, prov, src, coords){
   return (j?.stations||[]).filter(d=>d.province===prov).map(d=>{
     const cur = num(d.level); if(cur==null || cur <= -9) return null;   // -9.99 = เซนเซอร์ไม่ส่งค่า
     const bank = num(d.critical) ?? num(d.bank);
-    let warn = src==='ชป. อุทกวิทยา' ? (bank!=null ? bank-1 : null) : num(d.warning);
+    let warn = src==='ชป. อุทกวิทยา' ? FloodCriteria.watchLine(d.code, bank) : num(d.warning);
     if(warn!=null && bank!=null && warn >= bank) warn = null;
-    const eq = bank!=null && cur>=bank ? 100 : warn!=null && cur>=warn ? 60 : 0;
+    const eq = eqOf({code:d.code, cur, bank, warn});
     const c = coords ? (coords[d.code]||[null,null]) : [num(d.lat), num(d.lon)];
     return { name:(d.name||'').trim(), code:d.code||'', amphoe:ampKey(d.amphur), src, lat:c[0], lon:c[1], cur, bank, warn, eq,
       dt: (d.levelDt || d.dt) ? new Date(d.levelDt || d.dt) : null };
@@ -280,7 +285,7 @@ async function getStation(prov, pos, amp){
     })().catch(()=>[]));
   }
   if(prov==='นราธิวาส') tasks.push(DWR.load().then(a=>a.filter(s=>s.msl!=null).map(s=>({name:s.name, code:s.code, amphoe:ampKey(s.amphoe), src:'ทน.',
-    lat:s.lat, lon:s.lon, cur:s.msl, bank:s.bank, warn:s.warn, pct:s.pct, eq: s.bank!=null && s.msl>=s.bank ? 100 : Math.max(s.pct||0, s.warn!=null && s.msl>=s.warn ? 60 : 0), dt:s.dt}))).catch(()=>[]));
+    lat:s.lat, lon:s.lon, cur:s.msl, bank:s.bank, warn:s.warn, pct:s.pct, eq: eqOf({cur:s.msl, bank:s.bank, pct:s.pct, warn:s.warn}), dt:s.dt}))).catch(()=>[]));
   const now = Date.now();
   const got = await Promise.all(tasks), all = got.flat();
   /* สถานี สสน. ทั้งหมดอยู่ อ.สุคิริน · ไม่มีค่าสดเลย → พื้นที่ที่ครอบคลุมสุคิรินห้ามตอบ "ปกติ" จากสถานีที่เหลือ */
@@ -300,8 +305,8 @@ async function getStation(prov, pos, amp){
   else pool = pos ? [] : rows;                                                     // เลือกทั้งจังหวัด → ทุกสถานี
   if(!pool.length && pos){ pool = rows.filter(r=>r._d!=null && r._d <= NEAR_KM); near = true; }   // ตำแหน่ง / อำเภอที่ไม่มีสถานี → รัศมี NEAR_KM กม.
   if(!pool.length) return null;
-  // ระดับสูงสุดในพื้นที่เป็นตัวตัดสิน · เท่ากันเอาสถานีที่ใกล้กว่า
-  pool.sort((a,b)=> (b.eq-a.eq) || ((a._d??1e9)-(b._d??1e9)));
+  // ระดับสูงสุดในพื้นที่เป็นตัวตัดสิน · เท่ากัน: เลือกอำเภอ → % สูงกว่า · ใช้ตำแหน่ง → ใกล้กว่า
+  pool.sort((a,b)=> (b.eq-a.eq) || (amp && !near ? (b.pct??-1)-(a.pct??-1) : 0) || ((a._d??1e9)-(b._d??1e9)));
   return Object.assign(pool[0], {gap, count:pool.length, area: near ? `รัศมี ${NEAR_KM} กม.` : amp ? `อ.${amp}` : `จ.${prov}`});
 }
 async function getShelter(prov, pos){

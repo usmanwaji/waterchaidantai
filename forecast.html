@@ -206,12 +206,13 @@ footer{background:var(--navy-d);color:var(--ink-3)}footer a{color:var(--orange-w
 </div>
 
 <footer>
-  <span>แหล่งข้อมูล: thaiwater.net (สสน.) · HII · แบบจำลอง WRF-ROMS</span>
+  <span>แหล่งข้อมูล: thaiwater.net (สสน.) สำรองผ่าน Longdo Water · กรมชลประทาน · กรมทรัพยากรน้ำ · แบบจำลอง WRF-ROMS</span>
   <span style="margin-left:auto">อยู่ระหว่างการทดลองปรับปรุง · <a href="mailto:naraflood@gmail.com">naraflood@gmail.com</a></span>
 </footer>
 
-<script src="js/criteria.js?v=3"></script>
-<script src="js/thaiwater.js?v=2"></script>
+<script src="js/criteria.js?v=4"></script>
+<script src="js/thaiwater.js?v=3"></script>
+<script src="js/dwr.js?v=1"></script>
 <script src="js/ffr_risk_data.js?v=2"></script>
 <script>
 'use strict';
@@ -346,16 +347,34 @@ async function loadStations(){
       river: d.river_name || '', amphoe: thName(d.geocode?.amphoe_name), prov: thName(d.geocode?.province_name),
       msl: num(d.waterlevel_msl), bank: validBank(st.min_bank, st.left_bank, st.right_bank),
       ground: num(st.ground_level), pct: num(d.storage_percent), sit: num(d.situation_level),
-      dt: d.waterlevel_datetime || '', lat, lon, rate: undefined   // undefined = ยังคำนวณไม่เสร็จ
+      change: d.change || null, dt: d.waterlevel_datetime || '', lat, lon, rate: undefined   // undefined = ยังคำนวณไม่เสร็จ
     };
   }).filter(Boolean);
   stations.forEach(s => { s.pct = FC.fillPct(s); });
   stations = FC.dedupe(stations);
+  /* โทรมาตร ทน. มีค่ารายชั่วโมงย้อนหลังในตัว จึงคาดการณ์ได้แม้ดึง สสน. ไม่ได้ (เช่น สะพานศรีสังวาลย์ อ.สุคิริน) */
+  const dwr = await DWR.load().catch(()=>[]);
+  dwr.filter(s=>s.msl!=null).forEach(s=>stations.push({
+    id:'d'+s.code, name:s.name, code:s.code, river:s.river, amphoe:s.amphoe, prov:s.prov || 'นราธิวาส', msl:s.msl, bank:s.bank, ground:s.bed, pct:s.pct,
+    dt:new Date(+s.dt + 7*3600e3).toISOString().slice(0,16).replace('T',' '), lat:s.lat, lon:s.lon, src:'ทน.',
+    rate:calcRate(s.past.filter(p=>p.t < +s.dt).concat({t:+s.dt, v:s.msl}))}));
+}
+/* ค่ารายชั่วโมง 24 ชม. ของสถานีอุทกวิทยา ชป. (รหัส X.) จาก home-proxy · รหัสเดียวกับใน สสน. จึงไม่ต้องขอกราฟจาก สสน. */
+async function loadHydSeries(){
+  const m = new Map();
+  try{
+    const j = await fetchJSON('https://home-proxy.newusmanwaji.workers.dev/home.json?parts=hyd', 20000);
+    (j?.parts?.hyd?.d?.stations || []).forEach(d => m.set(String(d.code).trim(), (d.wl?.t || []).map((t,i)=>({t:t*1000, v:num(d.wl.v?.[i])})).filter(p=>p.v!=null)));
+  }catch(e){}
+  return m;
 }
 
 /* ---------- คำนวณแนวโน้ม (m/ชม.) จากกราฟ 24 ชม.ย้อนหลัง ---------- */
 async function loadTrends(){
-  const list = stations.filter(s=>s.stationId);
+  const hyd = await loadHydSeries();
+  stations.forEach(s => { const p = s.stationId && hyd.get(String(s.code).trim());
+    if(p?.length && Date.now() - p[p.length-1].t <= CRIT.STALE_H*3600e3) s.rate = calcRate(p) ?? undefined; });
+  const list = stations.filter(s=>s.stationId && s.rate===undefined);
   trendsTotal = list.length; trendsLoaded = 0;
   const f = d => d.toISOString().slice(0,10);
   const end = new Date(), start = new Date(end.getTime()-2*86400000);
@@ -369,14 +388,26 @@ async function loadTrends(){
         const pts = (g?.data?.graph_data||[])
           .map(p=>({t:new Date(String(p.datetime).replace(' ','T')+'+07:00').getTime(), v:num(p.value)}))
           .filter(p=>p.v!=null && !isNaN(p.t));
-        s.rate = calcRate(pts);
+        s.rate = calcRate(pts) ?? spareRate(s);
         if(s.bank==null){ s.bank = validBank(g?.data?.min_bank); }
-      }catch(e){ s.rate = null; }
+      }catch(e){ s.rate = spareRate(s); }
       trendsLoaded++;
       if(trendsLoaded % 10 === 0 || trendsLoaded===trendsTotal) render();
     }
   }
   await Promise.all(Array.from({length:pool}, worker));
+}
+/* ไม่มีกราฟจาก สสน.: ใช้ส่วนต่างที่ Longdo คิดให้ → ค่าที่เครื่องนี้เก็บไว้ → null (ไม่เดาจากสถานีอื่น) */
+function spareRate(s){
+  const c = s.change || {};
+  return c.d3h!=null ? c.d3h/3 : c.d1h ?? ThaiWater.histRate(s.stationId);
+}
+/* สถานีที่ยังไม่มีแนวโน้ม: บอกสถานีใกล้สุดในอำเภอเดียวกันที่มีแนวโน้ม ไว้ดูประกอบเท่านั้น ไม่เอามาคาดการณ์แทน */
+function nearTrend(s){
+  if(s.rate !== null) return '';
+  const km = o => map.distance([s.lat,s.lon],[o.lat,o.lon])/1000;
+  const o = stations.filter(o=>o!==s && o.rate!=null && o.amphoe===s.amphoe && !(ageHours(o.dt) > CRIT.STALE_H)).sort((a,b)=>km(a)-km(b))[0];
+  return `<div class="sub">ประเมินจากระดับน้ำตอนนี้เท่านั้น${o ? ` · ดูประกอบ: ${esc(o.name)}${o.river?' ('+esc(o.river)+')':''} ห่าง ${fmt(km(o),0)} กม. ${rateTxt(o.rate)}` : ''}</div>`;
 }
 function calcRate(pts){
   // ใช้จุดข้อมูลช่วง 6 ชม.ล่าสุด ทำ linear regression (ทนทานต่อจุดหาย)
@@ -570,6 +601,7 @@ function render(){
     html += `<div class="item" style="border-left-color:${C.color}">
       <div style="display:flex;justify-content:space-between;gap:6px;cursor:pointer" onclick="fly(${s.lat},${s.lon})"><span class="nm">${esc(s.name)}</span><span class="badge" style="background:${C.color}">${C.label}</span></div>
       <div class="sub" style="cursor:pointer" onclick="fly(${s.lat},${s.lon})">${esc(s.amphoe)} · ${esc(s.prov)} · ${rateTxt(s.rate)}${ttaTxt}</div>
+      ${nearTrend(s)}
       <button style="margin-top:5px;font-family:inherit;font-size:11px;font-weight:600;background:#fff;color:var(--ink-2);border:1px solid var(--line-mid);border-radius:7px;padding:3px 9px;cursor:pointer" onclick="copyAlert(event,${i})">คัดลอกข้อความแจ้งเตือน</button>
     </div>`;
   });

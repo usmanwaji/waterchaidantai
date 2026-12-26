@@ -106,7 +106,8 @@ function fromLongdo(j, now = Date.now()){
       station:{id:+id, tele_station_oldcode:code, tele_station_name:{th:name}, tele_station_lat:lat, tele_station_long:lon, min_bank:bank, ground_level:bed, critical_level_msl:nOr(s.critical)},
       geocode:{amphoe_name:{th:amphoe}, province_name:{th:'นราธิวาส'}}, agency:{agency_shortname:{th:agency}}, river_name:s.river || '', station_type:'tele_waterlevel',
       waterlevel_datetime:new Date(t + 7*H).toISOString().slice(0,16).replace('T',' '), waterlevel_msl:msl, waterlevel_msl_previous:nOr(s.previous),
-      storage_percent: bank > 0 ? Math.round((msl-bed)/(bank-bed)*1e4)/100 : null, discharge:nOr(s.discharge)
+      storage_percent: bank > 0 ? Math.round((msl-bed)/(bank-bed)*1e4)/100 : null, discharge:nOr(s.discharge),
+      change:{d1h:nOr(s.change?.d1h), d3h:nOr(s.change?.d3h)}   // ม. ใน 1 / 3 ชม. (Longdo คิดให้ · บางสถานีไม่มี)
     });
   }
   if(!data.length) throw new Error('longdo water: no data');
@@ -133,6 +134,32 @@ async function rescue(url, spare){
   if(!/\/public\/waterlevel\?province_code=96\b/.test(url)) return spare;
   try{ const d = await backup(); return spare && newestOf(spare) >= newestOf(d) ? spare : d; }
   catch(e){ console.warn('longdo water', e); return spare; }
+}
+
+/* ---------- ประวัติระดับน้ำในเครื่องผู้ใช้ ----------
+   กราฟย้อนหลังของ สสน. ดึงไม่ได้ระหว่างถูกพัก (429) จึงเก็บค่าที่ได้แต่ละรอบไว้คิดแนวโน้มเอง
+   ไม่มีคำขอเพิ่ม · เริ่มใช้ได้เมื่อมีค่าห่างกันราว 1 ชม. (เปิดหน้าค้างไว้ หรือกลับมาเปิดใหม่) */
+const HIST = 'nf_wl_hist', HIST_MAX = 12*H;
+let hist = null;
+const getHist = () => { if(!hist){ try{ hist = JSON.parse(localStorage.getItem(HIST) || '{}') || {}; }catch(e){ hist = {}; } } return hist; };
+function remember(d){
+  const h = getHist(), now = Date.now(); let n = 0;
+  for(const x of d?.data || []){
+    const id = x.station?.id, v = nOr(x.waterlevel_msl), t = +new Date(String(x.waterlevel_datetime || '').replace(' ','T') + '+07:00');
+    if(!id || v==null || isNaN(t) || now - t > HIST_MAX || t > now + H) continue;
+    const a = h[id] = (h[id] || []).filter(p => now - p[0] <= HIST_MAX);
+    if(a.some(p => Math.abs(p[0]-t) < 8*MIN)) continue;
+    a.push([t, v]); a.sort((p, q) => p[0]-q[0]); n++;
+  }
+  if(n) try{ localStorage.setItem(HIST, JSON.stringify(h)); }catch(e){}
+  return d;
+}
+/* ม./ชม. จากค่าที่เก็บไว้ช่วง 3.5 ชม. ล่าสุด · ช่วงสั้นกว่า 50 นาที หรือค่าล่าสุดเก่าเกิน 2 ชม. = null */
+function histRate(id, now = Date.now()){
+  const a = getHist()[id] || [], z = a[a.length-1];
+  if(!z || now - z[0] > 2*H) return null;
+  const w = a.filter(p => z[0] - p[0] <= 3.5*H), dt = (z[0] - w[0][0]) / H;
+  return dt < 50/60 ? null : (z[1] - w[0][1]) / dt;
 }
 
 const err429 = () => Object.assign(new Error('HTTP 429'), {status:429});
@@ -168,8 +195,8 @@ async function load(url, timeout){
   }finally{ clearTimeout(tm); }
 }
 function get(url, timeout){
-  if(!inflight.has(url)) inflight.set(url, load(url, timeout || 20000).finally(() => inflight.delete(url)));
+  if(!inflight.has(url)) inflight.set(url, load(url, timeout || 20000).then(d => /\/public\/waterlevel\?province_code=96\b/.test(url) ? remember(d) : d).finally(() => inflight.delete(url)));
   return inflight.get(url);
 }
-window.ThaiWater = {is, get, fromLongdo, limitedUntil: url => limit(url || '').until};
+window.ThaiWater = {is, get, fromLongdo, histRate, limitedUntil: url => limit(url || '').until};
 })();

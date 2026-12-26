@@ -1011,7 +1011,7 @@ async function loadWaterLevel(){
       diff: gap!=null ? Math.abs(gap) : null,
       diffText: gap==null ? '' : gap > 0 ? 'ต่ำกว่าตลิ่ง (ม.)' : gap < 0 ? 'ล้นตลิ่ง (ม.)' : 'เท่าระดับตลิ่ง',
       discharge: num(d.discharge),
-      pct, cls: statusClass({cur:msl, bank, pct}), lat, lon
+      pct, cls: statusClass({code:st.tele_station_oldcode, cur:msl, bank, pct}), lat, lon
     };
   }).filter(Boolean);
   twWl = FC.dedupe(twWl);
@@ -1821,10 +1821,10 @@ function renderHyd(){
     // ค่าวัดเก่ากว่า 6 ชม. → หมุดสีเทา (สถานีอาจหยุดส่ง)
     const old = d.levelDt && (Date.now() - new Date(d.levelDt)) > 6*3600e3;
     const bank = num(d.bank);
-    // เส้นเฝ้าระวัง = ตลิ่ง − 1 ม. แบบเดียวกับหน้าแรก
+    // เส้นเฝ้าระวัง = 85% ของความจุ แบบเดียวกับหน้าแรก
     const row = extraRow('hyd', 'อุทกวิทยา ชป.', {code:d.code, name:String(d.name||d.code).trim(), lat:c[0], lon:c[1],
       prov:String(d.province||'').trim(), amphoe:String(d.amphur||'').replace(/^อำเภอ|^อ\./,'').trim(), river:'',
-      cur:num(d.level), bank, warn: bank!=null ? bank - 1 : null, pct:null, dt: d.levelDt ? thDt(new Date(d.levelDt)) : ''});
+      cur:num(d.level), bank, warn: FC.watchLine(d.code, bank), pct:null, dt: d.levelDt ? thDt(new Date(d.levelDt)) : ''});
     const over = row.cls==='overflow';
     const color = old ? 'var(--ink-3)' : extraColor(row, 'var(--data)');
     const pts = d.wl && Array.isArray(d.wl.v) ? d.wl.v : [];

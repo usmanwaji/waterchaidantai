@@ -100,13 +100,24 @@ function stationLevel(s){
    s = {cur, bank, pct, approx, warn, alert}
      pct    % ของตลิ่ง · approx = true เมื่อเป็นค่าประมาณ (ปภ. ระดับ ÷ ตลิ่ง ไม่รู้ท้องน้ำ) จึงไม่ใช้เกณฑ์ 85%
      warn   เส้นเฝ้าระวังของหน่วยงาน (โทรมาตร/อุทกวิทยา ชป. · ทน.)
+     code   รหัสสถานี · อุทกวิทยา ชป. (X.…) รู้ท้องน้ำจาก BED จึงใช้ 85% ของความจุเป็นเส้นเฝ้าระวังเส้นเดียว (เจ้าของเว็บกำหนด 26 ธ.ค. 2569)
      alert  ระดับเตือนของ ปภ. 1 ปกติ · 2 เฝ้าระวัง · 3 เตรียมรับมือ · 4-5 อพยพ
    over    ถึงตลิ่ง
    near    ≥ 90% ของตลิ่ง หรือ ปภ. ประกาศเตรียมรับมือขึ้นไป
    watch   ≥ 85% ของตลิ่ง หรือถึงเส้นเฝ้าระวังของหน่วยงาน
    normal  ต่ำกว่าทั้งหมด · unknown มีค่าแต่ไม่มีเกณฑ์ให้เทียบ · na ไม่มีค่า */
+/* ท้องน้ำ (ม.รทก.) ของสถานีอุทกวิทยา ชป. จาก ground_level ของ สสน. · hyd-app ไม่ให้ค่านี้มา */
+const BED = {'X.73':9.88, 'X.73A':20.22, 'X.119':-0.3, 'X.119A':1.27, 'X.184':21, 'X.199':11.65, 'X.274':17.59};
+const bedOf = code => BED[String(code||'').trim()] ?? null;
+/* ระดับน้ำ (ม.) ที่เริ่มเฝ้าระวัง = 85% ของความจุ · ใช้วาดเส้นเหลือง · ไม่รู้ท้องน้ำ = null */
+function watchLine(code, bank){
+  const bed = bedOf(code);
+  return bed!=null && bank > bed ? bed + (bank - bed) * CRIT.PCT_HIGH / 100 : null;
+}
 function status(s){
-  const {cur, bank, pct, warn, alert} = s;
+  const {cur, bank, alert} = s, bed = bedOf(s.code);
+  const known = bed!=null && bank > bed;
+  const pct = s.pct ?? (known && cur!=null ? (cur - bed) / (bank - bed) * 100 : null), warn = known ? null : s.warn;
   if(cur==null) return 'na';
   if(bank!=null ? cur >= bank && (pct==null || pct >= 100) : pct!=null && pct > 100) return 'over';
   if((pct!=null && pct >= CRIT.PCT_NEAR) || alert >= 3) return 'near';
@@ -213,5 +224,5 @@ function amphoeRisk(x){
   return {lv, ...AMP_LV[lv], why: why.join(' · '), bar};
 }
 
-window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, isFresh, withoutTele, missingSources, ewsUse, ewsAlert, dedupe, maxRoll3, amphoeRisk, AMP_LV};
+window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, watchLine, isFresh, withoutTele, missingSources, ewsUse, ewsAlert, dedupe, maxRoll3, amphoeRisk, AMP_LV};
 })();
