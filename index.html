@@ -2045,7 +2045,9 @@ function renderRadarBar(){
    5) GIF สำรองก็ดึงไม่ได้: ภาพหลักเก่า → เปิดหน้าแรก naramet.semet.uk ผ่าน naramet-proxy ในกรอบซ่อน (?radar=1)
       สคริปต์ EMBED ในกรอบส่ง URL ภาพ "เรดาร์ล่าสุด" กลับมาแสดงแทน · ภาพหลักดึงไม่ได้ → ใส่ URL ภาพหลักให้ <img> โหลดเอง
    GIF หลักกลับมาสดเมื่อไรก็สลับกลับเอง · อ่านเวลาไม่ได้ (OCR ล้ม) → ถือว่าภาพหลักยังใช้ได้ */
-const RADAR_GIF = 'https://semet.uk/loop/NTWLoop.gif';
+/* ภาพแท็บนราธิวาส: ภาพนิ่งล่าสุด (26 ธ.ค. 2569 เจ้าของเว็บให้ใช้แทน GIF loop/NTWLoop.gif ซึ่งเริ่มเล่นจากภาพเก่า) · ขนาดและแถบเวลาเหมือนกัน */
+const RADAR_GIF = 'https://semet.uk/latest/NTWLatest.jpg';
+const isGif = buf => { const b = new Uint8Array(buf, 0, 3); return b[0] === 71 && b[1] === 73 && b[2] === 70; };
 const RADAR_GIF_LINK = 'https://sites.google.com/view/naramet-radar/narathiwat?authuser=0';
 const RADAR_ALT_LINK = 'https://naramet.semet.uk/';
 const RADAR_NRT = 'https://semet.uk/nrt/NRTLoop.gif';   // GIF สำรอง
@@ -2084,7 +2086,15 @@ const hhmm = d => d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',
 /* แถบเวลาของเฟรมสุดท้าย → canvas ขาวดำ ขยาย 1.5 เท่า (ตัวหนังสือสีเข้มบนพื้นสว่าง) */
 async function radarLastFrameBand(buf, B = RADAR_TIME_BAND){
   let W, H, out = document.createElement('canvas'), ctx = out.getContext('2d', {willReadFrequently:true});
-  if('ImageDecoder' in window){
+  if(!isGif(buf)){   // ภาพนิ่ง JPG/PNG
+    const im = await createImageBitmap(new Blob([buf]));
+    W = im.width; H = im.height;
+    const sx = Math.round(B.x0*W), sy = Math.round(B.y0*H), sw = Math.round((B.x1-B.x0)*W), sh = Math.round((B.y1-B.y0)*H);
+    out.width = Math.round(sw*1.5); out.height = Math.round(sh*1.5);
+    ctx.drawImage(im, sx, sy, sw, sh, 0, 0, out.width, out.height);
+    im.close();
+  }
+  else if('ImageDecoder' in window){
     try{
       const dec = new ImageDecoder({data: buf, type: 'image/gif'});
       await dec.tracks.ready; await dec.completed;
@@ -2220,7 +2230,7 @@ async function radarLastFrameFull(buf){
 }
 function radarLastFrame(tab){
   const s = radarSt[tab];
-  if(!s || !s.buf || s.alt) return null;
+  if(!s || !s.buf || s.alt || !isGif(s.buf)) return null;   // ภาพนิ่ง: ใช้ <img> ได้เลย
   if(!s.last) s.last = radarLastFrameFull(s.buf).catch(e => { console.warn('radar last frame', e); return null; });
   return s.last;
 }
@@ -2307,7 +2317,7 @@ const radarStale = s => !!s.src && s.t != null && (Date.now() - s.t) / 60000 > R
 function radarAutoTab(){
   const a = radarSt.ntw, b = radarSt.nrt;
   if(!b.src || b.failed) return 'ntw';
-  if(!a.src || a.failed || a.direct) return 'nrt';   // ภาพนราธิวาสดึงไม่ได้ (แบบเดิม: ใช้ภาพสำรอง)
+  if(!a.src || a.failed) return 'nrt';   // ภาพนราธิวาสดึงไม่ได้ (แบบเดิม: ใช้ภาพสำรอง)
   if(!radarStale(a)) return 'ntw';
   if(a.t != null && b.t != null) return b.t > a.t ? 'nrt' : 'ntw';
   return 'nrt';   // ภาพนราธิวาสค้าง ภาพมุมกว้างไม่รู้เวลา → ใช้ภาพมุมกว้าง (แบบเดิม)
@@ -2441,6 +2451,7 @@ function radarLoadMys(){
       if(!s) return;
       img.removeAttribute('src');
       Object.assign(s, { src:'', failed:true });
+      if(!radarTabPicked) radarTab = radarAutoTab();
       radarRender();
     });
   }
@@ -2462,7 +2473,7 @@ async function loadRadarImg(){
     const buf = await radarFetchGif(direct);
     if(buf){
       if(a.blob) URL.revokeObjectURL(a.blob);
-      a.blob = URL.createObjectURL(new Blob([radarHoldLast(buf)], {type:'image/gif'}));
+      a.blob = URL.createObjectURL(new Blob([radarHoldLast(buf)], {type: isGif(buf) ? 'image/gif' : 'image/jpeg'}));
       Object.assign(a, { src:a.blob, buf, last:null, direct:false, at:now, failed:false, why:'' });
       if(!radarStale(a) || radarTab === 'ntw') radarRender();   // แสดงภาพไปก่อน ระหว่างอ่านเวลา
       try{ a.t = await radarFrameTime(buf.slice(0)); }catch(e){ a.t = null; console.warn('radar OCR', e); }
