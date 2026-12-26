@@ -185,7 +185,7 @@ function body3(fc, t){
   };
   return `<div class="tide-top">
       <div class="tide-big lo"><span class="k">ตอนนี้ (คาดการณ์)</span><b>${fmtS(cur)} ม.</b><span class="v">${up==null ? '' : up ? '↑ น้ำกำลังขึ้น' : '↓ น้ำกำลังลง'}</span></div>
-      ${big ? `<div class="tide-big${big.surge?' sg':''}"><span class="k">น้ำขึ้นสูงครั้งต่อไป</span><b>${tHM(big.t)} น.</b><span class="v">${fmtS(big.v)} ม.${big.surge?' · หนุนสูง':''}</span><span class="w">${dayStart(big.t)===d0 ? '' : tDay(big.t)+' · '}${fmtLeft(big.t-t)}</span></div>` : ''}
+      ${big ? `<div class="tide-big${big.surge?' sg':''}"><span class="k">น้ำขึ้นสูงสุดครั้งต่อไป</span><b>${tHM(big.t)} น.</b><span class="v">${fmtS(big.v)} ม.${big.surge?' · หนุนสูง':''}</span><span class="w">${dayStart(big.t)===d0 ? '' : tDay(big.t)+' · '}${fmtLeft(big.t-t)}</span></div>` : ''}
     </div>
     ${svg3(fc, t)}
     ${fc.surgeLv==null ? '' : `<div class="tide-key"><i></i>เส้นประ = เกณฑ์น้ำทะเลหนุนสูง ${fmtS(fc.surgeLv)} ม.</div>`}
