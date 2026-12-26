@@ -7,6 +7,10 @@
  *
  * PROXY: Worker thaiwater-proxy ดึงระดับน้ำ/ฝนนราธิวาสทุก 15 นาทีตามที่ตกลงกับ สสน. แล้วแจกทุกคน
  *        Worker ยังไม่ deploy / ยังไม่เปิด (404, 503, ติดต่อไม่ได้) → ขอตรงแบบเดิม · Worker ตอบ 429 → พัก ไม่ขอตรงซ้ำ
+ *
+ * สำรอง: ระดับน้ำนราธิวาสดึงจาก สสน. ไม่ได้ (429 / ล่ม / ว่าง) → ใช้ชุดเดียวกันที่ Longdo Water เผยแพร่ให้นักพัฒนา (water.longdo.com/about#dev)
+ *        ต้นทางเป็นคลังข้อมูลน้ำแห่งชาติ (สสน.) เหมือนกัน · แปลงกลับเป็นรูปแบบ thaiwater ทุกหน้าจึงใช้ได้โดยไม่ต้องแก้
+ *        ไม่ใช่การขอ สสน. ซ้ำระหว่างถูกพัก
  */
 (function(){
 'use strict';
@@ -62,13 +66,82 @@ async function write(url, data){
     }
   }catch(e){}
 }
+/* ---------- สำรองจาก Longdo Water ---------- */
+const LD_URL = 'https://water.longdo.com/api/v1/national', LD_TTL = 10*MIN;   // SDK ของ Longdo เองก็ขอไม่ถี่กว่า 10 นาที
+RULES.push([/water\.longdo\.com/, {ttl: LD_TTL, max: 1*H}]);
+/* ข้อมูลประจำสถานีของ สสน. (public/waterlevel?province_code=96 · 26 ธ.ค. 2569): id → [รหัส, ชื่อ, อำเภอ, หน่วยงาน, ตลิ่ง, ท้องน้ำ, lat, lon] · ตลิ่ง 0 = ไม่มี */
+const LD_ST = {
+  1085211:['SKN003','สะพานกะลูบี บ้านสายปารี','สุคิริน','สสน.',24.02,6.695,5.895713,101.76639],
+  1085210:['SKN002','สะพานตาบัว บ้านยาเด๊ะ','สุคิริน','สสน.',114.1,98.498,5.827553,101.75235],
+  1085209:['SKN001','สะพานไอร์ปาโจ','สุคิริน','สสน.',95.05,79.356,5.835714,101.73493],
+  928:['SAY001','สุคิริน','สุคิริน','สสน.',88.52,81.475,5.939258,101.77473],
+  505050:['X.274','บ้านบูเก๊ะตา','แว้ง','ชป.',23.5,17.59,5.83921,101.89231],
+  2559:['X.119A','บริเวณสะพานลันตู','สุไหงโก-ลก','ชป.',9.3,1.27,6.02292,101.97524],
+  505052:['X.119','บ้านมูโน๊ะ','สุไหงโก-ลก','ชป.',7,-0.3,6.07428,102.04006],
+  726660:['X.199','บ้านท่าเรือ','รือเสาะ','ชป.',22.3,11.65,6.35155,101.49411],
+  2582:['X.73','บ้านตันหยงมัส','ระแงะ','ชป.',14.9,9.88,6.29771,101.73167],
+  2581:['X.184','บ้านซากอ','ศรีสาคร','ชป.',31.4,21,6.22716,101.49695],
+  1124040:['X.73A','บ้านบองอ','ระแงะ','ชป.',26.8,20.22,6.17001,101.71303],
+  1317203:['Tkol.19','ปตร.ปลายคลองโต๊ะแดง','ตากใบ','ชป.',0,-1,6.1586,102.0565],
+  1317195:['Tkol.11','บ้านแว้ง','แว้ง','ชป.',0,0,5.9266,101.8841],
+  1317208:['Tkol.24','ทรบ.คลองระบายสายที่ 13','ตากใบ','ชป.',0,-0.5,6.20995,102.014432],
+  1317063:['BNR.03','ปตร.บางนราตอนล่าง','ตากใบ','ชป.',0,0,6.24644,102.03023],
+  1317061:['BNR.01','ปตร.บางนราตอนบน','เมืองนราธิวาส','ชป.',0,0,6.41331,101.83414],
+  1317204:['Tkol.20','บ้านลาแล','สุไหงโก-ลก','ชป.',0,0,6.0832,102.0112],
+  1317068:['BNR.08','สะพานยะกัง','เมืองนราธิวาส','ชป.',0,-3,6.40016,101.82338],
+  1317062:['BNR.02','ปตร.น้ำแบ่ง','ตากใบ','ชป.',0,0,6.331683,101.957297],
+  1317198:['Tkol.14','บ้านกาวะ','สุไหงปาดี','ชป.',0,0,6.0304,101.8956],
+  1317186:['Tkol.2(TX.358)','โรงเรียนบ้านปะลุกา','ตากใบ','ชป.',0,-3.5,6.180447,102.080157],
+};
+const nOr = v => v==null || v==='' || isNaN(+v) ? null : +v;
+function fromLongdo(j, now = Date.now()){
+  const data = [];
+  for(const s of j?.stations || []){
+    const id = String(s?.id ?? '').replace(/^tw/, ''), m = LD_ST[id];
+    if(!m) continue;
+    const msl = nOr(s.level), t = s.time==null ? NaN : +new Date(s.time);
+    if(msl==null || s.suspect || isNaN(t) || t > now + H || now - t > 6*H) continue;   // ค่าเก่า/ผิดปกติ ไม่ใช้
+    const [code, name, amphoe, agency, bank, bed, lat, lon] = m;
+    data.push({
+      station:{id:+id, tele_station_oldcode:code, tele_station_name:{th:name}, tele_station_lat:lat, tele_station_long:lon, min_bank:bank, ground_level:bed, critical_level_msl:nOr(s.critical)},
+      geocode:{amphoe_name:{th:amphoe}, province_name:{th:'นราธิวาส'}}, agency:{agency_shortname:{th:agency}}, river_name:s.river || '', station_type:'tele_waterlevel',
+      waterlevel_datetime:new Date(t + 7*H).toISOString().slice(0,16).replace('T',' '), waterlevel_msl:msl, waterlevel_msl_previous:nOr(s.previous),
+      storage_percent: bank > 0 ? Math.round((msl-bed)/(bank-bed)*1e4)/100 : null, discharge:nOr(s.discharge)
+    });
+  }
+  if(!data.length) throw new Error('longdo water: no data');
+  return {result:'OK', via:'longdo', data};
+}
+let ldBusy = null;
+async function backup(){
+  const old = await read(LD_URL);
+  if(old && Date.now() - old.at < LD_TTL) return old.data;
+  return ldBusy = ldBusy || (async () => {
+    const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 15000);
+    try{
+      const r = await fetch(LD_URL, {signal: ctrl.signal});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const d = fromLongdo(await r.json());
+      await write(LD_URL, d);          // เก็บเฉพาะสถานีนราธิวาส ไม่เก็บทั้งประเทศ
+      return d;
+    }finally{ clearTimeout(tm); ldBusy = null; }
+  })();
+}
+const newestOf = d => Math.max(0, ...(d?.data || []).map(x => +new Date(String(x.waterlevel_datetime || '').replace(' ','T') + '+07:00') || 0));
+/* ดึง สสน. ไม่ได้: เลือกชุดที่ค่าวัดใหม่กว่าระหว่างชุดเดิมในเครื่องกับ Longdo */
+async function rescue(url, spare){
+  if(!/\/public\/waterlevel\?province_code=96\b/.test(url)) return spare;
+  try{ const d = await backup(); return spare && newestOf(spare) >= newestOf(d) ? spare : d; }
+  catch(e){ console.warn('longdo water', e); return spare; }
+}
+
 const err429 = () => Object.assign(new Error('HTTP 429'), {status:429});
 
 async function load(url, timeout){
   const R = rule(url), old = await read(url), age = old ? Date.now() - old.at : Infinity;
   if(age < (R.idle && old && R.isIdle(old.data) ? R.idle : R.ttl)) return old.data;
   const spare = () => age <= R.max ? old.data : null;
-  if(Date.now() < limit(url).until){ const d = spare(); if(d) return d; throw err429(); }
+  if(Date.now() < limit(url).until){ const d = await rescue(url, spare()); if(d) return d; throw err429(); }
   const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), timeout);
   try{
     const viaProxy = PROXY && R.proxy && /province_code=96\b/.test(url);
@@ -84,11 +157,13 @@ async function load(url, timeout){
     let data = await r.json();
     if(R.slim) data = R.slim(data);
     if(data?.offline) throw new Error('offline');
+    if(R.proxy && Array.isArray(data?.data) && !data.data.length && /waterlevel\?/.test(url)) throw new Error('empty');
     if(limit(url).n) setLimit(url, {n:0, until:0});
     write(url, data);
     return data;
   }catch(e){
-    const d = spare(); if(d) return d;
+    clearTimeout(tm);
+    const d = await rescue(url, spare()); if(d) return d;
     throw e;
   }finally{ clearTimeout(tm); }
 }
@@ -96,5 +171,5 @@ function get(url, timeout){
   if(!inflight.has(url)) inflight.set(url, load(url, timeout || 20000).finally(() => inflight.delete(url)));
   return inflight.get(url);
 }
-window.ThaiWater = {is, get, limitedUntil: url => limit(url || '').until};
+window.ThaiWater = {is, get, fromLongdo, limitedUntil: url => limit(url || '').until};
 })();

@@ -133,6 +133,7 @@ footer{background:var(--navy-d);color:var(--ink-3)}footer a{color:var(--orange-w
   <span style="margin-left:auto">ระดับน้ำสถานีจริง: <a href="https://gain9999.github.io/dtm/waterlevel.html" target="_blank">Water Level Explorer ↗</a></span>
 </footer>
 
+<script src="js/thaiwater.js?v=2"></script>
 <script>
 'use strict';
 /* จุดโฟกัสรายจังหวัด: เมือง/ย่านเสี่ยงน้ำท่วมริมแม่น้ำสายหลัก
@@ -181,7 +182,7 @@ function goCustom(lat,lon,base,water,label){
 }
 async function nearestStation(lat,lon){
   const nm = o => (o&&typeof o==='object')?(o.th||o.en||''):(o||'');
-  const res = await Promise.allSettled(PCODES.map(c=>fetch(`${TW}/public/waterlevel?province_code=${c}`).then(r=>r.json())));
+  const res = await Promise.allSettled(PCODES.map(c=>ThaiWater.get(`${TW}/public/waterlevel?province_code=${c}`)));
   let best=null, bd=1e9;
   res.forEach(r=>{ if(r.status!=='fulfilled') return; (r.value?.data||[]).forEach(d=>{ const st=d.station||{};
     const la=parseFloat(st.tele_station_lat), lo=parseFloat(st.tele_station_long), msl=parseFloat(d.waterlevel_msl);

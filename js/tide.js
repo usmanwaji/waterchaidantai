@@ -1,6 +1,10 @@
 /* js/tide.js · แถบน้ำทะเลหนุน (หน้าแรก)
  *
- * แหล่งข้อมูล (ของ สสน. ทั้งคู่ ดึงตรงจากเครื่องผู้ใช้เหมือนรายงานน้ำท่วมฉับพลันในหน้าแผนที่):
+ * ตารางน้ำหลัก: กรมอุทกศาสตร์ กองทัพเรือ ผ่าน Longdo Weather API (https://weather.longdo.com/docs) สถานี NW ปากน้ำบางนรา
+ *   ค่ารายชั่วโมง + เวลาน้ำขึ้น/ลงล่วงหน้า · ม. เทียบระดับทะเลปานกลาง · ใช้คีย์ Longdo ของโครงการ (ตัวเดียวกับเรดาร์ใน map.js)
+ *   ต้องแสดงที่มา "กรมอุทกศาสตร์ กองทัพเรือ" เสมอ (เงื่อนไขในเอกสาร API)
+ * ดึง Longdo ไม่ได้ → ใช้ตารางวันเดียวของ สสน. ข้อ 1 แทน
+ * แหล่งข้อมูลของ สสน. (ดึงตรงจากเครื่องผู้ใช้เหมือนรายงานน้ำท่วมฉับพลันในหน้าแผนที่):
  *   1) ตารางน้ำขึ้นน้ำลง  https://fews2.hii.or.th/model-output/data_portal/tide_table/summary.txt
  *      CSV วันละแถวต่อสถานี: code, ชื่อไทย, ชื่ออังกฤษ, lat, long, date, max_value, max_time,
  *      min_value, min_time, time_0000, time_0400, time_0800, time_1200, time_1600, time_2000 (เมตร)
@@ -18,6 +22,8 @@
 'use strict';
 
 const TIDE_URL  = 'https://fews2.hii.or.th/model-output/data_portal/tide_table/summary.txt';
+const LONGDO_URL = 'https://weather.longdo.com/tide/api/v1/station/NW?hours=96&key=76bd11ab739d4cc6bff6cba182ba11fc';
+const DAYS = 3;                                        // วันนี้ + 2 วันถัดไป
 const SURGE_URL = 'https://api.hii.or.th/tiservice/v1/ws/cEniGCuZcTBSa3xj4A8PY187BhpExTfE/model/stromsurge/station_info';
 const STATION   = 'N21';                              // ปากน้ำบางนรา
 const BBOX      = {s:5.6, n:6.75, w:101.4, e:102.3};  // ชายฝั่งนราธิวาส
@@ -114,10 +120,85 @@ function svgCurve(row, nowH){
     <path d="${area}" class="ar"/><path d="${line}" class="ln"/>${now}${mk}${ticks}</svg>`;
 }
 
-/* HTML ของเนื้อการ์ด */
+/* ---------- ล่วงหน้า 3 วัน (Longdo / กรมอุทกศาสตร์) ---------- */
+const H1 = 3600e3, DAY = 24*H1, B7 = 7*H1;
+const TH_DOW = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const dayStart = t => Math.floor((t + B7)/DAY)*DAY - B7;                 // 00:00 น. เวลาไทยของวันนั้น
+const tHM = t => new Date(t + B7).toISOString().slice(11,16);
+const tDay = t => { const d = new Date(t + B7); return `${TH_DOW[d.getUTCDay()]} ${d.getUTCDate()} ${TH_MON[d.getUTCMonth()]}`; };
+const fmtS = v => (v>0?'+':v<0?'−':'') + Math.abs(v).toFixed(2);
+const fmtLeft = ms => { const m = Math.max(0, Math.round(ms/60e3)), h = Math.floor(m/60); return `อีก ${[h?h+' ชม.':'', m%60||!h?(m%60)+' นาที':''].filter(Boolean).join(' ')}`; };
+
+function parseLongdo(j){
+  const t0 = Date.parse(j?.from), step = (j?.stepMinutes || 60)*60e3;
+  if(isNaN(t0) || !Array.isArray(j.values) || j.values.length < 24) return null;
+  const ev = (j.events || []).map(e=>({t:Date.parse(e.time), v:n(e.height), hi:e.type==='high', surge:!!e.surge})).filter(e=>!isNaN(e.t) && e.v!=null);
+  // ค่ารายชั่วโมงพลาดยอดที่ตกครึ่งชั่วโมง จึงรวมเวลาน้ำขึ้น/ลงเข้าไปในเส้นด้วย
+  const m = new Map();
+  j.values.forEach((v,i)=>{ if(n(v)!=null) m.set(t0 + i*step, n(v)); });
+  ev.forEach(e=>m.set(e.t, e.v));
+  const pts = [...m].map(([t,v])=>({t,v})).sort((a,b)=>a.t-b.t);
+  const s = j.station || {}, mid = s.yearMax!=null && s.yearMin!=null ? (s.yearMax + s.yearMin)/2 : 0;
+  return {pts, ev, surgeLv:n(s.surgeLevel), mid};                        // mid: ยอดเล็กกลางวันที่ต่ำกว่านี้ไม่นับเป็น "น้ำขึ้นสูง"
+}
+const fcAt = (fc, t) => { const i = fc.pts.findIndex(p=>p.t >= t); if(i<0) return null; const b = fc.pts[i], a = fc.pts[i-1];
+  return !a ? (b.t===t ? b.v : null) : a.v + (b.v-a.v)*(t-a.t)/(b.t-a.t); };
+const fcOk = (fc, t = Date.now()) => !!fc && fcAt(fc, t)!=null && fc.pts.at(-1).t - t > DAY;
+/* แปลงเป็น row แบบเดิมให้ assess(): น้ำขึ้นสูงที่ยังไม่พ้นช่วง ภายในวันนี้หรือ 12 ชม.ข้างหน้า */
+function fcRow(fc, t, ymd){
+  const d0 = dayStart(t), end = Math.max(d0 + DAY, t + 12*H1);
+  const e = fc.ev.find(e=>e.hi && e.v >= fc.mid && e.t >= t - HIGH_WIN_H*H1 && e.t < end);
+  return {date:ymd, max:e ? e.v : 0, maxH:e ? (e.t-d0)/H1 : -99};
+}
+function svg3(fc, t){
+  const d0 = dayStart(t), a = Math.max(fc.pts[0].t, t - 6*H1), z = Math.min(fc.pts.at(-1).t, d0 + DAYS*DAY);
+  const ps = fc.pts.filter(p=>p.t>=a && p.t<=z), ev = fc.ev.filter(e=>e.t>=a && e.t<=z);
+  const vs = ps.map(p=>p.v).concat(fc.surgeLv ?? []), lo = Math.min(...vs), hi = Math.max(...vs), span = (hi-lo) || 1;
+  const W = 360, H = 170, L = 26, R = 8, T = 30, B = 34;
+  const x = q => L + (W-L-R)*(q-a)/(z-a), y = v => T + (H-T-B)*(1-(v-lo)/span), f = v => v.toFixed(1);
+  const line = ps.map((p,i)=>`${i?'L':'M'}${f(x(p.t))},${f(y(p.v))}`).join(' ');
+  const grid = [-0.5,0,0.5,1].filter(v=>v>=lo-0.05 && v<=hi+0.05).map(v=>`<line x1="${L}" x2="${W-R}" y1="${f(y(v))}" y2="${f(y(v))}" class="gd"/><text x="${L-4}" y="${f(y(v)+3)}" text-anchor="end">${v.toFixed(1).replace('-','−')}</text>`).join('');
+  let days = '';
+  for(let i=0;i<DAYS;i++){
+    const s = Math.max(a, d0+i*DAY), e = Math.min(z, d0+(i+1)*DAY);
+    if(i) days += `<line x1="${f(x(s))}" x2="${f(x(s))}" y1="${T-8}" y2="${H-B+8}" class="gd"/>`;
+    if(x(e)-x(s) > 34) days += `<text x="${f((x(s)+x(e))/2)}" y="${H-6}" text-anchor="middle" class="lb">${i ? tDay(d0+i*DAY) : 'วันนี้'}</text>`;
+  }
+  const mk = ev.map((e,i)=>{
+    const big = e.hi && e.v >= fc.mid, low = !e.hi && !ev.some(o=>!o.hi && o!==e && dayStart(o.t)===dayStart(e.t) && o.v < e.v);
+    const cx = Math.min(Math.max(x(e.t), L+12), W-R-12);
+    return `<circle cx="${f(x(e.t))}" cy="${f(y(e.v))}" r="${big||low?3.6:2.2}" class="${e.surge?'sg':e.hi?'max':'min'}"/>` +
+      (big || low ? `<text x="${f(cx)}" y="${f(big ? y(e.v)-7 : y(e.v)+13)}" text-anchor="middle" class="lb${e.surge?' sg':''}">${tHM(e.t)}</text>` : '');
+  }).join('');
+  const sg = fc.surgeLv==null ? '' : `<line x1="${L}" x2="${W-R}" y1="${f(y(fc.surgeLv))}" y2="${f(y(fc.surgeLv))}" class="sgl"/>`;
+  const nx = x(t), now = `<line x1="${f(nx)}" x2="${f(nx)}" y1="${T-14}" y2="${H-B+8}" class="now"/><text x="${f(Math.min(Math.max(nx, L+14), W-R-14))}" y="${T-18}" text-anchor="middle" class="nw">ตอนนี้</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="tide-svg tide-3d" role="img" aria-label="กราฟระดับน้ำทะเลคาดการณ์ 3 วัน ปากแม่น้ำบางนรา">
+    ${grid}${days}<path d="${line} L${f(x(ps.at(-1).t))},${H-B+8} L${f(x(ps[0].t))},${H-B+8} Z" class="ar"/>${sg}<path d="${line}" class="ln"/>${now}${mk}</svg>`;
+}
+function body3(fc, t){
+  const cur = fcAt(fc, t), next = fc.ev.find(e=>e.t > t), up = next ? next.hi : null;
+  const big = fc.ev.find(e=>e.hi && e.v >= fc.mid && e.t > t), d0 = dayStart(t);
+  const row = i => {
+    const es = fc.ev.filter(e=>e.t > t && dayStart(e.t)===d0+i*DAY);
+    const cell = hi => es.filter(e=>e.hi===hi).map(e=>`<span class="${e.surge?'sg':''}"><b>${tHM(e.t)}</b> ${fmtS(e.v)}${e.surge?' <i>หนุนสูง</i>':''}</span>`).join('') || '<span>–</span>';
+    return `<tr><th scope="row">${i ? tDay(d0+i*DAY) : 'วันนี้<small>จากนี้ไป</small>'}</th><td>${cell(true)}</td><td>${cell(false)}</td></tr>`;
+  };
+  return `<div class="tide-top">
+      <div class="tide-big lo"><span class="k">ตอนนี้ (คาดการณ์)</span><b>${fmtS(cur)} ม.</b><span class="v">${up==null ? '' : up ? '↑ น้ำกำลังขึ้น' : '↓ น้ำกำลังลง'}</span></div>
+      ${big ? `<div class="tide-big${big.surge?' sg':''}"><span class="k">น้ำขึ้นสูงครั้งต่อไป</span><b>${tHM(big.t)} น.</b><span class="v">${fmtS(big.v)} ม.${big.surge?' · หนุนสูง':''}</span><span class="w">${dayStart(big.t)===d0 ? '' : tDay(big.t)+' · '}${fmtLeft(big.t-t)}</span></div>` : ''}
+    </div>
+    ${svg3(fc, t)}
+    ${fc.surgeLv==null ? '' : `<div class="tide-key"><i></i>เส้นประ = เกณฑ์น้ำทะเลหนุนสูง ${fmtS(fc.surgeLv)} ม.</div>`}
+    <table class="tide-tb"><thead><tr><th scope="col">วัน</th><th scope="col">น้ำขึ้น (น. · ม.)</th><th scope="col">น้ำลง (น. · ม.)</th></tr></thead><tbody>${Array.from({length:DAYS},(_,i)=>row(i)).join('')}</tbody></table>
+    <div class="tide-key">ที่มา: กรมอุทกศาสตร์ กองทัพเรือ ผ่าน Longdo · ค่าคำนวณล่วงหน้า ไม่ใช่ค่าวัดจริง</div>`;
+}
+
+/* HTML ของเนื้อการ์ด · ctx.fc = ชุดล่วงหน้า 3 วัน (ถ้ามี) */
 function render(row, surge, ctx = {}){
+  const t = ctx.t || Date.now(), fc = fcOk(ctx.fc, t) ? ctx.fc : null;
+  if(fc) row = fcRow(fc, t, (ctx.now || bkkNow(new Date(t))).ymd);
   if(!row) return `<div class="tide-empty">โหลดตารางน้ำขึ้นน้ำลงของ สสน. ไม่สำเร็จ · ดูที่ <a href="https://web-v4.thaiwater.net/storm_surge" target="_blank" rel="noopener">thaiwater.net ↗</a></div>`;
-  const now = ctx.now || bkkNow();
+  const now = ctx.now || bkkNow(new Date(t));
   const a = assess(row, surge, {...ctx, now});
   const left = a.hiLeft;
   const when = !a.today ? `ตารางของวันที่ ${thDate(row.date)} (ยังไม่มีของวันนี้)`
@@ -127,11 +208,13 @@ function render(row, surge, ctx = {}){
   const surgeTxt = surge==null ? '<span class="tide-chip na">คลื่นพายุซัดฝั่ง: ไม่มีข้อมูล</span>'
     : surge.warn ? `<span class="tide-chip bad">คลื่นพายุซัดฝั่ง: เตือน (${esc(surge.names.join(', '))})</span>`
     : '<span class="tide-chip ok">คลื่นพายุซัดฝั่ง: ปกติ</span>';
-  return `<div class="tide-top">
+  const top = fc ? body3(fc, t) : `<div class="tide-top">
       <div class="tide-big"><span class="k">น้ำขึ้นสูงสุด</span><b>${fmtT(row.maxH)} น.</b><span class="v">${fmtM(row.max)} ม.</span><span class="w">${when}</span></div>
       <div class="tide-big lo"><span class="k">น้ำลงต่ำสุด</span><b>${row.minH!=null?fmtT(row.minH)+' น.':'–'}</b><span class="v">${fmtM(row.min)} ม.</span><span class="w">ช่วงน้ำลง</span></div>
     </div>
     ${svgCurve(row, a.today ? now.h : null)}
+    <div class="tide-key">โหลดคาดการณ์ 3 วันไม่ได้ จึงแสดงตารางวันเดียวของ สสน.</div>`;
+  return `${top}
     ${a.lv==='normal' ? '' : `<div class="tide-flag" style="--lv:${LV[a.lv]}"><b>${esc(a.head)}</b>${a.why.length?`<span>${esc(a.why.join(' · '))}</span>`:''}</div>`}
     <div class="tide-chips">${surgeTxt}</div>`;
 }
@@ -144,11 +227,15 @@ async function getText(url, ms = 15000){
 }
 /* โหลดทั้งสองแหล่ง · ตารางน้ำพลาด → row null · storm surge พลาด → surge null (การ์ดยังแสดงตารางน้ำได้) */
 async function load(){
-  const [t, s] = await Promise.allSettled([getText(TIDE_URL), getText(SURGE_URL).then(x=>JSON.parse(x))]);
-  return {row: t.status==='fulfilled' ? parseTide(t.value) : null, surge: s.status==='fulfilled' ? parseSurge(s.value) : null};
+  const [t, s] = await Promise.allSettled([
+    getText(LONGDO_URL).then(x=>parseLongdo(JSON.parse(x))).then(fc=>{ if(!fcOk(fc)) throw new Error('longdo tide'); return {fc}; })
+      .catch(e=>{ console.warn('tide longdo', e); return getText(TIDE_URL).then(x=>({row:parseTide(x)})); }),
+    getText(SURGE_URL).then(x=>JSON.parse(x))]);
+  const d = t.status==='fulfilled' ? t.value : {};
+  return {fc: d.fc || null, row: d.row || null, surge: s.status==='fulfilled' ? parseSurge(s.value) : null};
 }
 
-const api = {load, parseTide, parseSurge, assess, render, bkkNow, RAIN_HEAVY, HIGH_WIN_H, STATION};
+const api = {load, parseLongdo, fcOk, parseTide, parseSurge, assess, render, bkkNow, RAIN_HEAVY, HIGH_WIN_H, STATION};
 if(typeof window !== 'undefined') window.Tide = api;
 if(typeof module !== 'undefined') module.exports = api;
 })();

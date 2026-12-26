@@ -131,6 +131,7 @@ footer a{color:var(--st-watch);text-decoration:none}
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/thaiwater.js?v=2"></script>
 <script src="js/supabase-client.js?v=3"></script>
 <script src="js/auth-ui.js?v=3"></script>
 <script src="js/views.js?v=4" defer></script>
@@ -149,7 +150,7 @@ let stats={crit:0,warn:0,maxPct:null,shelterOpen:0,shelterOcc:0,reports:0,critLi
 
 async function loadWater(){
   const res = await Promise.allSettled(Object.values(PROV_CODE).map(c=>
-    fetch(`${TW_API}/public/waterlevel?province_code=${c}`).then(r=>r.json())));
+    ThaiWater.get(`${TW_API}/public/waterlevel?province_code=${c}`)));
   const rows=[];
   res.forEach(r=>{ if(r.status!=='fulfilled'||!Array.isArray(r.value?.data))return;
     r.value.data.forEach(d=>{ const st=d.station||{};

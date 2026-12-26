@@ -227,6 +227,13 @@ footer a{color:var(--orange-warm);text-decoration:none}
 .tide-chip{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line-mid);color:var(--ink-2)}
 .tide-chip.ok{border-color:var(--st-normal);color:var(--st-normal)} .tide-chip.bad{border-color:var(--st-danger);color:#fff;background:var(--st-danger)}
 .tide-chip.na{color:var(--ink-3)}
+.tide-svg.tide-3d{max-width:760px} .tide-svg .gd{stroke:var(--line);stroke-width:1} .tide-svg .sgl{stroke:var(--st-warn);stroke-width:1.2;stroke-dasharray:5 4}
+.tide-svg circle.sg{fill:var(--st-warn)} .tide-svg text.sg{fill:var(--st-warn)} .tide-svg text.nw{font-size:10px;font-weight:700;fill:var(--st-danger)}
+.tide-big.sg{background:var(--st-warn-wash);border-color:var(--st-warn)} .tide-big.sg b,.tide-big.sg .v{color:var(--st-warn)}
+.tide-key{font-size:12.5px;color:var(--ink-2);margin:2px 0 8px} .tide-key i{display:inline-block;width:20px;border-top:2px dashed var(--st-warn);vertical-align:middle;margin-right:6px}
+.tide-tb{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px} .tide-tb th,.tide-tb td{text-align:left;vertical-align:top;padding:8px 6px 8px 0;border-top:1px solid var(--line)}
+.tide-tb thead th{border-top:0;font-size:12.5px;font-weight:600;color:var(--ink-2);padding-bottom:4px} .tide-tb small{display:block;font-size:12px;font-weight:400;color:var(--ink-2)}
+.tide-tb td span{display:block;line-height:1.65;white-space:nowrap} .tide-tb td .sg{color:var(--st-warn)} .tide-tb i{font-style:normal;font-size:12px;font-weight:700}
 .tide-empty{font-size:13px;color:var(--ink-3)}
 .dir-live{font-size:14px;color:var(--ink-2);margin-top:var(--s3)}
 .dir-live a{font-weight:700;color:var(--st-danger)}
@@ -472,14 +479,15 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     </details>
   </div>
 
-  <!-- น้ำทะเลหนุน (js/tide.js): ตารางน้ำ สสน. สถานีปากน้ำบางนรา + สถานะคลื่นพายุซัดฝั่ง
+  <!-- น้ำทะเลหนุน (js/tide.js): ล่วงหน้า 3 วันจาก Longdo/กรมอุทกศาสตร์ สถานีปากน้ำบางนรา (สำรอง: ตารางน้ำ สสน.) + สถานะคลื่นพายุซัดฝั่ง
        เตือนเมื่อช่วงน้ำขึ้นสูงตรงกับน้ำในแม่น้ำถึงเส้นเฝ้าระวัง/ฝนหนัก (เกณฑ์ของเว็บนี้ ไม่ใช่ประกาศทางการ) -->
   <div class="card full" id="tideCard">
-    <h2><span class="t-desk">น้ำทะเลหนุน · ปากแม่น้ำบางนรา (ตารางน้ำ สสน.)</span><span class="t-mob">น้ำทะเลขึ้นกี่โมง ? (ปากแม่น้ำบางนรา)</span> <span class="where" id="tideWhere">อ.เมืองนราธิวาส · ตากใบ</span></h2>
+    <h2><span class="t-desk">น้ำทะเลหนุน · ปากแม่น้ำบางนรา ล่วงหน้า 3 วัน (กรมอุทกศาสตร์)</span><span class="t-mob">น้ำทะเลขึ้นกี่โมง ? (ปากแม่น้ำบางนรา)</span> <span class="where" id="tideWhere">อ.เมืองนราธิวาส · ตากใบ</span></h2>
     <div id="tideBox"><span class="spin"></span> กำลังโหลดตารางน้ำ…</div>
     <details class="fold fold-note">
     <summary>คำอธิบาย</summary>
-    <div class="note">เวลาและระดับน้ำขึ้น-ลงจาก <b>ตารางน้ำของ สสน.</b> (<a href="https://fews2.hii.or.th/" target="_blank" rel="noopener">fews2.hii.or.th</a>) สถานีปากน้ำบางนรา อ.เมืองนราธิวาส ซึ่งเป็นสถานีเดียวของจังหวัด · ตากใบไม่มีสถานีของตัวเอง เวลาน้ำขึ้นที่ปากแม่น้ำโก-ลกอาจต่างจากนี้เล็กน้อย · ต้นทางให้ค่าทุก 4 ชม. กับค่าสูงสุด/ต่ำสุดของวัน กราฟลากเส้นตรงระหว่างจุดเหล่านี้ ไม่ได้คำนวณค่าระหว่างจุดเพิ่ม · ระดับเป็นเมตรเทียบระดับอ้างอิงของสถานี ใช้ดูว่าน้ำขึ้น-ลงเมื่อไร ไม่ใช่ความลึกของน้ำ · ตารางมีครั้งละวันเดียว ช่วงหลังเที่ยงคืนอาจยังเป็นของเมื่อวาน (การ์ดจะบอกวันที่)<br>
+    <div class="note">เวลาและระดับน้ำขึ้น-ลงล่วงหน้า จาก <b>กรมอุทกศาสตร์ กองทัพเรือ</b> (<a href="https://hydro.navy.mi.th/waterlaveltable" target="_blank" rel="noopener">ตารางมาตราน้ำ</a>) ผ่าน <a href="https://weather.longdo.com/weather/tide/pak-nam-bang-nara" target="_blank" rel="noopener">Longdo Weather</a> สถานีปากน้ำบางนรา อ.เมืองนราธิวาส · ตากใบไม่มีสถานีของตัวเอง เวลาน้ำขึ้นที่ปากแม่น้ำโก-ลกอาจต่างจากนี้เล็กน้อย · เป็นค่าคำนวณทางดาราศาสตร์ ไม่ใช่ค่าวัดจริง ลม พายุ และน้ำจากแม่น้ำทำให้ระดับจริงต่างไปได้ · ระดับเป็นเมตรเทียบระดับทะเลปานกลาง ไม่ใช่ความลึกของน้ำ<br>
+    <b>น้ำทะเลหนุนสูง</b>: น้ำขึ้นที่สูงติด 10% แรกของปีที่สถานีนี้ (เกณฑ์ของ Longdo)<br>
     <b>คลื่นพายุซัดฝั่ง</b>: สถานะปกติ/เตือน ของสถานีชายฝั่งนราธิวาสจากระบบคาดการณ์คลื่นพายุซัดฝั่งของ สสน. (ชุดเดียวกับชั้น "น้ำทะเล" ใน <a href="map.html">หน้าแผนที่</a>)<br>
     <b>ป้ายเตือน</b> เป็นเกณฑ์ของเว็บนี้ ไม่ใช่ประกาศทางการ: ขึ้นสีเมื่อช่วงน้ำขึ้นสูง (ภายใน 3 ชม. รอบเวลาน้ำขึ้นสูงสุด) ตรงกับระดับน้ำที่ X.73 บ้านตันหยงมัส (ลุ่มน้ำบางนรา) หรือ X.119A สะพานลันตู (ลุ่มน้ำโก-ลก) ถึงเส้นเฝ้าระวัง หรือฝนพยากรณ์วันนี้ของ อ.เมืองนราธิวาส/ตากใบ ตั้งแต่ 35 มม. (เกณฑ์ฝนตกหนักของกรมอุตุฯ) · ถ้า สสน. เตือนคลื่นพายุซัดฝั่งพร้อมน้ำมาก ขึ้นสีแดง</div>
     </details>
@@ -542,7 +550,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
 
   <!-- คาดการณ์ฝนสะสม 3 ชม. ข้างหน้า รายอำเภอ/ตำบล · ข้อมูลชุดเดียวกับชั้น "คาดการณ์ฝนสะสม 3 ชม. ล่วงหน้า" ในหน้าแผนที่ -->
   <div class="card full" id="n3Card">
-    <h2><span class="t-desk">คาดการณ์ฝน 3 ชั่วโมงข้างหน้า รายอำเภอ/ตำบล (สทนช.)</span><span class="t-mob">อีก 3 ชั่วโมงฝนตกที่ไหน ? (สทนช.)</span> <span class="where" id="n3Upd"></span></h2>
+    <h2><span class="t-desk">คาดการณ์ฝน 3 ชั่วโมงข้างหน้า รายอำเภอ/ตำบล (สทนช.)</span><span class="t-mob">อีก 3 ชั่วโมงฝนตกที่ไหน ? ตกเพิ่มอีกเท่าไหร่ ? (สทนช.)</span> <span class="where" id="n3Upd"></span></h2>
     <div class="ncTabs" id="n3Tabs" role="group" aria-label="เลือกระดับพื้นที่">
       <button type="button" class="chip on" data-lv="district" aria-pressed="true">รายอำเภอ</button>
       <button type="button" class="chip" data-lv="subdistrict" aria-pressed="false">รายตำบล</button>
@@ -726,14 +734,14 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
 </div>
 
 <footer>
-  <span>ข้อมูล: กรมอุตุนิยมวิทยา (TMDAPI) · Open-Meteo · thaiwater.net (สสน.) · ศูนย์กลางอำเภอจาก OpenGISData-Thailand</span>
+  <span>ข้อมูล: กรมอุตุนิยมวิทยา (TMDAPI) · Open-Meteo · thaiwater.net (สสน.) สำรองผ่าน <a href="https://water.longdo.com/" target="_blank" rel="noopener" style="color:inherit">Longdo Water</a> · ศูนย์กลางอำเภอจาก OpenGISData-Thailand</span>
   <span style="margin-left:auto"><a href="privacy.html">ความเป็นส่วนตัว</a> · อยู่ระหว่างการทดลองปรับปรุง · <a href="mailto:naraflood@gmail.com">naraflood@gmail.com</a></span>
 </footer>
 
 <script src="js/criteria.js?v=3"></script>
-<script src="js/thaiwater.js?v=1"></script>
+<script src="js/thaiwater.js?v=2"></script>
 <script src="js/dwr.js?v=1"></script>
-<script src="js/tide.js?v=3"></script>
+<script src="js/tide.js?v=4"></script>
 <script>
 'use strict';
 const FC = window.FloodCriteria;
@@ -1488,19 +1496,19 @@ function tideCtx(){
 function renderTide(){
   const el = document.getElementById('tideBox');
   if(!el || !tideData || !window.Tide) return;
-  try{ el.innerHTML = Tide.render(tideData.row, tideData.surge, tideCtx()); }catch(e){ console.error('tide', e); }
+  try{ el.innerHTML = Tide.render(tideData.row, tideData.surge, {...tideCtx(), fc:tideData.fc}); }catch(e){ console.error('tide', e); }
 }
 async function loadTide(){
   if(tideBusy || !window.Tide) return;
-  const today = tideData?.row?.date === Tide.bkkNow().ymd;
-  if(tideData?.row && Date.now() - tideAt < (today ? TIDE_TTL_MS : TIDE_STALE_MS)) return;
+  const today = !!tideData?.fc || tideData?.row?.date === Tide.bkkNow().ymd;   // fc = ล่วงหน้า 3 วันจาก Longdo
+  if((tideData?.fc || tideData?.row) && Date.now() - tideAt < (today ? TIDE_TTL_MS : TIDE_STALE_MS)) return;
   tideBusy = true;
   try{
     const d = await Tide.load();
-    tideData = {row: d.row || tideData?.row || null, surge: d.surge};   // ดึงตารางใหม่ไม่ได้ → คงชุดเดิมไว้ (การ์ดบอกวันที่ของตารางอยู่แล้ว)
+    tideData = {fc: d.fc || (Tide.fcOk(tideData?.fc) ? tideData.fc : null), row: d.row || tideData?.row || null, surge: d.surge};   // ดึงตารางใหม่ไม่ได้ → คงชุดเดิมไว้ (การ์ดบอกวันที่ของตารางอยู่แล้ว)
     tideAt = Date.now();
   }
-  catch(e){ tideData = tideData || {row:null, surge:null}; }
+  catch(e){ tideData = tideData || {fc:null, row:null, surge:null}; }
   finally{ tideBusy = false; }
   renderTide();
 }
