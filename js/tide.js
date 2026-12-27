@@ -24,6 +24,8 @@
 const TIDE_URL  = 'https://fews2.hii.or.th/model-output/data_portal/tide_table/summary.txt';
 const LONGDO_URL = 'https://weather.longdo.com/tide/api/v1/station/NW?hours=96&key=76bd11ab739d4cc6bff6cba182ba11fc';
 const DAYS = 3;                                        // วันนี้ + 2 วันถัดไป
+const REF_LV = [0.3, 0.8];                             // ม. ระดับน้ำอ้างอิงบนแกนตั้งของกราฟ 3 วัน
+const REF_H  = [19, 22];                               // น. เวลาอ้างอิงบนแกนนอน ของทุกวัน
 const SURGE_URL = 'https://api.hii.or.th/tiservice/v1/ws/cEniGCuZcTBSa3xj4A8PY187BhpExTfE/model/stromsurge/station_info';
 const STATION   = 'N21';                              // ปากน้ำบางนรา
 const BBOX      = {s:5.6, n:6.75, w:101.4, e:102.3};  // ชายฝั่งนราธิวาส
@@ -153,27 +155,37 @@ function fcRow(fc, t, ymd){
 function svg3(fc, t){
   const d0 = dayStart(t), a = Math.max(fc.pts[0].t, t - 6*H1), z = Math.min(fc.pts.at(-1).t, d0 + DAYS*DAY);
   const ps = fc.pts.filter(p=>p.t>=a && p.t<=z), ev = fc.ev.filter(e=>e.t>=a && e.t<=z);
-  const vs = ps.map(p=>p.v).concat(fc.surgeLv ?? []), lo = Math.min(...vs), hi = Math.max(...vs), span = (hi-lo) || 1;
-  const W = 360, H = 170, L = 26, R = 8, T = 30, B = 34;
+  const vs = ps.map(p=>p.v).concat(fc.surgeLv ?? [], REF_LV), lo = Math.min(...vs), hi = Math.max(...vs), span = (hi-lo) || 1;
+  const W = 360, H = 212, L = 26, R = 20, T = 38, B = 52, F = H-B+17;      // F = ขอบล่างของพื้นกราฟ (เผื่อที่ให้เวลาน้ำลงใต้จุดต่ำสุด)
   const x = q => L + (W-L-R)*(q-a)/(z-a), y = v => T + (H-T-B)*(1-(v-lo)/span), f = v => v.toFixed(1);
   const line = ps.map((p,i)=>`${i?'L':'M'}${f(x(p.t))},${f(y(p.v))}`).join(' ');
-  const grid = [-0.5,0,0.5,1].filter(v=>v>=lo-0.05 && v<=hi+0.05).map(v=>`<line x1="${L}" x2="${W-R}" y1="${f(y(v))}" y2="${f(y(v))}" class="gd"/><text x="${L-4}" y="${f(y(v)+3)}" text-anchor="end">${v.toFixed(1).replace('-','−')}</text>`).join('');
+  const grid = [-0.5, 0, ...REF_LV].filter(v=>v>=lo-0.05).map(v=>{
+    const c = REF_LV.includes(v) ? ' rf' : '';
+    return `<line x1="${L}" x2="${W-R}" y1="${f(y(v))}" y2="${f(y(v))}" class="gd${c}"/><text x="${L-4}" y="${f(y(v)+3)}" text-anchor="end" class="ax${c}">${v.toFixed(1).replace('-','−')}</text>`;
+  }).join('');
+  // สองเส้นห่างกันแค่ 3 ชม. → ป้ายเวลาแรกชิดซ้ายของเส้น ป้ายหลังชิดขวา ไม่ทับกันแม้บนจอมือถือ
+  let hours = '';
+  for(let i=-1;i<DAYS;i++) REF_H.forEach((h,k)=>{
+    const q = d0 + i*DAY + h*H1;
+    if(q < a || q > z) return;
+    hours += `<line x1="${f(x(q))}" x2="${f(x(q))}" y1="${T-8}" y2="${F+4}" class="gd rf"/><text x="${f(x(q) + (k ? -2 : 2))}" y="${F+13}" text-anchor="${k ? 'start' : 'end'}" class="ax rf">${tHM(q)}</text>`;
+  });
   let days = '';
   for(let i=0;i<DAYS;i++){
     const s = Math.max(a, d0+i*DAY), e = Math.min(z, d0+(i+1)*DAY);
-    if(i) days += `<line x1="${f(x(s))}" x2="${f(x(s))}" y1="${T-8}" y2="${H-B+8}" class="gd"/>`;
+    if(i) days += `<line x1="${f(x(s))}" x2="${f(x(s))}" y1="${T-8}" y2="${F}" class="gd"/>`;
     if(x(e)-x(s) > 34) days += `<text x="${f((x(s)+x(e))/2)}" y="${H-6}" text-anchor="middle" class="lb">${i ? tDay(d0+i*DAY) : 'วันนี้'}</text>`;
   }
   const mk = ev.map((e,i)=>{
     const big = e.hi && e.v >= fc.mid, low = !e.hi && !ev.some(o=>!o.hi && o!==e && dayStart(o.t)===dayStart(e.t) && o.v < e.v);
-    const cx = Math.min(Math.max(x(e.t), L+12), W-R-12);
+    const cx = Math.min(Math.max(x(e.t), L+12), W-14);
     return `<circle cx="${f(x(e.t))}" cy="${f(y(e.v))}" r="${big||low?3.6:2.2}" class="${e.surge?'sg':e.hi?'max':'min'}"/>` +
-      (big || low ? `<text x="${f(cx)}" y="${f(big ? y(e.v)-7 : y(e.v)+13)}" text-anchor="middle" class="lb${e.surge?' sg':''}">${tHM(e.t)}</text>` : '');
+      (big || low ? `<text x="${f(cx)}" y="${f(big ? y(e.v)-7 : y(e.v)+13)}" text-anchor="middle" class="lb${big?'':' lw'}${e.surge?' sg':''}">${tHM(e.t)}</text>` : '');
   }).join('');
   const sg = fc.surgeLv==null ? '' : `<line x1="${L}" x2="${W-R}" y1="${f(y(fc.surgeLv))}" y2="${f(y(fc.surgeLv))}" class="sgl"/>`;
-  const nx = x(t), now = `<line x1="${f(nx)}" x2="${f(nx)}" y1="${T-14}" y2="${H-B+8}" class="now"/><text x="${f(Math.min(Math.max(nx, L+14), W-R-14))}" y="${T-18}" text-anchor="middle" class="nw">ตอนนี้</text>`;
+  const nx = x(t), now = `<line x1="${f(nx)}" x2="${f(nx)}" y1="${T-18}" y2="${F}" class="now"/><text x="${f(Math.min(Math.max(nx, L+14), W-R-14))}" y="${T-22}" text-anchor="middle" class="nw">ตอนนี้</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" class="tide-svg tide-3d" role="img" aria-label="กราฟระดับน้ำทะเลคาดการณ์ 3 วัน ปากแม่น้ำบางนรา">
-    ${grid}${days}<path d="${line} L${f(x(ps.at(-1).t))},${H-B+8} L${f(x(ps[0].t))},${H-B+8} Z" class="ar"/>${sg}<path d="${line}" class="ln"/>${now}${mk}</svg>`;
+    <path d="${line} L${f(x(ps.at(-1).t))},${F} L${f(x(ps[0].t))},${F} Z" class="ar"/>${grid}${days}${hours}${sg}<path d="${line}" class="ln"/>${now}${mk}</svg>`;
 }
 function body3(fc, t){
   const cur = fcAt(fc, t), next = fc.ev.find(e=>e.t > t), up = next ? next.hi : null;
@@ -188,7 +200,7 @@ function body3(fc, t){
       ${big ? `<div class="tide-big${big.surge?' sg':''}"><span class="k">น้ำขึ้นสูงสุดครั้งต่อไป</span><b>${tHM(big.t)} น.</b><span class="v">${fmtS(big.v)} ม.${big.surge?' · หนุนสูง':''}</span><span class="w">${dayStart(big.t)===d0 ? '' : tDay(big.t)+' · '}${fmtLeft(big.t-t)}</span></div>` : ''}
     </div>
     ${svg3(fc, t)}
-    ${fc.surgeLv==null ? '' : `<div class="tide-key"><i></i>เส้นประ = เกณฑ์น้ำทะเลหนุนสูง ${fmtS(fc.surgeLv)} ม.</div>`}
+    <div class="tide-key">${fc.surgeLv==null ? '' : `<span><i></i>เส้นประ = เกณฑ์น้ำทะเลหนุนสูง ${fmtS(fc.surgeLv)} ม.</span>`}<span><i class="rf"></i>เส้นเทา = ${REF_LV.join(' / ')} ม. · ${REF_H.map(h=>h+':00').join(' / ')} น.</span></div>
     <table class="tide-tb"><thead><tr><th scope="col">วัน</th><th scope="col">น้ำขึ้น (น. · ม.)</th><th scope="col">น้ำลง (น. · ม.)</th></tr></thead><tbody>${Array.from({length:DAYS},(_,i)=>row(i)).join('')}</tbody></table>
     <div class="tide-key">ที่มา: กรมอุทกศาสตร์ กองทัพเรือ ผ่าน Longdo · ค่าคำนวณล่วงหน้า ไม่ใช่ค่าวัดจริง</div>`;
 }
