@@ -210,7 +210,7 @@ footer{background:var(--navy-d);color:var(--ink-3)}footer a{color:var(--orange-w
   <span style="margin-left:auto">อยู่ระหว่างการทดลองปรับปรุง · <a href="mailto:naraflood@gmail.com">naraflood@gmail.com</a></span>
 </footer>
 
-<script src="js/criteria.js?v=4"></script>
+<script src="js/criteria.js?v=5"></script>
 <script src="js/thaiwater.js?v=3"></script>
 <script src="js/dwr.js?v=1"></script>
 <script src="js/ffr_risk_data.js?v=2"></script>
@@ -326,7 +326,9 @@ let trendsLoaded = 0, trendsTotal = 0;
 async function loadAll(){
   document.getElementById('updated').innerHTML = '<span class="spin"></span> กำลังโหลด…';
   gMk.clearLayers();
+  homeP = null;
   await loadStations();
+  await applyTele();
   render();                      // แสดงผลทันทีด้วยข้อมูลปัจจุบัน (แนวโน้มจะทยอยตามมา)
   await Promise.allSettled([loadTrends(), loadRain3d(), loadWrf(), loadFfpi(), loadDam(), loadDistRain()]);
   render();
@@ -359,12 +361,38 @@ async function loadStations(){
     dt:new Date(+s.dt + 7*3600e3).toISOString().slice(0,16).replace('T',' '), lat:s.lat, lon:s.lon, src:'ทน.',
     rate:calcRate(s.past.filter(p=>p.t < +s.dt).concat({t:+s.dt, v:s.msl}))}));
 }
+/* ---------- โทรมาตร ชป. (telerid) ผ่าน home-proxy ----------
+   สถานี BNR./Tkol. ใน สสน. ไม่มีระดับตลิ่ง เดิมจึงขึ้น "เฝ้าระวัง" เพียงเพราะน้ำขึ้นเร็ว
+   → ใช้ระดับ ตลิ่ง และเส้นเตือนจาก telerid ทั้งชุด (จุดศูนย์อาจต่างจาก สสน. ห้ามปนกัน) เกณฑ์เดียวกับหน้าแรก
+   tidal: สถานีปากแม่น้ำ อ.เมือง/ตากใบ ขึ้น-ลงตามน้ำทะเลวันละรอบ ลากเส้นตรงไปข้างหน้าไม่ได้ ดูจากเส้นเตือนอย่างเดียว */
+const TIDAL_AMP = /เมือง|ตากใบ/;
+let homeP = null;
+const homeParts = () => homeP = homeP || fetchJSON('https://home-proxy.newusmanwaji.workers.dev/home.json?parts=hyd,rid,trends', 20000).then(j=>j?.parts||{}).catch(()=>({}));
+async function applyTele(){
+  const h = await homeParts(), d = h.rid?.d, tr = h.trends?.d?.rid || {};
+  await Promise.all((d?.j?.stations || []).filter(x => PROV_SET.has(x.province)).map(async x => {
+    const at = new Date(x.levelDt || NaN), cur = num(x.level), lat = num(x.lat), lon = num(x.lon);
+    if(cur==null || cur <= -9 || isNaN(at) || !FC.isFresh(at) || lat==null || lon==null) return;
+    const bank = num(x.critical) ?? num(x.bank), warn = num(x.warning), amphoe = String(x.amphur||'').replace(/^(อำเภอ|อ\.)/,'').trim();
+    const tidal = TIDAL_AMP.test(amphoe), t = tr[x.code];
+    let rate = t && num(t[0])!=null && num(t[1])!=null ? t[1] - t[0] : null;
+    if(!tidal && d.base) try{
+      const j = await fetchJSON(`${d.base}/${encodeURIComponent(x.code)}.detail.json`, 12000);
+      rate = calcRate((j?.wl?.t||[]).map((q,i)=>({t:q*1000, v:num(j.wl.v?.[i])})).filter(p=>p.v!=null && p.v > -9)) ?? rate;
+    }catch(e){}
+    const v = {msl:cur, bank, warn: warn!=null && bank!=null && warn < bank ? warn : null, ground:null, pct:null, unit:'ม.', tele:true, tidal, rate,
+      dt:new Date(+at + 7*3600e3).toISOString().slice(0,16).replace('T',' ')};
+    const s = stations.find(s => FC.codeKey(s.code) === FC.codeKey(x.code));
+    if(s) Object.assign(s, v);
+    else stations.push({id:'r'+x.code, name:String(x.name||x.code).trim(), code:x.code, river:'', amphoe: amphoe==='เมือง' ? 'เมืองนราธิวาส' : amphoe, prov:x.province, lat, lon, ...v});
+  }));
+}
 /* ค่ารายชั่วโมง 24 ชม. ของสถานีอุทกวิทยา ชป. (รหัส X.) จาก home-proxy · รหัสเดียวกับใน สสน. จึงไม่ต้องขอกราฟจาก สสน. */
 async function loadHydSeries(){
   const m = new Map();
   try{
-    const j = await fetchJSON('https://home-proxy.newusmanwaji.workers.dev/home.json?parts=hyd', 20000);
-    (j?.parts?.hyd?.d?.stations || []).forEach(d => m.set(String(d.code).trim(), (d.wl?.t || []).map((t,i)=>({t:t*1000, v:num(d.wl.v?.[i])})).filter(p=>p.v!=null)));
+    const h = await homeParts();
+    (h.hyd?.d?.stations || []).forEach(d => m.set(String(d.code).trim(), (d.wl?.t || []).map((t,i)=>({t:t*1000, v:num(d.wl.v?.[i])})).filter(p=>p.v!=null)));
   }catch(e){}
   return m;
 }
@@ -500,10 +528,12 @@ function predict(s, h){
   // ล้นตลิ่งจริง: ต้องมีระดับตลิ่งที่ถูกต้อง (validBank ตัดค่า 0 ออกแล้ว)
   // และถ้าหน่วยงานส่ง % ความจุมาเอง ต้องสอดคล้องกัน (>= 100%) กันกรณีข้อมูลตลิ่งผิด
   if(s.bank!=null && s.msl >= s.bank && (s.pct==null || s.pct >= 100)) return {cls:'over', pred:s.msl, tta:0};
+  const atWarn = s.warn!=null && s.msl >= s.warn;   // ถึงเส้นเตือนของโทรมาตร ชป. = เฝ้าระวัง เหมือนหน้าแรก
+  if(s.tidal) return {cls: atWarn ? 'watch' : s.rate!=null && s.rate <= CRIT.FALL_MIN ? 'down' : 'ok', pred:null, tta:null};
   if(s.rate === undefined) return {cls:'na', pred:null, tta:null, pending:true};
   if(s.rate === null){
     // ไม่มีข้อมูลแนวโน้ม (เช่น สถานี ชป. ที่กราฟย้อนหลังว่าง) → จัดสถานะจากระดับปัจจุบันอย่างเดียว
-    const cls = (s.pct!=null && s.pct >= CRIT.PCT_HIGH) ? 'watch' : 'ok';
+    const cls = atWarn || (s.pct!=null && s.pct >= CRIT.PCT_HIGH) ? 'watch' : 'ok';
     return {cls, pred:null, tta:null, noTrend:true};
   }
   const damp = HORIZON_INFO[h].damp ?? 0.55;
@@ -511,9 +541,10 @@ function predict(s, h){
   const rising = s.rate >= CRIT.RISE_MIN, fast = s.rate >= CRIT.RISE_FAST, falling = s.rate <= CRIT.FALL_MIN;
   const pct = s.pct;
   let tta = null;
-  if(rising && s.bank!=null) tta = (s.bank - s.msl) / s.rate;
+  if(rising && s.bank!=null) tta = Math.max(0.1, (s.bank - s.msl) / s.rate - Math.max(0, age||0));   // นับจากตอนนี้ ไม่ใช่จากเวลาที่วัด
   let cls;
   if(s.bank!=null && rising && pred >= s.bank) cls = 'risk';                                 // คาดถึงตลิ่งภายในช่วงที่เลือก
+  else if(atWarn) cls = 'watch';
   else if(pct!=null && pct >= CRIT.PCT_HIGH && !falling) cls = 'watch';                      // ใกล้ตลิ่งแล้ว และไม่ลด
   else if(rising && pct!=null && pct >= CRIT.PCT_RISE) cls = 'watch';                        // น้ำมาก และกำลังขึ้น
   else if(fast && pct!=null && pct >= CRIT.PCT_MID) cls = 'watch';                           // ขึ้นเร็ว และเกินครึ่งตลิ่ง
@@ -541,7 +572,7 @@ function ttaClock(h){
 function alertMsg(s,p){
   const lvl = p.cls==='over'?'🔴 [ล้นตลิ่งแล้ว]':p.cls==='risk'?'🟠 [คาดถึงตลิ่งใน '+horizon+' ชม.]':'🟡 [น้ำมาก เฝ้าระวัง]';
   let m = lvl+' สถานี '+(s.code?s.code+' ':'')+s.name+' อ.'+s.amphoe+' จ.'+s.prov;
-  m += ' | ระดับน้ำ '+fmt(s.msl)+' ม.รทก. (ตลิ่ง '+fmt(s.bank)+')';
+  m += ' | ระดับน้ำ '+fmt(s.msl)+' '+(s.unit||'ม.รทก.')+' (ตลิ่ง '+fmt(s.bank)+')';
   m += ' | แนวโน้ม '+rateTxt(s.rate).replace(/[▲▼]/g,'').trim();
   if(p.tta!=null&&p.tta>0&&p.tta<48) m += ' | คาดถึงตลิ่ง '+ttaClock(p.tta)+' (~'+fmt(p.tta,1)+' ชม.)';
   m += ' | ดูสด: waterchaidantai.com/map.html';
@@ -576,10 +607,10 @@ function render(){
         <div style="font-size:11px;color:var(--ink-3)">${esc(s.river)} · ${esc(s.amphoe)} · ${esc(s.prov)}</div>
         <div style="margin:4px 0;text-align:center"><span class="badge" style="background:${CLS[pp.cls].color};font-size:12px;padding:3px 12px">${CLS[pp.cls].label}</span></div>
         <table style="font-size:12px;width:100%">
-          <tr><td style="color:var(--ink-3)">ระดับปัจจุบัน</td><td style="text-align:right"><b>${fmt(s.msl)}</b> ม.รทก. (${esc(s.dt)})</td></tr>
-          <tr><td style="color:var(--ink-3)">ระดับตลิ่ง</td><td style="text-align:right">${s.bank!=null?fmt(s.bank)+' ม.รทก.':'ไม่มีข้อมูลตลิ่ง'}${s.pct!=null?' <span style="color:var(--ink-3)">('+fmt(s.pct,0)+'% ของตลิ่ง)</span>':''}</td></tr>
+          <tr><td style="color:var(--ink-3)">ระดับปัจจุบัน</td><td style="text-align:right"><b>${fmt(s.msl)}</b> ${s.unit||'ม.รทก.'} (${esc(s.dt)})</td></tr>
+          <tr><td style="color:var(--ink-3)">ระดับตลิ่ง</td><td style="text-align:right">${s.bank!=null?fmt(s.bank)+' '+(s.unit||'ม.รทก.'):'ไม่มีข้อมูลตลิ่ง'}${s.pct!=null?' <span style="color:var(--ink-3)">('+fmt(s.pct,0)+'% ของตลิ่ง)</span>':''}</td></tr>
           <tr><td style="color:var(--ink-3)">แนวโน้ม</td><td style="text-align:right">${rateTxt(s.rate)}</td></tr>
-          ${pp.pred!=null?`<tr><td style="color:var(--ink-3)">คาดระดับ +${horizon} ชม.</td><td style="text-align:right"><b>${fmt(pp.pred)}</b> ม.รทก.</td></tr>`:''}
+          ${pp.pred!=null?`<tr><td style="color:var(--ink-3)">คาดระดับ +${horizon} ชม.</td><td style="text-align:right"><b>${fmt(pp.pred)}</b> ${s.unit||'ม.รทก.'}</td></tr>`:''}
           ${pp.cls==='risk'&&pp.tta!=null&&pp.tta>0&&pp.tta<48?`<tr><td style="color:var(--st-danger)">คาดถึงตลิ่งใน</td><td style="text-align:right;color:var(--st-danger)"><b>~${fmt(pp.tta,1)} ชม.</b><br><span style="font-size:10.5px">${ttaClock(pp.tta)}</span></td></tr>`:''}
         </table>`;
       }, {maxWidth:290})
@@ -592,7 +623,7 @@ function render(){
   let html = `<div class="card"><h3>วิธีคาดการณ์ช่วง +${horizon} ชม.</h3><div style="font-size:12px;color:var(--ink-2)">${HORIZON_INFO[horizon].method}</div></div>`;
   html += `<div class="card"><h3>สถานีเฝ้าระวัง (${hot.length})</h3>`;
   if(!hot.length) html += `<div style="font-size:12.5px;color:var(--st-normal)">ไม่มีสถานีที่น้ำมากหรือคาดว่าจะถึงตลิ่งในช่วง +${horizon} ชม.</div>`;
-  html += `<div style="font-size:10.5px;color:var(--ink-3);margin-bottom:6px">เกณฑ์: 🔴 ล้นตลิ่งแล้ว · 🟠 น้ำกำลังขึ้นและระดับที่คาดถึงตลิ่งภายใน ${horizon} ชม. · 🟡 ระดับ ≥85% ของตลิ่งและไม่ลด หรือ ≥70% และกำลังขึ้น หรือขึ้นเร็ว ≥5 ซม./ชม. เกินครึ่งตลิ่ง</div>`;
+  html += `<div style="font-size:10.5px;color:var(--ink-3);margin-bottom:6px">เกณฑ์: 🔴 ล้นตลิ่งแล้ว · 🟠 น้ำกำลังขึ้นและระดับที่คาดถึงตลิ่งภายใน ${horizon} ชม. · 🟡 ระดับ ≥85% ของความจุและไม่ลด หรือถึงเส้นเตือนของกรมชลประทาน หรือ ≥70% และกำลังขึ้น หรือขึ้นเร็ว ≥5 ซม./ชม. เกินครึ่งตลิ่ง</div>`;
   window._amsg = [];
   hot.slice(0,25).forEach(({s,p})=>{
     const C = CLS[p.cls];
@@ -601,7 +632,7 @@ function render(){
     html += `<div class="item" style="border-left-color:${C.color}">
       <div style="display:flex;justify-content:space-between;gap:6px;cursor:pointer" onclick="fly(${s.lat},${s.lon})"><span class="nm">${esc(s.name)}</span><span class="badge" style="background:${C.color}">${C.label}</span></div>
       <div class="sub" style="cursor:pointer" onclick="fly(${s.lat},${s.lon})">${esc(s.amphoe)} · ${esc(s.prov)} · ${rateTxt(s.rate)}${ttaTxt}</div>
-      ${nearTrend(s)}
+      ${nearTrend(s)}${s.warn!=null && s.msl>=s.warn ? `<div class="sub">ถึงเส้นเตือนของกรมชลประทาน (${fmt(s.warn)} ม.) · ${s.msl>=s.bank ? 'ถึงตลิ่งแล้ว' : 'ต่ำกว่าตลิ่ง '+fmt(s.bank-s.msl)+' ม.'}${s.tidal ? ' · น้ำขึ้น-ลงตามทะเล จึงไม่คาดเวลาถึงตลิ่ง' : ''}</div>` : ''}
       <button style="margin-top:5px;font-family:inherit;font-size:11px;font-weight:600;background:#fff;color:var(--ink-2);border:1px solid var(--line-mid);border-radius:7px;padding:3px 9px;cursor:pointer" onclick="copyAlert(event,${i})">คัดลอกข้อความแจ้งเตือน</button>
     </div>`;
   });

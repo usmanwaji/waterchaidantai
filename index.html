@@ -139,6 +139,32 @@ footer a{color:var(--orange-warm);text-decoration:none}
 .radarLoad .spin{width:44px;height:44px;border-width:4px}
 #radarFreeze{position:absolute;inset:0;width:100%;height:100%;display:none;border-radius:8px;border:1px solid var(--line);cursor:pointer}
 /* แท็บมุมกว้าง: ชี้เมาส์/แตะค้าง แสดงภาพเฟรมนั้นขนาดใหญ่กลางจอ · pointer-events:none ให้เมาส์/นิ้วยังอยู่บนภาพเดิม ปล่อยแล้วปิดเอง */
+/* ป๊อปอัปเตือนระดับน้ำ ≥90% ของตลิ่ง */
+html.lvOpen{overflow:hidden}
+#lvAlert{margin:auto;--c:var(--st-warn);--w:var(--st-warn-wash);width:min(460px,calc(100vw - 24px));max-width:none;max-height:min(86vh,720px);padding:0;border:0;border-radius:18px;
+  background:var(--card);color:var(--ink);box-shadow:0 18px 60px rgba(0,0,0,.35);overflow:hidden}
+@supports (height:100dvh){#lvAlert{max-height:min(86dvh,720px)}}
+#lvAlert.over{--c:var(--st-danger);--w:var(--st-danger-wash)}
+#lvAlert[open]{display:flex;flex-direction:column}
+#lvAlert::backdrop{background:rgba(10,14,22,.62)}
+#lvAlert .lvHead{background:var(--w);padding:18px 18px 14px;flex:none}
+#lvAlert h2{margin:0;font-size:21px;line-height:1.35;font-weight:700;color:var(--c)}
+#lvAlert p{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+#lvAlert .lvList{list-style:none;margin:0;padding:0 18px;overflow-y:auto;flex:1 1 auto;min-height:90px;overscroll-behavior:contain}
+#lvAlert li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-mid)}
+#lvAlert li:last-child{border-bottom:0}
+#lvAlert li b{display:block;font-size:16px;line-height:1.4;font-weight:600}
+#lvAlert li span{display:block;font-size:13px;line-height:1.5;color:var(--ink-3)}
+#lvAlert li .lvW{font-size:14px;color:var(--ink-2)}
+#lvAlert em{flex:none;font-style:normal;font-weight:700;font-size:15px;color:#fff;background:var(--st-warn);border-radius:999px;padding:4px 12px;white-space:nowrap}
+#lvAlert em.over{background:var(--st-danger)}
+#lvAlert .lvFoot{flex:none;padding:10px 18px 18px;border-top:1px solid var(--line-mid)}
+#lvAlert .lvFoot p{font-size:13px;margin:0 0 12px}
+#lvAlert .lvFoot p a{color:inherit;font-weight:700}
+#lvAlert .lvBtns{display:flex;gap:10px}
+#lvAlert .lvBtns>*{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;
+  border:1px solid var(--line-mid);background:var(--card);color:var(--ink)}
+#lvAlert .lvBtns button{background:var(--ink);border-color:var(--ink);color:var(--card)}
 #radarPop{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;background:rgba(10,14,22,.72);pointer-events:none;padding:2vmin}
 #radarPop.on{display:flex}
 #radarPop canvas{max-width:96vw;max-height:94vh;width:auto;height:auto;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#fff}
@@ -738,7 +764,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
   <span style="margin-left:auto"><a href="privacy.html">ความเป็นส่วนตัว</a> · อยู่ระหว่างการทดลองปรับปรุง · <a href="mailto:naraflood@gmail.com">naraflood@gmail.com</a></span>
 </footer>
 
-<script src="js/criteria.js?v=4"></script>
+<script src="js/criteria.js?v=5"></script>
 <script src="js/thaiwater.js?v=3"></script>
 <script src="js/dwr.js?v=1"></script>
 <script src="js/tide.js?v=5"></script>
@@ -1608,14 +1634,17 @@ function renderRain7(met, sel){
    ใช้ชุดเดียวกับประโยคบนสุด (heroPool → FC.status) ยกเว้นสถานี ปภ. ที่ใช้เกณฑ์เดิม 90% ของตลิ่ง */
 const ST_MAX = 12;
 const ST_ORD = {over:0, high:1, watch:2};
-function stWatchList(){
+/* ทิศทางน้ำ 1 ขึ้น · -1 ลด · 0 ทรงตัว · null ไม่มีค่าก่อนหน้า (วิธีเดียวกับ renderHero) */
+const stDir = s => { if(s.prev==null) return null; const v = (s.trendCur ?? s.cur) - s.prev; return v >= s.thr ? 1 : v <= -s.thr ? -1 : 0; };
+function stWatchList(whole){   // whole = ทั้งจังหวัด ไม่กรองตามอำเภอที่เลือก
   // ปภ. ในรายการนี้ใช้เกณฑ์เดิม: ระดับ ÷ ตลิ่ง ตั้งแต่ 90% (ไม่ดูระดับประกาศ)
   const lv = s => s.src!=='ปภ.' || s.lvl==='over' ? s : {...s, lvl: s.pctEst >= FC.CRIT.PCT_NEAR ? 'high' : 'normal'};
-  return heroPool().map(lv).filter(s=>s.prov===prov && s.lvl in ST_ORD && (!amp || wtaAmpName(s.amphoe)===amp))
-    .map(s=>({name:s.name, river:s.river, amphoe:wtaAmpName(s.amphoe), tag:s.src, lvl:s.lvl, over:s.lvl==='over', pct:s.pct ?? s.pctEst ?? null, gap:fbOf(s)}))
+  return heroPool().map(lv).filter(s=>s.prov===prov && s.lvl in ST_ORD && (whole || !amp || wtaAmpName(s.amphoe)===amp))
+    .map(s=>({name:s.name, code:s.code||'', dt:s.dt, ratio:s.bank > 0 ? s.cur/s.bank*100 : null, dir:stDir(s), river:s.river, amphoe:wtaAmpName(s.amphoe), tag:s.src, lvl:s.lvl, over:s.lvl==='over', pct:s.pct ?? s.pctEst ?? null, gap:fbOf(s)}))
     .sort((a,b)=> ST_ORD[a.lvl]-ST_ORD[b.lvl] || (b.pct ?? 0)-(a.pct ?? 0) || (a.gap ?? 99)-(b.gap ?? 99));
 }
 function renderStations(){
+  lvAlertSoon();
   const el = document.getElementById('stList');
   const any = wlAll.length || ddpmAll.length || ridAll.length || hydAll.length;
   const hot = any ? stWatchList() : [];
@@ -1640,6 +1669,64 @@ function renderStations(){
       <span><span class="nm">${esc(s.name)}</span> <span class="sub">${sub}</span></span>
       <span class="badge" style="background:${c}">${t}</span></a>`;
   }).join('') + (hot.length > ST_MAX ? `<div class="note">และอีก ${hot.length - ST_MAX} สถานี · ดูทั้งหมดที่ <a href="map.html">หน้าแผนที่</a></div>` : '');
+}
+/* ---------- ป๊อปอัปเตือนเมื่อเข้าเว็บ: โทรมาตรที่น้ำถึง 90% ของตลิ่งขึ้นไป ----------
+   ใช้รายการเดียวกับการ์ด "มาตรวัดน้ำต้องระวังเป็นพิเศษ" เฉพาะระดับใกล้ตลิ่ง/ล้นตลิ่ง ทั้งจังหวัด (ไม่ตามอำเภอที่เลือก)
+   โทรมาตร ชป. ไม่รู้ท้องน้ำ: ระดับ ÷ ตลิ่ง ≥ 90% และต้องถึงเส้นเตือนของ ชป. ด้วย
+     ไม่งั้นสถานีที่วัดเป็น ม.รทก. เช่น บ้านแว้ง (19.6 จาก 20.7) จะเกิน 90% ตลอดเวลาทั้งที่น้ำปกติ
+   ขึ้นครั้งเดียวต่อการเปิดหน้า และเฉพาะช่วงแรกที่เข้ามา ไม่เด้งขัดตอนกำลังกรอกขอความช่วยเหลือ
+   แท็บเดิมเห็นแล้วไม่ขึ้นซ้ำ เว้นแต่มีจุดใหม่ จุดเดิมกลายเป็นล้นตลิ่ง หรือผ่านไป LV_AGAIN_H ชม. */
+const LV_AGAIN_H = 3, LV_WINDOW_MS = 90*1000, LV_KEY = 'naraflood.lvalert';
+let lvTimer = null, lvDone = false;
+function lvAlertList(){
+  return stWatchList(true).filter(s => s.lvl==='over' || s.lvl==='high' || (s.tag==='ชป. โทรมาตร' && s.ratio >= FC.CRIT.PCT_NEAR));
+}
+function lvAlertSoon(){
+  if(lvDone) return;
+  clearTimeout(lvTimer);
+  lvTimer = setTimeout(lvAlertCheck, 1500);   // รอให้แหล่งที่มาช้ากว่าเข้ามาก่อน จะได้ขึ้นครบในครั้งเดียว
+}
+function lvAlertCheck(){
+  if(lvDone) return;
+  if(loadingAll || document.hidden || document.querySelector('.ann-back')){ lvTimer = setTimeout(lvAlertCheck, 600); return; }   // ต่อคิวหลังป๊อปอัปประกาศ
+  if(!lvAlertCheck.t0) lvAlertCheck.t0 = performance.now();
+  if(performance.now() - lvAlertCheck.t0 > LV_WINDOW_MS){ lvDone = true; return; }
+  const list = lvAlertList();
+  if(!list.length) return;
+  const keys = list.map(s => s.code + '|' + s.name + (s.over ? '|over' : ''));
+  let seen = null;
+  try{ seen = JSON.parse(sessionStorage.getItem(LV_KEY) || 'null'); }catch(e){}
+  if(seen && Date.now() - seen.t < LV_AGAIN_H*3600e3 && keys.every(k => seen.k.includes(k) || seen.k.includes(k + '|over'))) return;
+  lvDone = true;
+  try{ sessionStorage.setItem(LV_KEY, JSON.stringify({t:Date.now(), k:keys})); }catch(e){}
+  lvAlertShow(list);
+}
+function lvAlertShow(list){
+  const over = list.filter(s=>s.over).length, near = list.length - over;
+  const d = document.createElement('dialog');
+  if(!d.showModal) return;   // เบราว์เซอร์เก่ามาก · การ์ดในหน้ายังแสดงครบ
+  d.id = 'lvAlert'; d.className = over ? 'over' : ''; d.setAttribute('aria-labelledby', 'lvAlertH');
+  d.innerHTML = `<div class="lvHead"><h2 id="lvAlertH">${[over && `น้ำล้นตลิ่ง ${over} จุด`, near && `ใกล้ล้นตลิ่ง ${near} จุด`].filter(Boolean).join(' · ')}</h2>
+      <p>จ.${esc(prov)} · โทรมาตรถึง 90% ของตลิ่งขึ้นไป</p></div>
+    <ul class="lvList" tabindex="0" aria-label="รายชื่อจุดวัดน้ำ">${list.map(s=>{
+      const t = s.over ? 'ล้นตลิ่ง' : s.pct!=null ? `${Math.floor(s.pct)}%` : 'ใกล้ตลิ่ง';
+      const g = s.gap==null ? '' : s.gap > 0 ? `ต่ำกว่าตลิ่ง ${s.gap.toFixed(2)} ม.` : s.gap < 0 ? `สูงกว่าตลิ่ง ${(-s.gap).toFixed(2)} ม.` : 'ถึงระดับตลิ่งพอดี';
+      const w = [g, s.dir > 0 ? '▲ กำลังขึ้น' : s.dir < 0 ? '▼ กำลังลด' : s.dir===0 ? 'ทรงตัว' : ''].filter(Boolean).join(' · ');
+      const at = s.dt ? 'วัดเมื่อ ' + s.dt.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'}) + ' น.' : '';
+      return `<li><div><b>${esc(s.name)}</b><span class="lvW">${w}</span><span>${[s.amphoe && 'อ.'+esc(s.amphoe), at].filter(Boolean).join(' · ')}</span></div><em class="${s.over?'over':''}">${t}</em></li>`;
+    }).join('')}</ul>
+    <div class="lvFoot"><p>เป็นค่าจากเครื่องวัดอัตโนมัติ น้ำล้นตลิ่งอาจยังไม่ท่วมบ้าน ขึ้นกับสภาพพื้นที่ โปรดติดตามประกาศของหน่วยงาน · ฉุกเฉินโทร <a href="tel:1784">1784</a></p>
+      <div class="lvBtns"><a href="map.html">ดูบนแผนที่</a><button type="button">รับทราบ</button></div></div>`;
+  // ดัก Esc ก่อน announce.js กันปิดประกาศที่ตามมาทีหลังและซ่อนอยู่ใต้กล่องนี้ไปด้วย
+  const onKey = e => { if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); d.close(); } };
+  window.addEventListener('keydown', onKey, true);
+  const root = document.documentElement;
+  root.classList.add('lvOpen');
+  d.addEventListener('close', ()=>{ window.removeEventListener('keydown', onKey, true); root.classList.remove('lvOpen'); d.remove(); });
+  d.addEventListener('click', e => { if(e.target===d || e.target.closest('button')) d.close(); });
+  document.body.appendChild(d);
+  d.showModal();
+  d.querySelector('button').focus({preventScroll:true});
 }
 /* ---------- ฮีโร่ "ตอบก่อน" + การ์ดทิศทางน้ำ (v9) ----------
    ไม่ดึงข้อมูลใหม่ ใช้ wlAll (thaiwater) กับพยากรณ์ Open-Meteo ที่หน้านี้โหลดอยู่แล้ว

@@ -224,5 +224,5 @@ function amphoeRisk(x){
   return {lv, ...AMP_LV[lv], why: why.join(' · '), bar};
 }
 
-window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, watchLine, isFresh, withoutTele, missingSources, ewsUse, ewsAlert, dedupe, maxRoll3, amphoeRisk, AMP_LV};
+window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, watchLine, isFresh, codeKey, withoutTele, missingSources, ewsUse, ewsAlert, dedupe, maxRoll3, amphoeRisk, AMP_LV};
 })();
