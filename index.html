@@ -255,6 +255,10 @@ html.lvOpen{overflow:hidden}
 .tide-chip.na{color:var(--ink-3)}
 .tide-svg.tide-3d{max-width:760px} .tide-svg .gd{stroke:var(--line);stroke-width:1} .tide-svg .sgl{stroke:var(--st-warn);stroke-width:1.2;stroke-dasharray:5 4}
 .tide-svg circle.sg{fill:var(--st-warn)} .tide-svg text.sg{fill:var(--st-warn)} .tide-svg text.nw{font-size:10px;font-weight:700;fill:var(--st-danger)}
+.tide-3d .gd.rf{stroke:var(--line-mid)} .tide-3d text.ax.rf{font-weight:700;fill:var(--ink-2)} .tide-3d text.lb{paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round} .tide-3d text.lb.lw{stroke:var(--data-wash)}
+.tide-3d .gd{vector-effect:non-scaling-stroke} .tide-key span{display:inline-block;margin-right:16px} .tide-key i.rf{border-top:1px solid var(--ink-3)}
+.tide-3d text,.tide-3d text.lb,.tide-3d text.nw{font-size:10.5px}
+@media (min-width:700px){ .tide-3d text,.tide-3d text.lb,.tide-3d text.nw{font-size:7.5px} .tide-3d .ln{stroke-width:1.5} }
 .tide-big.sg{background:var(--st-warn-wash);border-color:var(--st-warn)} .tide-big.sg b,.tide-big.sg .v{color:var(--st-warn)}
 .tide-key{font-size:12.5px;color:var(--ink-2);margin:2px 0 8px} .tide-key i{display:inline-block;width:20px;border-top:2px dashed var(--st-warn);vertical-align:middle;margin-right:6px}
 .tide-tb{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px} .tide-tb th,.tide-tb td{text-align:left;vertical-align:top;padding:8px 6px 8px 0;border-top:1px solid var(--line)}
@@ -767,7 +771,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
 <script src="js/criteria.js?v=5"></script>
 <script src="js/thaiwater.js?v=3"></script>
 <script src="js/dwr.js?v=1"></script>
-<script src="js/tide.js?v=5"></script>
+<script src="js/tide.js?v=6"></script>
 <script>
 'use strict';
 const FC = window.FloodCriteria;
