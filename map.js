@@ -43,7 +43,7 @@ th:{
   jpsRainOnly:'สถานีวัดฝน', jpsNoRain:'ไม่มีค่าฝนล่าสุด', jpsOld:'ค่าเก่ากว่า 3 ชม.', jpsView:'เปิด Public Infobanjir (JPS) ↗',
   jpsNote:'ระดับน้ำวัดเทียบหมุดของ JPS ไม่ใช่ ม.รทก. ไทย จึงเทียบตัวเลขกับสถานีฝั่งไทยตรง ๆ ไม่ได้ ดูสถานะเทียบเกณฑ์ของสถานีเอง',
   jpsGraph:'ระดับน้ำ 3 วันย้อนหลัง (เส้นประ = ระดับเฝ้าระวัง · อันตราย)', legJps:'■ ฝั่งมาเลเซีย (JPS) ตามเกณฑ์ของสถานี',
-  teleSrc:'กรมชลประทาน', teleProj:'โครงการชลประทาน', teleView:'เปิดระบบโทรมาตร ชป. ↗',
+  teleSrc:'กรมชลประทาน', teleProj:'โครงการชลประทาน', teleView:'เปิดระบบโทรมาตร ชป. ↗', hydView:'เปิดระบบอุทกวิทยา ชป. ↗',
   extDdpm:'CCTV ปภ. ↗', extTelerid:'▲ โทรมาตร ชป. ↗',
   lyDdpm:'CCTV ปภ.', lyMuni:'CCTV เทศบาล', ddpmSrc:'ระบบเฝ้าระวังภัยพิบัติ ปภ.', ddpmCoord:'พิกัด (ละติจูด, ลองจิจูด)',
   ddpmWL:'ระดับน้ำปัจจุบัน (ม.)', ddpmTel:'โทรศัพท์',
@@ -1115,7 +1115,9 @@ function wlPopup(s){
   ${s.src==='dwr'
     ? `<a class="pp-link" href="https://telemetry.dwr.go.th/" target="_blank" rel="noopener">${t('dwrView')}</a>`
     : `<a class="pp-link" href="https://www.thaiwater.net/water/wl" target="_blank">${t('full')}</a>`}
-  ${/ชป|RID/.test(s.agency)?`<a class="pp-link" href="https://telerid.rid.go.th/#/" target="_blank">${t('teleView')}</a>`:''}`;
+  ${!/ชป|RID/.test(s.agency) ? '' : HYD_COORDS[s.code]   // สถานี X.* ไม่มีใน telerid อยู่ในระบบอุทกวิทยา (hyd-app)
+    ? `<a class="pp-link" href="https://hyd-app.rid.go.th/hydro8h.html" target="_blank" rel="noopener">${t('hydView')}</a>`
+    : `<a class="pp-link" href="https://telerid.rid.go.th/#/" target="_blank">${t('teleView')}</a>`}`;
 }
 
 /* ---------- กราฟย้อนหลังใน popup ---------- */
@@ -1135,18 +1137,22 @@ async function onPopupOpen(e){
   }
   if(!s.stationId) return;
   const reqId = ++lastGraphReq;
+  let arr = null, bank = s.bank, via = '';
   try{
     const end = new Date(), start = new Date(end.getTime()-3*86400000);
     const f = d => d.toISOString().slice(0,10);
     const g = await fetchJSON(`${API}/public/waterlevel_graph?station_type=${encodeURIComponent(s.stationType)}&station_id=${s.stationId}&start_date=${f(start)}&end_date=${f(end)}`);
-    if(reqId !== lastGraphReq) return;
-    const arr = (g?.data?.graph_data || []).map(p=>({t:p.datetime, v:num(p.value)}));
-    const bank = num(g?.data?.min_bank) ?? s.bank;
-    drawSpark(cv, arr, bank);
-    if(cap) cap.textContent = t('gcap');
-  }catch(err){
-    if(cap) cap.textContent = t('gfail');
+    arr = (g?.data?.graph_data || []).map(p=>({t:p.datetime, v:num(p.value)}));
+    bank = num(g?.data?.min_bank) ?? s.bank;
+  }catch(err){ console.warn('waterlevel_graph', err); }
+  // สสน. จำกัดคำขอ (429) / ล่ม / ไม่มีค่า → กราฟชุดเดียวกันจาก Longdo Water
+  if(!arr || arr.filter(p=>p.v!=null).length < 2){
+    try{ arr = await ThaiWater.history(s.stationId); via = ' · Longdo Water'; }
+    catch(err){ console.warn('longdo history', err); }
   }
+  if(reqId !== lastGraphReq) return;
+  if(arr) drawSpark(cv, arr, bank);
+  if(cap) cap.textContent = arr ? t('gcap') + via : t('gfail');
 }
 map.on('popupopen', onPopupOpen);
 
@@ -1846,7 +1852,7 @@ function renderHyd(){
         </dl>
         ${teleDetailHTML({wl:d.wl, critical:d.bank, wlLabel:'ระดับน้ำ 24 ชม.'})}
         <div style="font-size:10px;color:var(--ink-3)">ค่าวัดล่าสุด ${esc(at)}</div>
-        <a class="pp-link" href="https://hyd-app.rid.go.th/hydro8h.html" target="_blank" rel="noopener">เปิดระบบอุทกวิทยา ชป. ↗</a>`;
+        <a class="pp-link" href="https://hyd-app.rid.go.th/hydro8h.html" target="_blank" rel="noopener">${t('hydView')}</a>`;
       }, {maxWidth:320})
       .addTo(gHyd);
     extraWl.hyd.push(row);
@@ -2220,7 +2226,8 @@ function focusStation(id){
   if(!map.hasLayer(g)){ map.addLayer(g); document.getElementById(ly).checked = true; }
   if(window.innerWidth<=768) document.getElementById('sidebar').classList.remove('open');
   map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 12), {duration:.6});
-  setTimeout(()=>m.openPopup(), 650);
+  // เปิดอยู่แล้วไม่สั่งซ้ำ: Leaflet จะวาดเนื้อหาใหม่โดยไม่ยิง popupopen กราฟ/ภาพจึงค้างที่ "กำลังโหลด"
+  setTimeout(()=>{ if(!m.isPopupOpen()) m.openPopup(); }, 650);
 }
 
 document.getElementById('search').addEventListener('input', renderSidebar);
