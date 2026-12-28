@@ -136,6 +136,32 @@ async function rescue(url, spare){
   catch(e){ console.warn('longdo water', e); return spare; }
 }
 
+/* กราฟ 3 วันของสถานี (id ของ สสน.) จาก Longdo Water · ใช้เมื่อกราฟของ สสน. ดึงไม่ได้
+   Longdo มีให้เลือกแค่ 1 / 7 วัน → ขอ 7 วันแล้วตัดเหลือ 3 วัน · จัดเป็นช่องรายชั่วโมงแบบเดียวกับกราฟ สสน.
+   ชั่วโมงที่ไม่มีค่า = null เส้นกราฟขาดช่วงตามจริง */
+function hourly(points, now = Date.now()){
+  const slot = new Map();
+  for(const [t, v] of points || []) if(nOr(v)!=null && t > now - 72*H && t <= now + H) slot.set(Math.floor(t/H), +v);   // เรียงเก่า→ใหม่ ชั่วโมงเดียวกันใช้ค่าล่าสุด
+  if(slot.size < 2) throw new Error('longdo water: no history');
+  const ks = [...slot.keys()], a = Math.min(...ks), z = Math.max(...ks);
+  return Array.from({length: z-a+1}, (_, i) => ({t: (a+i)*H, v: slot.get(a+i) ?? null}));
+}
+async function history(id, timeout = 15000){
+  const url = `https://water.longdo.com/api/v1/history/tw${encodeURIComponent(id)}?days=7`, old = await read(url);
+  if(old && Date.now() - old.at < LD_TTL) return old.data;
+  const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), timeout);
+  try{
+    const r = await fetch(url, {signal: ctrl.signal});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = hourly((await r.json()).points);
+    write(url, d);
+    return d;
+  }catch(e){
+    if(old && Date.now() - old.at <= rule(url).max) return old.data;
+    throw e;
+  }finally{ clearTimeout(tm); }
+}
+
 /* ---------- ประวัติระดับน้ำในเครื่องผู้ใช้ ----------
    กราฟย้อนหลังของ สสน. ดึงไม่ได้ระหว่างถูกพัก (429) จึงเก็บค่าที่ได้แต่ละรอบไว้คิดแนวโน้มเอง
    ไม่มีคำขอเพิ่ม · เริ่มใช้ได้เมื่อมีค่าห่างกันราว 1 ชม. (เปิดหน้าค้างไว้ หรือกลับมาเปิดใหม่) */
@@ -198,5 +224,5 @@ function get(url, timeout){
   if(!inflight.has(url)) inflight.set(url, load(url, timeout || 20000).then(d => /\/public\/waterlevel\?province_code=96\b/.test(url) ? remember(d) : d).finally(() => inflight.delete(url)));
   return inflight.get(url);
 }
-window.ThaiWater = {is, get, fromLongdo, histRate, limitedUntil: url => limit(url || '').until};
+window.ThaiWater = {is, get, fromLongdo, history, hourly, histRate, limitedUntil: url => limit(url || '').until};
 })();
