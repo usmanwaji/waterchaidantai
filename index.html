@@ -68,12 +68,11 @@ header h1 small{display:block;font-size:11px;font-weight:400;opacity:.9}
   #content{grid-template-columns:1fr;padding:18px 14px 24px;gap:18px}
   #dirCard{order:-6}
   /* มือถือ: ยกการ์ดเรดาร์ขึ้นบนสุดของหน้า (จอใหญ่คงลำดับเดิมใน HTML) */
-  /* มือถือ: เรียงการ์ดฝนบนสุด — เรดาร์ (ตอนนี้) → คาดการณ์ฝน (Windy/กรมอุตุฯ) → ฝนสะสมจริง (วันนี้/เมื่อวาน) → คาดการณ์ (ล่วงหน้า) → ข้อมูลทางการ (เมื่อวาน) */
+  /* มือถือ: เรียงการ์ดฝนบนสุด — เรดาร์ (ตอนนี้) → คาดการณ์ฝน (Windy/กรมอุตุฯ) → ฝนสะสมจริง (วันนี้/เมื่อวาน) → คาดการณ์ (ล่วงหน้า) */
   #radarCard{order:-5}
   #ncCard,#n3Card{order:-4}
   #rainObsCard{order:-3}
   #drCard{order:-2}
-  #tmdCard{order:-1}
   /* มือถือ: ภาพเรดาร์กว้างเต็มจอ · ดึงออกนอกขอบการ์ด (13px + ขอบ 1px) และขอบหน้า (8px) */
   #radarCard .radarImgBox{margin:0 -31px;max-width:none}
   #radarImg{width:100%;max-width:none!important;border-radius:0!important;border-left:0!important;border-right:0!important}
@@ -311,7 +310,6 @@ html.lvOpen{overflow:hidden}
 
 /* ฝนคาดการณ์รายอำเภอ 7 วัน (แผนที่เสี่ยงภัยรายอำเภอ กรมอุตุฯ) */
 #drCard[hidden]{display:none!important}
-#tmdCard:has(+ #drCard[hidden]){grid-column:1 / -1}   /* จอคอม: คู่ข้างกันหายไป ให้การ์ดกรมอุตุฯ กว้างเต็มแถว */
 #drDays{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 #drMap{height:340px;border-radius:10px;border:1px solid var(--outline);overflow:hidden;background:var(--card-2);font-family:'Noto Sans Thai',Tahoma,sans-serif}
 .drNum{display:flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 4px;border-radius:6px;color:#fff;font-weight:800;font-size:11.5px;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}
@@ -326,20 +324,6 @@ html.lvOpen{overflow:hidden}
 @media(max-width:768px){#drMap{height:min(440px,62vh)}}
 /* แผนที่ในการ์ดไม่ได้อยู่ใต้แถบแท็บ จึงไม่ต้องยกมุมล่างขึ้นแบบหน้าแผนที่เต็มจอ (shared.css) · เครดิต Leaflet ชิดขอบล่าง */
 #drMap .leaflet-bottom{margin-bottom:0!important}
-
-/* การ์ดข้อมูลทางการกรมอุตุฯ */
-/* การ์ดนี้กว้างครึ่งหน้าจอแล้ว แบ่งสองคอลัมน์ในนั้นอีกจะแคบจนอ่านไม่ออก จึงวางซ้อนกัน */
-#tmdGrid{display:grid;grid-template-columns:1fr;gap:14px}
-/* การ์ดคู่กันมีแผนที่จึงสูงกว่ามาก ปล่อยให้ยืดเท่ากันจะเหลือพื้นที่ว่างเปล่าครึ่งใบ
-   ให้สูงเท่าเนื้อหาตัวเองแทน (เฉพาะใบนี้ คู่การ์ดอื่นในหน้ายังสูงเท่ากันเหมือนเดิม) */
-#tmdCard{align-self:start}
-.tmdObsRow{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px dashed var(--card-2);font-size:12px}
-.tmdObsRow:last-child{border-bottom:none}
-.tmdObsRow .sn{flex:1;font-weight:600}
-.tmdObsRow .sn small{display:block;font-weight:400;color:var(--muted);font-size:10px}
-.tmdObsRow .rv{width:74px;text-align:right;font-weight:700}
-.tmdObsRow .tv{width:86px;text-align:right;color:var(--ink-2)}
-.tmdObsRow .hv{width:44px;text-align:right;color:var(--ink-3)}
 
 /* ฮีโร่: ชื่อสถานีอ้างอิงในกล่องระดับน้ำ + ปุ่มขอตำแหน่ง (ปุ่มรูปชิป) */
 .hero-gauge small{display:block;margin-top:1px;font-size:11px;color:var(--ink-3);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -638,34 +622,9 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
     </details>
   </div>
 
-  <!-- แถวนี้จับคู่ "ข้อมูลทางการ" กับ "ฝนคาดการณ์รายอำเภอ" ไว้ข้างกันครึ่งหน้าจอละใบ
-       ทั้งคู่เป็นข้อมูลกรมอุตุฯ เหมือนกัน (ร้อยแก้ว/คำเตือน คู่กับตัวเลขรายอำเภอ)
-       จอแคบกว่า 768px #content เหลือคอลัมน์เดียวอยู่แล้ว จึงวางซ้อนกันเองอัตโนมัติ -->
-  <div class="card" id="tmdCard">
-    <h2><span class="t-desk">ข้อมูลทางการ กรมอุตุนิยมวิทยา</span><span class="t-mob">เมื่อวานฝนตกแค่ไหน ? (กรมอุตุฯ)</span> <span class="where" id="tmdUpdated"></span></h2>
-    <!-- ข้อมูลทางการทั้งการ์ดแสดงเสมอ ไม่มีปุ่มพับซ่อน -->
-    <div id="tmdWarn"></div>
-    <div class="fold-body">
-    <div id="tmdGrid">
-      <div>
-        <div style="font-weight:700;font-size:13px;color:var(--navy-d)">ปริมาณฝนรายอำเภอ นราธิวาส</div>
-        <img src="https://ax4zxr2a81pg.objectstorage.ap-singapore-1.oci.customer-oci.com/n/ax4zxr2a81pg/b/semet-radar/o/naramet%2Fraininfo.png" alt="แผนที่ปริมาณฝนรายอำเภอ นราธิวาส" title="คลิกเพื่อดูภาพเต็ม" style="width:100%;aspect-ratio:1240/1140;object-fit:cover;object-position:50% 57%;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:#fff;margin-top:4px" onclick="window.open('https://ax4zxr2a81pg.objectstorage.ap-singapore-1.oci.customer-oci.com/n/ax4zxr2a81pg/b/semet-radar/o/naramet%2Fraininfo.png','_blank')">
-      </div>
-      <div>
-        <div style="font-weight:700;font-size:13px;color:var(--navy-d)">พยากรณ์ 7 วัน · ภาคใต้ฝั่งตะวันออก</div>
-        <div id="tmdRegion" style="font-size:12.5px;line-height:1.7;color:var(--ink-2);margin-top:4px"><span class="spin"></span> กำลังโหลด…</div>
-      </div>
-    </div>
-    </div>
-    <details class="fold fold-note">
-    <summary>คำอธิบาย</summary>
-    <div class="note">ที่มา: กรมอุตุนิยมวิทยา (TMDAPI ทางการ) · พยากรณ์รายภาคออกใหม่ทุกวัน ~11:00 น. · ค่าตรวจวัด ณ 07:00 น. ฝนคือปริมาณสะสม 24 ชม.ที่ผ่านมา · การ์ดอื่นในหน้านี้เป็นแบบจำลอง Open-Meteo รายอำเภอ ใช้คู่กัน: ตัวเลขละเอียดจากแบบจำลอง + ภาพรวม/คำเตือนทางการจากกรมอุตุฯ · <a href="https://www.tmd.go.th" target="_blank" rel="noopener">เปิดเว็บกรมอุตุฯ ↗</a></div>
-    </details>
-  </div>
-
   <!-- ปิดการแสดงผลไว้ (26 ธ.ค. 2569) โค้ดยังอยู่ครบ · เอากลับมา: ลบคำว่า hidden ในบรรทัดถัดไป
        แล้วการ์ดกับการโหลดข้อมูลจะกลับมาทำงานเอง (ดู loadDistRain) -->
-  <div class="card" id="drCard" hidden>
+  <div class="card full" id="drCard" hidden>
     <h2><span class="t-desk">คาดการณ์ปริมาณฝนรายอำเภอ 3 วัน (กรมอุตุนิยมวิทยา)</span><span class="t-mob">คาดการณ์ปริมาณฝนล่วงหน้า (กรมอุตุฯ)</span> <span class="where">13 อำเภอ จ.นราธิวาส</span></h2>
     <div id="drDays"><span class="spin"></span></div>
     <div id="drMap"><div style="padding:14px;font-size:12.5px;color:var(--muted)"><span class="spin"></span> กำลังโหลดฝนคาดการณ์รายอำเภอ…</div></div>
@@ -827,7 +786,7 @@ async function fetchJSON(url, timeout=15000, tries=2, meta){
    ส่วนที่ติดธง s (Worker ตอบชุดหมดอายุไปก่อนแล้วกำลังดึงใหม่) → loadAll ขอซ้ำอีกครั้งหลัง HOME_RECHECK_MS */
 const HOME_MAIN = ['rain3d','ddpm','rid','hyd','trends','thr'];   // ไม่มีระดับน้ำ thaiwater และพยากรณ์ open-meteo: ดึงตรงเสมอ
 const HOME_RECHECK_MS = 40*1000;
-const homeBootLeft = new Set([...HOME_MAIN, 'tmd', 'nowcast', 'riskmap']);
+const homeBootLeft = new Set([...HOME_MAIN, 'nowcast', 'riskmap']);
 async function homeGet(parts){
   const boot = parts.every(p=>homeBootLeft.has(p));
   parts.forEach(p=>homeBootLeft.delete(p));
@@ -853,38 +812,7 @@ let soilByAmp = {};           // 'จังหวัด|อำเภอบาง
 const ampsOf = p => AMPHOES.filter(a=>a[0]===p);
 const mainAmp = p => ampsOf(p).find(a=>a[1].startsWith('เมือง')) || ampsOf(p)[0];
 
-/* ---------- ข้อมูลทางการกรมอุตุฯ ผ่าน tmd-proxy Worker (CORS) ----------
-   endpoint ตรวจแล้ว 2026-07-19: /region7days (รายภาค อัปเดตทุกวัน ~11:00)
-   + /today (ตรวจวัดจริง 07:00) · ห้ามใช้ WeatherWarningNews (ค้างปี 2022) */
-const TMD_PROXY = 'https://tmd-proxy.newusmanwaji.workers.dev';
-const TMD_SOUTH = ['สงขลา','สตูล','ปัตตานี','ยะลา','นราธิวาส'];
-async function loadTmd(){
-  const rEl = document.getElementById('tmdRegion'), wEl = document.getElementById('tmdWarn');
-  try{
-    const reg = homeData(await homeGet(['tmd']), 'tmd') || await fetchJSON(TMD_PROXY+'/region7days');
-    // ---- พยากรณ์รายภาค: ภาคใต้ฝั่งตะวันออก ----
-    const se = ((reg.WeatherForecast7DaysByRegion||{}).Regions||[])
-      .find(x=>x.RegionNameThai==='ภาคใต้ฝั่งตะวันออก');
-    if(se){
-      rEl.textContent = se.WeatherDescriptionThai || '…';
-      const end = (se.EndForecastDate||'').slice(0,10);
-      if(end) document.getElementById('tmdUpdated').textContent =
-        'พยากรณ์ถึง ' + new Date(end+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'});
-      const warn = (typeof se.WarningThai==='string' ? se.WarningThai : '').trim();
-      wEl.innerHTML = (warn && warn!=='-')
-        ? `<div style="background:var(--st-danger-wash);border:1px solid var(--st-danger-wash);color:var(--st-danger);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600;margin-top:6px">${warn}</div>`
-        : '';
-    }else rEl.textContent = 'ไม่พบข้อมูลภาคใต้ฝั่งตะวันออกในรอบนี้';
-    rEl.dataset.ok = '1';
-    // (ส่วนตรวจวัดรายสถานีถูกแทนด้วยแผนที่ฝนรายอำเภอด้านขวา)
-  }catch(e){
-    if(rEl.dataset.ok) return;   // รอบรีเฟรชล้มเหลว → คงพยากรณ์ชุดเดิมที่แสดงอยู่
-    const msg = `<div style="font-size:12px;color:var(--ink-3)">เชื่อมต่อข้อมูลกรมอุตุฯ ไม่ได้ขณะนี้ · 
-      <a href="https://www.tmd.go.th/forecast/region" target="_blank" rel="noopener">เปิดพยากรณ์รายภาคที่เว็บกรมอุตุฯ ↗</a><br>
-      <small>(สำหรับผู้ดูแล: ต้อง deploy tmd-proxy.worker.js บน Cloudflare ก่อน · ดูวิธีในไฟล์)</small></div>`;
-    rEl.innerHTML = msg;
-  }
-}
+const TMD_PROXY = 'https://tmd-proxy.newusmanwaji.workers.dev';   // แผนที่ฝนคาดการณ์รายอำเภอ (loadDistRain)
 
 /* ---------- โหลดข้อมูล ---------- */
 /* ตัวโหลดแต่ละแหล่งโยน error เมื่อล้มเหลวและคงชุดเดิมไว้ (ไม่ล้างเป็นว่าง) → รอบรีเฟรชที่เน็ตสะดุดไม่ทำให้การ์ดหาย
@@ -1993,7 +1921,7 @@ function renderHero(met, sel){
   }
   const soil = soilByAmp[prov]?.[(amp||sel?.[1])] ?? null;
   let rainChips = R ? chip('#fcCard','cloud',`<b>${fmt1(sum)}</b> มม. · ${R.n}`, R.k==='normal'?'':R.k) : '';
-  if(soil!=null) rainChips += chip('#tmdCard','soil',`ดินอิ่มน้ำ <b>${fmt1(soil)}</b> มม.`);
+  if(soil!=null) rainChips += chip('#rainObsCard','soil',`ดินอิ่มน้ำ <b>${fmt1(soil)}</b> มม.`);
   rainChips += chip('#radarCard','radar','เรดาร์และฝนระยะสั้น');
   const nearLbl = useNear ? 'ใกล้คุณ' : 'สถานีใกล้';
   document.getElementById('heroRows').innerHTML =
@@ -3314,7 +3242,6 @@ loadRadarImg();
 loadNowcast();
 loadAll();
 if(!loadManualLoc()) askLocation();   // พิกัดที่ผู้ใช้ตั้งเองมาก่อน · ไม่มีจึงขอตำแหน่งอัตโนมัติ · ไม่อนุญาตก็ใช้ศูนย์กลางอำเภอแทน
-loadTmd();
 loadDistRain();
 n3Load();
 /* รอบรีเฟรช + ตามทันเมื่อกลับมาที่แอป
@@ -3333,7 +3260,6 @@ function catchUp(){
   refreshers.forEach(r=>{ if(now - r.last >= Math.min(r.ms, RESUME_STALE_MS)) r.run(); });
 }
 every(30*60*1000, loadAll);   // ลงทะเบียนก่อน: loadAll ตั้ง loadingAll ทันที → pollHome/pollWater ด้านล่างข้ามไปเอง ไม่ขอซ้ำ
-every(60*60*1000, loadTmd);
 every(10*60*1000, loadRadarImg);
 every(60*60*1000, loadDistRain);
 every(10*60*1000, () => n3Load());   // คาดการณ์ฝน 3 ชม. เฉพาะระดับที่เปิดดูอยู่
