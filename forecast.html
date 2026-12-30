@@ -210,7 +210,7 @@ footer{background:var(--navy-d);color:var(--ink-3)}footer a{color:var(--orange-w
   <span style="margin-left:auto">อยู่ระหว่างการทดลองปรับปรุง · <a href="mailto:naraflood@gmail.com">naraflood@gmail.com</a></span>
 </footer>
 
-<script src="js/criteria.js?v=5"></script>
+<script src="js/criteria.js?v=6"></script>
 <script src="js/thaiwater.js?v=4"></script>
 <script src="js/dwr.js?v=1"></script>
 <script src="js/ffr_risk_data.js?v=2"></script>
@@ -494,15 +494,12 @@ async function loadDistRain(){
     distRain = (j?.districts||[]).length ? j : null;
   }catch(e){ distRain = null; }
 }
-/* ตำบลเสี่ยงน้ำท่วมฉับพลัน (FFPI · สสน.)
-   คอลัมน์: รหัสตำบล, จังหวัด, อำเภอ, ตำบล, FFPI, ฝนสะสม 1 วันล่วงหน้า, สถานีโทรมาตร, ลุ่มน้ำ
-   ค่าตัวเลข (FFPI/ฝน) ไม่ได้ครอบด้วยเครื่องหมายคำพูด จึงต้องแยกทั้งแบบมีและไม่มีคำพูด
-   ชื่อจังหวัดต้นทางมี "จ." นำหน้า จึงต้องตัดออกก่อนเทียบ */
+/* ตำบลเสี่ยงน้ำท่วมฉับพลัน (FFPI · สสน.) · รูปแบบไฟล์ดู flashFloodRows ใน js/criteria.js */
 async function loadFfpi(){
   try{
-    const txt = await fetch('https://fews2.hii.or.th/model-output/data_portal/flashflood/flashflood_report.txt').then(r=>r.text());
-    ffpiRows = txt.split('\n').slice(1).map(l=>(l.match(/"[^"]*"|[^,]+/g)||[]).map(c=>c.replace(/^"|"$/g,'').trim()))
-      .filter(c=>c.length>=6 && PROV_SET.has(c[1].replace(/^จ\./,'')));
+    const r = await fetch('https://fews2.hii.or.th/model-output/data_portal/flashflood/flashflood_report.txt');
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    ffpiRows = FC.flashFloodRows(await r.text(), PROV_SET);
   }catch(e){ ffpiRows = null; }
 }
 async function loadDam(){

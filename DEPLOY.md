@@ -68,7 +68,7 @@ PWA/Service Worker ทำงานเฉพาะบน https (Cloudflare Pages 
 |------|-------------|--------|--------|
 | `ddpm-proxy.worker.js` | `ddpm-proxy` | map.html — ภาพกล้อง ปภ. | `https://ddpm-proxy.<บัญชี>.workers.dev/stations/PTN07` |
 | `home-proxy.worker.js` | `home-proxy` | index.html — รวมข้อมูลหน้าแรกทุกแหล่งเป็นคำขอเดียว (ระดับน้ำ ฝน พยากรณ์ ทิศทางน้ำ เรดาร์) · ต้องผูก Service binding 4 ตัว + Cron Trigger (ด้านล่าง) | `https://home-proxy.<บัญชี>.workers.dev/` |
-| `tmd-proxy.worker.js` | `tmd-proxy` | index.html — แผนที่ฝนคาดการณ์รายอำเภอ (ปิดการแสดงผลอยู่) · forecast.html — ฝนคาดการณ์รายอำเภอ + ปุ่มเปิดหน้าแผนที่เสี่ยงภัยรายอำเภอ | `https://tmd-proxy.<บัญชี>.workers.dev/region7days` · `/riskmap` · `/riskmap-district` |
+| `tmd-proxy.worker.js` | `tmd-proxy` | index.html — แผนที่ฝนคาดการณ์รายอำเภอ (ปิดการแสดงผลอยู่) · forecast.html — ฝนคาดการณ์รายอำเภอ + ปุ่มเปิดหน้าแผนที่เสี่ยงภัยรายอำเภอ | `https://tmd-proxy.<บัญชี>.workers.dev/region7days` · `/riskmap` · `/riskmap-district` · `/flashflood` |
 | `hyd-proxy.worker.js` | `hyd-proxy` | map.html — ชั้น "โทรมาตร ชป.": สถานีอุทกวิทยา ชป. (hyd-app.rid.go.th/hydro8h.html) ที่ thaiwater ไม่มี เช่น X.199 · ต้องเปิด Smart Placement | `https://hyd-proxy.<บัญชี>.workers.dev/stations.json` |
 | `ews-proxy.worker.js` | `ews-proxy` | map.html — ชั้น "◆ เตือนภัย ทน.": สถานีวัดระดับน้ำของระบบเตือนภัยล่วงหน้า กรมทรัพยากรน้ำ (ews1.dwr.go.th) ในนราธิวาส 7 สถานี เช่น STN2155 บ้านไอปาโจ · STN2233 ชุมชนยะกัง | `https://ews-proxy.<บัญชี>.workers.dev/stations.json` |
 | `jps-proxy.worker.js` | `jps-proxy` | map.html — ชั้น "■ ฝั่งมาเลเซีย (ลุ่มโก-ลก)": ระดับน้ำ + ฝนสะสมวันนี้ ของ JPS มาเลเซีย (Public Infobanjir) เฉพาะลุ่มน้ำโก-ลกฝั่งรัฐกลันตัน เช่น Sg. Golok di Rantau Panjang · Kg. Jenob · Air Lanas · ไม่ต้องเปิด Smart Placement | `https://jps-proxy.<บัญชี>.workers.dev/stations.json` |
@@ -131,6 +131,9 @@ ews.dwr.go.th ตัดการเชื่อมต่อจาก IP นอ�
 หน้า forecast.html จะขึ้น "โหลดไม่สำเร็จ" เฉพาะการ์ดฝนรายอำเภอ ส่วนอื่นทำงานปกติ · หน้า index.html
 ใช้เส้นทางเดียวกันวาดเป็นแผนที่ 13 อำเภอพร้อมตัวเลขฝนรายวัน (การ์ด "คาดการณ์ปริมาณฝนรายอำเภอ")
 ถ้ายังไม่ deploy การ์ดนี้จะขึ้น "โหลดไม่สำเร็จ" เช่นกัน ส่วนอื่นของหน้าแรกทำงานปกติ
+
+`tmd-proxy` เส้นทาง `/flashflood` ส่งต่อจุดเสี่ยงน้ำท่วมฉับพลัน 24 ชม. ของ สสน. (ต้นทางไม่เปิด CORS) ให้แถบเตือนใน map.html
+ถ้ายังไม่ deploy รอบใหม่ หน้าแผนที่ใช้รายงานตำบลเสี่ยง (CSV) ของ สสน. แทน ซึ่งไม่มีพิกัดและไฟล์ต้นทางขาดเป็นบางช่วง
 
 `tmd-proxy` เส้นทาง `/riskmap-district` เสิร์ฟหน้าเว็บ "แผนที่เสี่ยงภัยรายอำเภอ" ของ hpc.tmd.go.th
 ให้ปุ่ม **คาดการณ์ปริมาณฝนรายอำเภอ** ใน forecast.html ฝังเป็น iframe โดยล็อกตัวกรองไว้ที่นราธิวาส

@@ -727,7 +727,7 @@ button.hchip:hover{border-color:var(--signal);color:var(--signal)}
   <span style="margin-left:auto"><a href="privacy.html">ความเป็นส่วนตัว</a> · อยู่ระหว่างการทดลองปรับปรุง · <a href="mailto:naraflood@gmail.com">naraflood@gmail.com</a></span>
 </footer>
 
-<script src="js/criteria.js?v=5"></script>
+<script src="js/criteria.js?v=6"></script>
 <script src="js/thaiwater.js?v=4"></script>
 <script src="js/dwr.js?v=1"></script>
 <script src="js/tide.js?v=7"></script>
@@ -2543,6 +2543,7 @@ function ncApplyMode(redraw){
   const tmdBox = document.getElementById('ncTmd'), altBox = document.getElementById('ncAlt');
   if(!tmdBox || !altBox) return;
   const late = ncLateMin(), stale = ncIsStale(), tmd = ncTab === 'tmd';
+  const lost = !!ncFrames[ncNow]?.bad;   // ต้นทางมีชื่อภาพ "ตอนนี้" ในรายการ แต่ตัวภาพโหลดไม่ได้
   tmdBox.hidden = !tmd;
   altBox.hidden = tmd;
   document.querySelectorAll('#ncTabs [data-tab]').forEach(b=>{
@@ -2551,11 +2552,13 @@ function ncApplyMode(redraw){
   });
   document.getElementById('ncTabLate').hidden = !stale;
   const upd = document.getElementById('ncUpdated');
-  upd.textContent = !tmd || !ncFrames.length ? '' : 'ข้อมูล ' + ncHm(ncFrames[ncNow].t) + ' น.' + (stale ? ' · ล่าช้า ' + ncAgo(late) : '');
-  upd.classList.toggle('late', tmd && stale);
+  upd.textContent = !tmd || !ncFrames.length ? '' : lost ? 'ไม่มีภาพตอนนี้' : 'ข้อมูล ' + ncHm(ncFrames[ncNow].t) + ' น.' + (stale ? ' · ล่าช้า ' + ncAgo(late) : '');
+  upd.classList.toggle('late', tmd && (stale || lost));
   const box = document.getElementById('ncStale');
-  box.hidden = !stale;
-  if(stale) box.textContent = ncFrames.length
+  box.hidden = !stale && !lost;
+  if(lost) box.textContent = `ภาพเมฆฝนตอนนี้ (${ncHm(ncFrames[ncNow].t)} น.) โหลดจากต้นทางไม่ได้ · `
+    + (ncFrames.every(f=>f.bad) ? 'ดูแท็บ Windy แทน' : 'แสดงเฉพาะเวลาที่มีภาพ · ดูฝนตอนนี้ที่การ์ดเรดาร์');
+  else if(stale) box.textContent = ncFrames.length
     ? `ภาพเมฆฝนค้างอยู่ที่ ${ncHm(ncFrames[ncNow].t)} น. (ล่าช้า ${ncAgo(late)}) · ภาพนี้ไม่ใช่ฝนตอนนี้ · ดูแท็บ Windy แทน`
     : 'โหลดภาพเมฆฝนไม่สำเร็จ · ดูแท็บ Windy แทน';
   if(!tmd){ clearTimeout(ncTimer); return; }
@@ -2571,7 +2574,7 @@ function ncImg(f){
       const im = new Image();
       im.decoding = 'async';
       im.onload = ()=> (im.decode ? im.decode().catch(()=>{}) : Promise.resolve()).then(()=>res(im));
-      im.onerror = ()=> res(null);
+      im.onerror = ()=>{ ncImgs.delete(f.url); res(null); };   // ไม่จำผลที่ล้มเหลว เลื่อนกลับมาแล้วลองใหม่ได้
       im.src = f.url;
     });
     ncImgs.set(f.url, p);
@@ -2639,31 +2642,43 @@ function ncFadeTo(fr, instant){
   });
 }
 
+/* เฟรมถัดไปที่ยังไม่รู้ว่าเสีย · เล่นวนจึงไม่ขอภาพที่ต้นทางไม่มีซ้ำทุกรอบ (ลากแถบเวลาไปหาเองยังลองใหม่ได้) */
+function ncNext(i){
+  for(let k = 1; k <= ncFrames.length; k++){ const n = (i + k) % ncFrames.length; if(!ncFrames[n].bad) return n; }
+  return i;
+}
 function ncLabel(){
   const f = ncFrames[ncIdx], mins = Math.round((f.t - ncFrames[ncNow].t)/60000);
   const tag = ncIdx === ncNow ? (ncIsStale() ? 'ภาพล่าสุดที่มี' : 'ตอนนี้') : mins < 0 ? `ผ่านมา ${-mins} นาที` : `<span class="fc">คาดการณ์ +${mins} นาที</span>`;
-  document.getElementById('ncTime').innerHTML = `<b>${ncHm(f.t)} น.</b>${tag}`;
+  document.getElementById('ncTime').innerHTML = `<b>${ncHm(f.t)} น.</b>${f.bad ? 'ไม่มีภาพเวลานี้' : tag}`;
   document.getElementById('ncSlider').value = ncIdx;
 }
 /* แสดงเฟรม i · instant = ไม่เฟด (ลากแถบเวลา / เปิดแท็บ) · คืน Promise ที่จบเมื่อเฟดเสร็จ */
 async function ncShow(i, instant){
   if(!ncFrames.length) return;
+  const from = ncIdx;
   ncIdx = (i + ncFrames.length) % ncFrames.length;
+  const back = ncIdx < from;
   ncLabel();
   const seq = ++ncSeq, f = ncFrames[ncIdx];
   const im = await ncImg(f);
+  const changed = !!f.bad !== !im;
+  f.bad = !im;
+  if(changed) ncApplyMode();                 // ภาพ "ตอนนี้" หาย/กลับมา → ปรับป้าย
   if(seq !== ncSeq) return;                  // ผู้ใช้เลื่อนไปเฟรมอื่นแล้ว
-  ncImg(ncFrames[(ncIdx + 1) % ncFrames.length]);   // ถอดรหัสเฟรมถัดไปรอไว้
-  if(!im) return;
-  await ncFadeTo({im, b:f.b}, instant || (ncCur && ncIdx === 0));   // วนกลับต้นไม่ต้องเฟดข้ามเวลา
+  if(changed) ncLabel();
+  ncImg(ncFrames[ncNext(ncIdx)]);   // ถอดรหัสเฟรมถัดไปรอไว้
+  if(!im){ ncFadeTo(null, true); return; }   // ล้างภาพเดิม ไม่ให้ฝนของเวลาอื่นค้างใต้ป้ายเวลานี้
+  await ncFadeTo({im, b:f.b}, instant || (ncCur && back));   // วนกลับต้นไม่ต้องเฟดข้ามเวลา
 }
 function ncTick(){
   clearTimeout(ncTimer);
   if(!ncPlaying || !ncFrames.length || ncTab !== 'tmd') return;   // ไม่ได้เปิดแท็บนี้ ไม่ต้องเล่น
-  const hold = ncIdx === ncFrames.length-1 ? NC_HOLD_MS : ncIdx === ncNow ? NC_NOW_HOLD_MS : NC_STEP_MS;
+  if(ncFrames.every(f=>f.bad)) return;       // ไม่มีภาพให้เล่น · รอชุดใหม่
+  const hold = ncFrames[ncIdx].bad ? 0 : ncIdx === ncFrames.length-1 ? NC_HOLD_MS : ncIdx === ncNow ? NC_NOW_HOLD_MS : NC_STEP_MS;
   ncTimer = setTimeout(async ()=>{
     const seq = ncSeq + 1;
-    await ncShow(ncIdx+1);
+    await ncShow(ncNext(ncIdx));
     if(seq === ncSeq) ncTick();               // ถ้าผู้ใช้แตะระหว่างทาง ปล่อยให้ตัวที่แตะเป็นคนตั้งรอบ
   }, hold);
 }

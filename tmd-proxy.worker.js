@@ -28,8 +28,11 @@
   และ /nowcast = รายการภาพฝนระยะสั้น 15 นาที (Southern Nowcasting) ของ satda.tmd.go.th
   (leaflet_layers/layers.json) ต้นทางไม่เปิด CORS จึงส่งต่อให้ · ตัวภาพ PNG หน้าเว็บดึงตรงได้
 
+  และ /flashflood = จุดเสี่ยงน้ำท่วมฉับพลัน 24 ชม. ของ สสน. (api.hii.or.th) สำหรับแถบเตือนใน map.html
+  ต้นทางไม่เปิด CORS จึงส่งต่อให้
+
   ทดสอบ:  https://<worker>/region7days   ·   https://<worker>/today   ·   https://<worker>/riskmap
-          https://<worker>/riskmap-district   ·   https://<worker>/nowcast
+          https://<worker>/riskmap-district   ·   https://<worker>/nowcast   ·   https://<worker>/flashflood
   ------------------------------------------------------------------
 */
 
@@ -52,6 +55,10 @@ const HPC_PAGE_CACHE_SECONDS = 900;
 const NOWCAST_UPSTREAM = 'https://satda.tmd.go.th/wp-content/uploads/data/dashboard/radar_map/leaflet_layers/layers.json';
 const NOWCAST_CACHE_SECONDS = 300;
 
+// จุดเสี่ยงน้ำท่วมฉับพลัน 24 ชม. (สสน.) — URL เดียวกับที่หน้าแผนที่เคยเรียกตรง
+const FLASHFLOOD_UPSTREAM = 'https://api.hii.or.th/v2/4UQaYnf0Bx4fXPYyCdDRbqHyXH9Ixvd2nVUjaN1cLBY=/warning/flashflood-24h';
+const FLASHFLOOD_CACHE_SECONDS = 600;
+
 // จำกัด endpoint ที่พิสูจน์แล้วว่าใช้งานได้เท่านั้น
 const ROUTES = {
   region7days: `${UPSTREAM}/WeatherForecast7DaysByRegion/v1/?uid=${UID}&ukey=${UKEY}&format=json`,
@@ -64,10 +71,11 @@ export default {
     if (request.method !== 'GET')     return new Response('Method Not Allowed', { status: 405, headers: cors() });
 
     const path = new URL(request.url).pathname.replace(/^\/+|\/+$/g, '');
-    if (!path) return new Response('TMD proxy OK — ใช้ /region7days, /today, /riskmap /riskmap-district หรือ /nowcast', { headers: cors() });
+    if (!path) return new Response('TMD proxy OK — ใช้ /region7days, /today, /riskmap /riskmap-district, /nowcast หรือ /flashflood', { headers: cors() });
     if (path === 'riskmap') return riskmap(request, ctx);
     if (path === 'riskmap-district') return riskmapDistrict();
     if (path === 'nowcast') return nowcast();
+    if (path === 'flashflood') return flashflood();
     if (path.startsWith('static/') || path.startsWith('api/')) return hpcAsset(path);
     const target = ROUTES[path];
     if (!target) return new Response('Unknown route', { status: 404, headers: cors() });
@@ -106,6 +114,29 @@ async function nowcast() {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': `public, max-age=${NOWCAST_CACHE_SECONDS}`,
+      ...cors()
+    }
+  });
+}
+
+/* ---------- /flashflood : จุดเสี่ยงน้ำท่วมฉับพลัน 24 ชม. ของ สสน. (ส่งต่อพร้อม CORS) ---------- */
+async function flashflood() {
+  let text;
+  try {
+    const r = await fetch(FLASHFLOOD_UPSTREAM, {
+      signal: AbortSignal.timeout(20000),
+      cf: { cacheTtlByStatus: { '200-299': FLASHFLOOD_CACHE_SECONDS, '300-599': 0 }, cacheEverything: true }
+    });
+    text = await r.text();
+    // ต้นทางล่มแล้วตอบหน้า error → ห้ามส่งต่อเป็น 200 หน้าเว็บจะเข้าใจว่าไม่มีพื้นที่เสี่ยง
+    if (!r.ok || !Array.isArray(JSON.parse(text).area)) throw new Error('unexpected data');
+  } catch (e) {
+    return new Response('Upstream fetch failed', { status: 502, headers: { 'Cache-Control': 'no-store', ...cors() } });
+  }
+  return new Response(text, {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': `public, max-age=${FLASHFLOOD_CACHE_SECONDS}`,
       ...cors()
     }
   });

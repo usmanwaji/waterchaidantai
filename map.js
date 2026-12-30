@@ -2088,46 +2088,41 @@ function teleCrossSection(det){
 }
 
 /* ---------- 6) จุดเสี่ยงน้ำท่วมฉับพลัน 24 ชม. (HII) ---------- */
+/* API ของ สสน. ไม่เปิด CORS จึงอ่านผ่าน tmd-proxy · ไม่ได้ → ใช้รายงานตำบลเสี่ยง (CSV · ไม่มีพิกัด ขึ้นเฉพาะแถบเตือน)
+   ทั้งสองแหล่งใช้ไม่ได้ → โยน error ให้ขึ้นในรายชื่อชั้นที่โหลดไม่ได้ และคงคำเตือนเดิมไว้ */
 async function loadFlashFlood(){
-  const banner = document.getElementById('banner');
-  gRisk.clearLayers(); riskAreas = [];
+  let areas;
   try{
-    const g = await fetchJSON('https://api.hii.or.th/v2/4UQaYnf0Bx4fXPYyCdDRbqHyXH9Ixvd2nVUjaN1cLBY=/warning/flashflood-24h');
-    const areas = (g?.area || g?.data?.area || []).filter(a => PROV_SET.has(a.province));
-    riskAreas = areas;
-    areas.forEach(a => {
-      const lat = num(a.latitude), lon = num(a.longitude);
-      if(lat==null || lon==null) return;
-      const mm = num(a.sum_rainfall_24h);
-      L.marker([lat,lon], {icon: mkIcon('mk-risk', 'var(--st-warn)', 20, '⚠', true), zIndexOffset:300})
-        .bindPopup(()=>`
-          <div class="pp-title">${t('riskTitle')}</div>
-          <div class="pp-sub">${esc(a.tambon||'')} · ${esc(a.amphoe||'')} · ${tProv(a.province)}</div>
-          <dl class="pp-grid">
-            <dt>${t('riskRain')}</dt><dd>${fmt(mm,1)}</dd>
-            <dt>${t('time')}</dt><dd>${esc(a.latest_rainfall_datetime||'')}</dd>
-          </dl>
-          <div style="text-align:center;font-size:10.5px;color:var(--ink-3);margin-top:4px">${t('riskSrc')}</div>`, {maxWidth:270})
-        .addTo(gRisk);
-    });
-    if(areas.length){
-      const spots = [...new Set(areas.map(a=>`${a.amphoe} · ${tProv(a.province)}`))].slice(0,6).join(', ');
-      banner.innerHTML = `${t('bannerFF')} ${esc(spots)}${areas.length>6?' '+t('andMore'):''}`;
-      banner.classList.add('show');
-    } else banner.classList.remove('show');
+    const g = await fetchJSON('https://tmd-proxy.newusmanwaji.workers.dev/flashflood');
+    const all = g?.area || g?.data?.area;
+    if(!Array.isArray(all)) throw new Error('flashflood: no data');
+    areas = all.map(a => ({...a, province: FC.provName(a.province)})).filter(a => PROV_SET.has(a.province));
   }catch(e){
-    // API หลักถูกบล็อก CORS ในบางเครือข่าย → ใช้รายงานพื้นที่เสี่ยง (CSV) ของ สสน. แทน (ระดับตำบล ไม่มีพิกัด)
-    try{
-      const txt = await fetch('https://fews2.hii.or.th/model-output/data_portal/flashflood/flashflood_report.txt').then(r=>r.text());
-      const rows = txt.split('\n').slice(1).map(l=>[...l.matchAll(/"([^"]*)"/g)].map(m=>m[1]))
-        .filter(c=>c.length>=4 && PROV_SET.has(c[1]));
-      if(rows.length){
-        const spots = [...new Set(rows.map(c=>`${c[2]} · ${tProv(c[1])}`))].slice(0,6).join(', ');
-        banner.innerHTML = `${t('bannerFF')} ${esc(spots)}${rows.length>6?' '+t('andMore'):''}`;
-        banner.classList.add('show');
-      } else banner.classList.remove('show');
-    }catch(e2){ banner.classList.remove('show'); }
+    const r = await fetch('https://fews2.hii.or.th/model-output/data_portal/flashflood/flashflood_report.txt');
+    if(!r.ok) throw new Error('flashflood report: HTTP ' + r.status);
+    areas = FC.flashFloodRows(await r.text(), PROV_SET)
+      .map(c => ({province: FC.provName(c[1]), amphoe: c[2], tambon: c[3]}));
   }
+  const banner = document.getElementById('banner');
+  gRisk.clearLayers(); riskAreas = areas;
+  areas.forEach(a => {
+    const lat = num(a.latitude), lon = num(a.longitude);
+    if(lat==null || lon==null) return;
+    const mm = num(a.sum_rainfall_24h);
+    L.marker([lat,lon], {icon: mkIcon('mk-risk', 'var(--st-warn)', 20, '⚠', true), zIndexOffset:300})
+      .bindPopup(()=>`
+        <div class="pp-title">${t('riskTitle')}</div>
+        <div class="pp-sub">${esc(a.tambon||'')} · ${esc(a.amphoe||'')} · ${tProv(a.province)}</div>
+        <dl class="pp-grid">
+          <dt>${t('riskRain')}</dt><dd>${fmt(mm,1)}</dd>
+          <dt>${t('time')}</dt><dd>${esc(a.latest_rainfall_datetime||'')}</dd>
+        </dl>
+        <div style="text-align:center;font-size:10.5px;color:var(--ink-3);margin-top:4px">${t('riskSrc')}</div>`, {maxWidth:270})
+      .addTo(gRisk);
+  });
+  const spots = [...new Set(areas.map(a=>`${a.amphoe} · ${tProv(a.province)}`))];
+  if(spots.length) banner.innerHTML = `${t('bannerFF')} ${esc(spots.slice(0,6).join(', '))}${spots.length>6?' '+t('andMore'):''}`;
+  banner.classList.toggle('show', spots.length > 0);
 }
 
 /* ---------- 7) ขอบเขตจังหวัด (GeoJSON, มีแหล่งสำรอง) ---------- */

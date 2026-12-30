@@ -61,6 +61,20 @@ function rainClass(mm){
   return CRIT.RAIN3D.find(r => mm >= r.min);
 }
 
+/* ตัดคำนำหน้าจังหวัด: สสน. ส่งมาทั้ง "นราธิวาส" และ "จ.นราธิวาส" */
+const provName = s => String(s||'').trim().replace(/^(จังหวัด|จ\.)\s*/, '');
+
+/* รายงานตำบลเสี่ยงน้ำท่วมฉับพลันของ สสน. (flashflood_report.txt)
+   คอลัมน์: รหัสตำบล, จังหวัด, อำเภอ, ตำบล, FFPI, ฝนสะสม 1 วันล่วงหน้า, สถานีโทรมาตร, ลุ่มน้ำ
+   ค่าตัวเลขไม่ได้ครอบด้วยเครื่องหมายคำพูด จึงแยกทั้งแบบมีและไม่มี
+   ไฟล์ต้นทางขาดกลางคันได้ (เคยเหลือ 7 ไบต์) → โยน error ไม่ใช่ตอบว่า "ไม่มีพื้นที่เสี่ยง" */
+function flashFloodRows(txt, provSet){
+  const lines = String(txt||'').split(/\r?\n/).filter(l=>l.trim())
+    .map(l=>(l.match(/"[^"]*"|[^,]+/g)||[]).map(c=>c.replace(/^"|"$/g,'').trim()));
+  if(!lines.some(c=>c.length >= 6)) throw new Error('flashflood report: incomplete file');
+  return lines.slice(1).filter(c=>c.length>=6 && provSet.has(provName(c[1])));
+}
+
 /* ระดับเสี่ยงจากฝนสะสม "รายวัน" ตามเกณฑ์กรมอุตุฯ (ใช้กับฝนคาดการณ์รายอำเภอ) */
 function tmdRainClass(mm){
   if(mm==null) return {color:'var(--ink-3)', short:'ไม่มีข้อมูล', long:'ไม่มีข้อมูล'};
@@ -224,5 +238,5 @@ function amphoeRisk(x){
   return {lv, ...AMP_LV[lv], why: why.join(' · '), bar};
 }
 
-window.FloodCriteria = {CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, watchLine, isFresh, codeKey, withoutTele, missingSources, ewsUse, ewsAlert, dedupe, maxRoll3, amphoeRisk, AMP_LV};
+window.FloodCriteria = {provName, flashFloodRows, CRIT, rainClass, tmdRainClass, validBank, fillPct, stationLevel, status, watchLine, isFresh, codeKey, withoutTele, missingSources, ewsUse, ewsAlert, dedupe, maxRoll3, amphoeRisk, AMP_LV};
 })();
